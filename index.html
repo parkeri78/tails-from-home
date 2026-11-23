@@ -297,8 +297,10 @@
             </div>
             <div class="form-row">
               <label>Size
-                <select name="pet_1_size">
-                  <option value="Small">Small (under 25 lbs)</option>
+                <select name="pet_1_size" required>
+                  <option value="" disabled selected>Pick a size…</option>
+                  <option value="Tiny">Tiny (under 5 lbs): hamster, bird, fish, small snake</option>
+                  <option value="Small">Small (5-25 lbs): cat, rabbit, small dog</option>
                   <option value="Medium">Medium (25-50 lbs)</option>
                   <option value="Large">Large (50+ lbs)</option>
                 </select>
