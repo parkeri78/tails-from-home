@@ -204,6 +204,25 @@
 </section>
 
 <!-- ============ BIG MESSAGE BANNER (like the bottom of the card) ============ -->
+<!-- ============ REVIEWS ============
+     Hidden until we have real reviews. To turn it on:
+     1. Delete the word "hidden" in the <section> line below.
+     2. Copy one <figure> block per review. Use real words from real clients only
+        (ask them first, first name + last initial is enough).
+-->
+<section id="reviews" class="section alt" hidden>
+  <div class="wrap">
+    <h2>What Families Say</h2>
+    <div class="reviews-grid">
+      <figure class="card review">
+        <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
+        <blockquote>REVIEW TEXT GOES HERE</blockquote>
+        <figcaption>NAME, PET NAME</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
 <section class="banner">
   <div class="wrap center">
     <p class="banner-text">Enjoy your time away.<br>We've got things covered at home!</p>
@@ -211,7 +230,31 @@
   </div>
 </section>
 
-<!-- ============ FAMILY / CONTACT ============ -->
+<!-- ============ PET PHOTOS ============
+     Hidden until we have photos. To turn it on:
+     1. Put photos in the "photos" folder (small .jpg files, see photos/README.md).
+     2. Delete the word "hidden" in the <section> line below.
+     3. Copy one <figure> block per photo and change the file name + caption.
+-->
+<section id="gallery" class="section" hidden>
+  <div class="wrap">
+    <h2>Happy Guests</h2>
+    <p class="section-note">A few of the pets we've cared for.</p>
+    <div class="gallery-grid">
+      <figure class="photo">
+        <img src="photos/pet-1.jpg" alt="DESCRIBE THE PHOTO, e.g. Luna the cat napping" loading="lazy">
+        <figcaption>PET NAME</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAMILY / CONTACT ============
+     Family photos: put e.g. photos/mimi.jpg in the photos folder, then swap
+     <div class="avatar" aria-hidden="true">M</div>
+     for
+     <img class="avatar" src="photos/mimi.jpg" alt="Mimi">
+-->
 <section id="family" class="section alt">
   <div class="wrap">
     <h2>The Tails From Home Family</h2>

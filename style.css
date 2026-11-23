@@ -241,6 +241,21 @@ nav .nav-btn:hover { background: #fff; color: var(--navy); text-decoration: none
   border: 3px solid var(--cream-dark);
 }
 
+img.avatar { object-fit: cover; padding: 0; } /* real photo in the circle instead of a letter */
+
+/* ---------- Pet photos (gallery) ---------- */
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 230px)); justify-content: center; gap: 18px; max-width: 1000px; margin: 0 auto; }
+.photo { margin: 0; background: #fff; padding: 10px 10px 14px; border-radius: 16px; box-shadow: 0 10px 30px rgba(27,51,87,.08); text-align: center; }
+.photo img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; } /* every photo becomes a neat square */
+.photo figcaption { font-family: var(--serif); font-weight: 700; color: var(--navy); margin-top: 10px; font-size: 1.15rem; }
+
+/* ---------- Reviews ---------- */
+.reviews-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 320px)); justify-content: center; gap: 22px; max-width: 1000px; margin: 0 auto; }
+.review { margin: 0; text-align: left; }
+.stars { color: var(--paw); letter-spacing: 2px; margin-bottom: 10px; }
+.review blockquote { margin: 0 0 14px; font-size: 1.05rem; line-height: 1.6; }
+.review figcaption { font-weight: 700; color: var(--navy); }
+
 /* ---------- Booking form ---------- */
 .booking-form {
   max-width: 680px;
@@ -352,6 +367,7 @@ legend small, label small { font: 400 .8rem var(--sans); color: var(--muted); }
   .footer-inner { flex-direction: column; text-align: center; }
   .footer-nav { justify-content: center; }
   .choice-grid, .choice-grid.two { grid-template-columns: 1fr 1fr; }
+  .gallery-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
 }
 
 /* ---------- Phone look-up + thank you ---------- */
