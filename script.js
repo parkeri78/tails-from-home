@@ -7,7 +7,7 @@
 
 // 👉 After setup, paste the Web App URL from Google Apps Script here.
 //    Steps are in apps-script/SETUP.md
-const SCRIPT_URL = 'PASTE_YOUR_WEB_APP_URL_HERE';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
 
 const form       = document.getElementById('booking-form');
 const petsBox    = document.getElementById('pets');
