@@ -1,0 +1,86 @@
+/**
+ * Tails From Home: Google Calendar copy of the schedule
+ *
+ * Add this as a FOURTH file in Apps Script (name it Calendar).
+ * Every APPROVED part on the schedule becomes an event on a calendar called "Tails From Home".
+ * The sitter is invited with their own email, so it shows on their phone with a reminder.
+ *
+ * Family emails go in Project Settings -> Script properties (NOT in the code, GitHub is public):
+ *   Property: FAMILY_EMAILS
+ *   Value:    Mimi=a@gmail.com,Hisa=b@gmail.com,Grace=c@gmail.com,Griffin=d@gmail.com,Parker=e@gmail.com
+ * Without it, the events still appear on the shared calendar, just without invites.
+ *
+ * The first time, Apps Script asks permission to use Google Calendar. Click Allow.
+ * The Apps Script time zone must be Eastern: Project Settings -> Time zone.
+ */
+
+const CALENDAR_NAME = 'Tails From Home';
+// Usual hours for each part (24-hour clock). Overnight ends the next morning. A sitter can pick their own hours on the schedule page.
+const PART_HOURS = { Morning: [7, 10], Afternoon: [12, 15], Night: [18, 21], Overnight: [21, 31] };
+
+function familyEmails_() {
+  const out = {};
+  String(PropertiesService.getScriptProperties().getProperty('FAMILY_EMAILS') || '').split(',').forEach(pair => {
+    const bits = pair.split('=');
+    const email = (bits[1] || '').trim();
+    if (bits[0] && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) out[bits[0].trim()] = email;
+  });
+  return out;
+}
+
+function tfhCalendar_() {
+  return CalendarApp.getCalendarsByName(CALENDAR_NAME)[0] || CalendarApp.createCalendar(CALENDAR_NAME);
+}
+
+/** Makes the calendar match the Schedule tab. Safe to run again and again. */
+function syncCalendar_() {
+  const cal = tfhCalendar_(), emails = familyEmails_();
+  const now = new Date(), until = new Date(Date.now() + 400 * 24 * 60 * 60 * 1000);
+
+  // what we want: every approved part from today on
+  const addresses = {}, stays = readStays_();
+  const rows = bookings_().getDataRange().getValues();
+  stays.forEach(s => addresses[s.key] = String(rows[s.row - 1][5] || '').trim());
+  const stayByKey = {};
+  stays.forEach(s => stayByKey[s.key] = s);
+
+  const want = {};
+  const today = day_(now);
+  sheet_('Schedule', SCHEDULE_HEADERS).getDataRange().getValues().slice(1).forEach(v => {
+    const date = day_(v[1]);
+    if (!v[0] || !v[3] || String(v[4]) !== 'approved' || date < today || !PART_HOURS[v[2]]) return;
+    const hrs = rowMinutes_(v);
+    const tag = [v[0], date, v[2], v[3], hrs[0] + '-' + hrs[1], emails[v[3]] ? 'mail' : 'nomail'].join('|');
+    want[tag] = { key: v[0], date: date, part: v[2], sitter: String(v[3]), from: hrs[0], to: hrs[1] };
+  });
+
+  // what exists: events we made earlier (they carry a "TFH:" line in the description)
+  const have = {};
+  cal.getEvents(new Date(now.getTime() - 24 * 60 * 60 * 1000), until).forEach(ev => {
+    const m = /TFH:(\S+)/.exec(ev.getDescription() || '');
+    if (!m) return;
+    if (want[m[1]] && !have[m[1]]) have[m[1]] = ev;
+    else ev.deleteEvent();                 // no longer approved, or changed sitter, or a duplicate
+  });
+
+  Object.keys(want).forEach(tag => {
+    if (have[tag]) return;
+    const w = want[tag], stay = stayByKey[w.key];
+    if (!stay) return;
+    const p = w.date.split('-').map(Number);
+    const start = new Date(p[0], p[1] - 1, p[2], 0, w.from);
+    const end = new Date(p[0], p[1] - 1, p[2], 0, w.to);   // minutes past 1440 roll over to the next day
+    const options = { description: [
+      stay.client + ' · ' + w.part + ' · ' + stay.services,
+      'Sitter: ' + w.sitter,
+      '', 'If anything changes, the family schedule page is the boss.',
+      '', 'TFH:' + tag
+    ].join('\n'), location: addresses[w.key] };
+    if (emails[w.sitter]) { options.guests = emails[w.sitter]; options.sendInvites = true; }
+    const ev = cal.createEvent('🐾 ' + stay.pets + ' – ' + w.part + ' (' + w.sitter + ')', start, end, options);
+    ev.addPopupReminder(60);
+  });
+}
+
+/** Run this by hand once (Run button) to allow Calendar and build every event. */
+function syncCalendarNow() { syncCalendar_(); }

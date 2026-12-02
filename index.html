@@ -300,6 +300,7 @@
 
     <!-- Sends to our Google Sheet through Google Apps Script. Setup steps: apps-script/SETUP.md -->
     <form class="booking-form" id="booking-form" novalidate>
+      <p class="hint">Please fill in everything except pet age and notes.</p>
 
       <fieldset>
         <legend>Your phone number</legend>
@@ -347,7 +348,7 @@
                 <input type="text" name="pet_1_name" required>
               </label>
               <label><span>Type / Breed <small>(pick or type)</small></span>
-                <input type="text" name="pet_1_breed" list="breed-list" placeholder="e.g. Cat, Rabbit, Labrador">
+                <input type="text" name="pet_1_breed" list="breed-list" placeholder="e.g. Cat, Rabbit, Labrador" required>
               </label>
             </div>
             <div class="form-row">

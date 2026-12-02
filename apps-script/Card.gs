@@ -1,0 +1,160 @@
+/**
+ * Tails From Home: send a card to a client
+ *
+ * Add this as a SECOND file in Apps Script (name it Card).
+ * The family passcode is NOT written here (this code is public on GitHub).
+ * Set it in Apps Script: Project Settings (gear) -> Script properties
+ *   Property: FAMILY_CODE    Value: your passcode (8 or more characters)
+ *
+ * Bookings tab gets two extra columns:
+ *   M "Sitter"         pick who has the stay (blank = everyone sees it)
+ *   N "Thank-you sent" filled in automatically
+ */
+
+const MAX_WRONG_CODES = 10;   // after this many wrong tries, cards pause for 1 hour
+const SITTERS = ['Mimi', 'Hisa', 'Grace', 'Griffin', 'Parker'];
+const SITTER_COL = 13, SENT_COL = 14;   // columns M and N
+const DAYS_BACK = 30;                   // how long a finished stay stays on the list
+
+function sendCard_(d) {
+  // 1. Check the family passcode
+  const code = PropertiesService.getScriptProperties().getProperty('FAMILY_CODE');
+  if (!code || code.length < 8) return json_({ ok: false, error: 'not set up' });
+  const cache = CacheService.getScriptCache();
+  const wrong = Number(cache.get('wrong-codes') || 0);
+  if (wrong >= MAX_WRONG_CODES) return json_({ ok: false, error: 'locked' });
+  if (String(d.code || '') !== code) {
+    cache.put('wrong-codes', String(wrong + 1), 3600);
+    return json_({ ok: false, error: 'bad code' });
+  }
+
+  // The schedule page (see Schedule.gs)
+  if (String(d.task).indexOf('schedule-') === 0) return schedule_(d);
+
+  // The card page asking "which stays can I send a card for?"
+  if (d.task === 'list') return json_({ ok: true, stays: listStays_(d.sitter) });
+
+  // 2. Find the client's email: from the picked booking, typed in, or by phone number
+  let to = String(d.sendTo || '').trim();
+  let booking = null;
+  if (d.booking) {
+    booking = readStays_().filter(s => s.id === d.booking.id && s.check === d.booking.check)[0];
+    if (!booking) return json_({ ok: false, error: 'list changed' });
+    to = booking.email || emailForPhone_(booking.phone);
+    if (!to) return json_({ ok: false, error: 'no email' });
+  } else if (to.indexOf('@') === -1) {
+    to = emailForPhone_(to);
+    if (!to) return json_({ ok: false, error: 'no email' });
+  }
+  if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) return json_({ ok: false, error: 'bad email' });
+
+  // 3. Check the card picture (a JPG, not too big)
+  const picture = String(d.image || '');
+  if (picture.indexOf('/9j/') !== 0 || picture.length > 4000000) return json_({ ok: false, error: 'bad picture' });
+  const blob = Utilities.newBlob(Utilities.base64Decode(picture), 'image/jpeg', 'tails-from-home-card.jpg');
+
+  // 4. Send it
+  const subject = String(d.subject || 'A card from Tails From Home').slice(0, 150);
+  const message = String(d.message || '').slice(0, 3000);
+  const safe = message.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+  MailApp.sendEmail({
+    to: to,
+    subject: subject,
+    body: message,
+    htmlBody: '<p>' + safe + '</p><img src="cid:card" alt="Tails From Home card" style="max-width:100%;width:540px">',
+    inlineImages: { card: blob },
+    name: 'Tails From Home'
+  });
+
+  // 5. Keep a record. The email is already gone, so a problem here must not look like "not sent".
+  try {
+    const headers = ['Sent', 'Sitter', 'Card', 'Pets', 'Sent to', 'Stay start', 'Stay end'];
+    const log = sheet_('Cards', headers);
+    log.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');   // adds any new column titles
+    log.appendRow([new Date(), clean_(d.sitter), clean_(d.card), clean_(d.pets), clean_(to), clean_(d.start), clean_(d.end)]);
+    if (booking && d.card === 'thanks') {
+      const sheet = bookings_();
+      sheet.getRange(booking.row, SENT_COL).setValue(new Date());
+      if (!booking.sitter && SITTERS.indexOf(d.sitter) !== -1) sheet.getRange(booking.row, SITTER_COL).setValue(d.sitter);
+    }
+  } catch (err) {
+    console.error(err);
+  }
+
+  return json_({ ok: true });
+}
+
+/** The Bookings tab, with the Sitter drop-down and "Thank-you sent" column added. */
+function bookings_() {
+  const sheet = sheet_('Bookings', BOOKING_HEADERS);
+  sheet.getRange(1, SITTER_COL, 1, 2).setValues([['Sitter', 'Thank-you sent']]).setFontWeight('bold');
+  const dropdown = SpreadsheetApp.newDataValidation().requireValueInList(SITTERS, true).build();
+  sheet.getRange(2, SITTER_COL, sheet.getMaxRows() - 1, 1).setDataValidation(dropdown);
+  return sheet;
+}
+
+/** Every booking, in an easy-to-use shape. Phone and email never leave Apps Script. */
+function readStays_() {
+  const values = bookings_().getDataRange().getValues();
+  return values.slice(1).map((v, i) => {
+    const start = day_(v[8]), end = day_(v[9]);
+    return {
+      id: i + 2, row: i + 2,
+      check: scramble_([String(v[0]), v[3], start, end].join('|')),
+      key: scramble_([String(v[0]), v[3], v[0] ? '' : start].join('|')),   // stays the same if dates change
+      services: String(v[7]),
+      client: String(v[2]).trim().split(' ')[0],
+      phone: cleanPhone_(v[3]),
+      email: String(v[4]).trim(),
+      pets: petNames_(v[6]),
+      start: start, end: end,
+      sitter: String(v[SITTER_COL - 1] || '').trim(),
+      sent: Boolean(v[SENT_COL - 1])
+    };
+  });
+}
+
+/** Stays that have started, ended in the last 30 days (or not yet), and belong to this sitter. */
+function listStays_(sitter) {
+  const today = day_(new Date());
+  const oldest = day_(new Date(Date.now() - DAYS_BACK * 24 * 60 * 60 * 1000));
+  // who is approved for each stay on the family schedule
+  const helpers = {}, taken = takenSlots_();
+  Object.keys(taken).forEach(id => {
+    if (taken[id].status === 'approved') (helpers[id.split('|')[0]] = helpers[id.split('|')[0]] || []).push(taken[id].sitter);
+  });
+  const mine = s => (!s.sitter && !helpers[s.key]) || s.sitter === sitter || (helpers[s.key] || []).indexOf(sitter) !== -1;
+  return readStays_()
+    .filter(s => s.start && s.end && s.start <= today && s.end >= oldest)
+    .filter(mine)
+    .sort((a, b) => b.end.localeCompare(a.end))
+    .slice(0, 20)
+    .map(s => ({ id: s.id, check: s.check, client: s.client, pets: s.pets,
+                 start: s.start, end: s.end, sitter: s.sitter, sent: s.sent }));
+}
+
+/** Turns text into a short code that can't easily be read back. */
+function scramble_(text) {
+  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, text));
+}
+
+/** A date from the Sheet as "2026-11-20" (blank if it isn't a date). */
+function day_(value) {
+  if (Object.prototype.toString.call(value) === '[object Date]') {
+    return Utilities.formatDate(value, SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
+  }
+  const text = String(value).trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : '';
+}
+
+/** "Newt (Lab, Large, 5); Edith (Tabby)" becomes "Newt & Edith" */
+function petNames_(text) {
+  const names = String(text || '').split(';').map(p => p.split('(')[0].trim()).filter(String);
+  return names.length > 1 ? names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1] : (names[0] || '');
+}
+
+function emailForPhone_(value) {
+  const phone = cleanPhone_(value);
+  const found = phone.length === 10 ? findCustomer_(phone) : null;
+  return found ? String(found.values[2]).trim() : '';
+}

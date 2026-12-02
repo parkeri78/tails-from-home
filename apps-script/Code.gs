@@ -42,6 +42,7 @@ function doPost(e) {
   lock.waitLock(10000);
   try {
     const d = JSON.parse(e.postData.contents);
+    if (d.action === 'card') return sendCard_(d);   // thank-you cards (see Card.gs)
     const phone = cleanPhone_(d.phone);
     if (phone.length !== 10) return json_({ ok: false, error: 'bad phone' });
 
@@ -50,10 +51,19 @@ function doPost(e) {
     const old = found ? found.values : [];
     const now = new Date();
 
-    // Keep old info when a returning customer leaves a box blank
-    const name    = clean_(d.name)    || old[1] || '';
-    const email   = clean_(d.email)   || old[2] || '';
-    const address = clean_(d.address) || old[3] || '';
+    // Anyone who knows a phone number can send this form, so it only fills in BLANK details.
+    // A different name, email or address is NOT saved. The family is asked to confirm it.
+    const changes = [];
+    const keep = (savedValue, sentValue, label) => {
+      const saved = clean_(savedValue), sent = clean_(sentValue);
+      if (!saved) return sent;
+      if (sent && sent.toLowerCase() !== saved.toLowerCase()) changes.push(label + ': ' + sent);
+      return saved;
+    };
+    const name    = keep(old[1], d.name, 'Name');
+    const email   = keep(old[2], d.email, 'Email');
+    const address = keep(old[3], d.address, 'Address');
+    const warning = changes.length ? '⚠️ CONFIRM WITH CLIENT before changing. Asked for new ' + changes.join(', ') : '';
     const pets    = (d.pets || []).filter(p => p && p.name).map(p => ({
       name: clean_(p.name), breed: clean_(p.breed), size: clean_(p.size), age: clean_(p.age)
     }));
@@ -66,13 +76,14 @@ function doPost(e) {
     const services = (d.services || []).map(clean_).join(', ');
     sheet_('Bookings', BOOKING_HEADERS).appendRow([
       now, found ? 'Returning' : 'New', name, phone, email, address, petsText,
-      services, clean_(d.start), clean_(d.end), clean_(d.meet), clean_(d.notes)
+      services, clean_(d.start), clean_(d.end), clean_(d.meet), [warning, clean_(d.notes)].filter(String).join(' | ')
     ]);
 
     MailApp.sendEmail({
       to: NOTIFY_EMAILS || Session.getEffectiveUser().getEmail(),
       subject: '🐾 New booking request: ' + name + ' (' + (found ? 'returning' : 'NEW') + ')',
       body: [
+        ...(warning ? [warning, 'The details below are the ones already saved.', ''] : []),
         'Name: ' + name,
         'Phone: ' + phone,
         'Email: ' + email,
@@ -83,6 +94,7 @@ function doPost(e) {
         'Meet & greet: ' + clean_(d.meet),
         'Notes: ' + clean_(d.notes),
         '',
+        'See the schedule (who is covering which day): https://parkeri78.github.io/tails-from-home/schedule.html',
         'Open the Sheet: ' + SpreadsheetApp.getActive().getUrl()
       ].join('\n')
     });

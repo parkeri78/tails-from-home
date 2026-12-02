@@ -65,8 +65,9 @@ petsBox.addEventListener('click', e => {
 
 // ---------- Returning customer look-up ----------
 
-function showMsg(text, kind) {
-  lookupMsg.innerHTML = text;
+// "parts" are plain text or ready-made elements, so saved names can never run as code
+function showMsg(parts, kind) {
+  lookupMsg.replaceChildren(...[].concat(parts));
   lookupMsg.className = 'lookup-msg ' + (kind || '');
   lookupMsg.hidden = false;
 }
@@ -100,8 +101,10 @@ async function lookUp() {
     if (data.found) {
       setReturning(true);
       if (data.pets && data.pets.length) fillPets(data.pets);
-      showMsg('Welcome back, <strong>' + data.firstName + '</strong>! 🐾 We filled in your pets. ' +
-              'Just pick your dates and services. <button type="button" class="link-btn" id="not-me">Not you?</button>', 'good');
+      const name = document.createElement('strong'), notMe = document.createElement('button');
+      name.textContent = data.firstName;
+      Object.assign(notMe, { type: 'button', className: 'link-btn', id: 'not-me', textContent: 'Not you?' });
+      showMsg(['Welcome back, ', name, '! 🐾 We filled in your pets. Just pick your dates and services. ', notMe], 'good');
     } else {
       setReturning(false);
       showMsg('We didn\'t find that number. No problem, just fill in the form below!');
@@ -135,6 +138,21 @@ otherCheck.addEventListener('change', () => {
   if (otherCheck.checked) otherText.focus();
 });
 
+// ---------- Say what's missing ----------
+
+const FIELD_NAMES = { phone: 'Phone number', customer_name: 'Your name', email: 'Email', address: 'Address',
+  other_service: 'What else we can help with', start_date: 'Start date', end_date: 'End date',
+  name: 'name', breed: 'type / breed', size: 'size' };
+
+// "pet_2_breed" becomes "Pet 2 type / breed"
+function fieldName(field) {
+  const pet = field.name.match(/^pet_(\d+)_(\w+)$/);
+  return pet ? 'Pet ' + pet[1] + ' ' + FIELD_NAMES[pet[2]] : FIELD_NAMES[field.name] || field.name;
+}
+
+// Take the red outline off as soon as someone fixes a box
+form.addEventListener('input', e => e.target.classList.remove('missing'));
+
 // ---------- Send the booking ----------
 
 form.addEventListener('submit', async e => {
@@ -142,14 +160,26 @@ form.addEventListener('submit', async e => {
   const errorBox = document.getElementById('form-error');
   const services = [...form.querySelectorAll('input[name="services"]:checked')].map(c => c.value === 'Other' ? 'Other: ' + otherText.value.trim() : c.value);
 
+  // Trim extra spaces first, so a box with only spaces still counts as empty
+  form.querySelectorAll('input[type="text"], input:not([type])').forEach(f => f.value = f.value.trim());
+
   document.getElementById('service-error').hidden = services.length > 0;
-  if (!form.checkValidity() || services.length === 0) {
-    form.reportValidity();
+
+  // Every box that is empty or wrong gets a red outline and a spot on the list
+  form.querySelectorAll('.missing').forEach(f => f.classList.remove('missing'));
+  const bad = [...form.querySelectorAll('input:invalid, select:invalid')];
+  if (phoneInput.value && digits(phoneInput.value).length !== 10) bad.unshift(phoneInput);   // too few numbers
+  bad.forEach(f => f.classList.add('missing'));
+  const list = bad.map(fieldName);
+  if (!services.length) list.push('At least one service');
+
+  if (list.length) {
+    errorBox.textContent = 'Your request was NOT sent. Please fill in or fix: ' + list.join(', ') + '.';
+    errorBox.hidden = false;
+    form.reportValidity();   // jumps to the first problem box
     return;
   }
-  if (digits(phoneInput.value).length !== 10) {
-    errorBox.textContent = 'Please type your full 10-digit phone number.'; errorBox.hidden = false; return;
-  }
+  errorBox.hidden = true;
   if (!isConnected()) {
     errorBox.textContent = 'Sorry, online booking isn\'t turned on yet. Please reach out to our family directly.';
     errorBox.hidden = false; return;

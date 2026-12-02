@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">  <!-- asks Google not to list this family tool -->
+<title>Card Maker | Tails From Home</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy: #0d2845; --cream: #fdf6ee; --accent: #9a5f2b; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--cream); color: #2a2a2a; font: 16px/1.5 Lato, 'Segoe UI', sans-serif; }
+  header { background: var(--navy); color: var(--cream); text-align: center; padding: 16px; }
+  h1 { margin: 0; font: 700 1.8rem 'Cormorant Garamond', Georgia, serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px; display: grid; gap: 24px;
+         grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); align-items: start; }
+  label { display: block; margin-bottom: 14px; font-weight: 700; }
+  input, select { display: block; width: 100%; margin-top: 4px; padding: 10px; font: inherit;
+                  border: 1px solid #c9bba5; border-radius: 8px; background: #fff; }
+  .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  button { width: 100%; margin-bottom: 10px; padding: 14px; font: 700 1rem Lato, sans-serif; cursor: pointer;
+           color: #fff; background: var(--accent); border: 0; border-radius: 999px; }
+  #send { background: var(--navy); }
+  button:disabled { opacity: .45; cursor: default; }
+  canvas { display: block; width: 100%; height: auto; margin-bottom: 16px; box-shadow: 0 4px 18px #0002; }
+  details { margin-bottom: 14px; }
+  summary { cursor: pointer; font-weight: 700; }
+  #preview { white-space: pre-wrap; background: #fff; padding: 12px; border-radius: 8px; }
+  .hint { font-weight: 400; font-size: .9rem; color: #5d5a54; }
+  #status { min-height: 1.5em; text-align: center; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<header><h1>Tails From Home Card Maker</h1></header>
+
+<main>
+  <!-- ===== Left side: the only things the sitter fills in ===== -->
+  <section>
+    <label id="code-box">Family passcode <input id="code" type="password" maxlength="60">
+      <span class="hint">You only type this once on each device.</span>
+    </label>
+    <label>Which card?
+      <select id="type">
+        <option value="thanks">Thank You</option>
+        <option value="thanksgiving">Thanksgiving</option>
+        <option value="christmas">Christmas</option>
+      </select>
+    </label>
+    <label>Your name
+      <select id="sitter">
+        <option>Mimi</option><option>Hisa</option><option>Grace</option><option>Griffin</option><option>Parker</option>
+      </select>
+    </label>
+    <label>Which stay? <select id="stay"></select>
+      <span class="hint" id="stay-hint"></span>
+    </label>
+    <label>Pet name(s) <input id="pets" placeholder="Newt &amp; Edith" maxlength="60"></label>
+    <!-- Only needed when the stay isn't on the list -->
+    <div id="manual">
+      <label>Client's first name <input id="client" maxlength="40"></label>
+      <div class="dates" id="dates">
+        <label>Stay started <input id="start" type="date"></label>
+        <label>Stay ended <input id="end" type="date"></label>
+      </div>
+      <label>Client's phone or email <input id="sendto" autocomplete="off" maxlength="100">
+        <span class="hint">A phone number uses the email saved in our sheet.</span>
+      </label>
+    </div>
+    <label>Photos (up to 3) <input id="photos" type="file" accept="image/*" multiple></label>
+    <label>One line about the pet <span class="hint">(optional, goes in the email)</span>
+      <input id="note" maxlength="150" placeholder="Newt loved the long walk by the creek!">
+    </label>
+  </section>
+
+  <!-- ===== Right side: the finished card ===== -->
+  <section>
+    <canvas id="card" width="1080" height="1620" role="img" aria-label="Preview of your card"></canvas>
+    <button id="rhyme">Try another rhyme</button>
+    <details><summary>See the email</summary><div id="preview"></div></details>
+    <button id="send" disabled>Send to client</button>
+    <button id="save" disabled>Save card picture</button>
+    <p id="status" aria-live="polite">Type a pet name to start.</p>
+  </section>
+</main>
+
+<script>
+const NAVY = '#0d2845', CREAM = '#fdf6ee';
+
+// Every card has the same layout. Only the words and colors change. ({pets} = pet names)
+const CARDS = {
+  thanks: {
+    title: 'Thank You!', icon: '♥', band: NAVY, trim: '#56662f',
+    line: many => (many ? 'were' : 'was') + ' a joy to care for.',
+    subject: 'Thank you from Tails From Home',
+    opening: pets => 'Thank you for letting us care for ' + pets + '.',
+    rhymes: [
+      'With snacks and snuggles, play and rest,\ntime with {pets} was simply the best!',
+      'Thanks for sharing {pets} with us too,\nwe had such fun the whole stay through!',
+      'We kept things cozy, safe and sound,\nthe days are bright with {pets} around!',
+      "Now you're home and our visit's through,\nwe'll miss {pets}, and we thank you too!"
+    ]
+  },
+  thanksgiving: {
+    title: 'Happy Thanksgiving!', icon: '❧', band: '#8a4b1f', trim: '#a8651f',
+    line: () => "We're thankful for you!",
+    subject: 'Happy Thanksgiving from Tails From Home',
+    opening: pets => 'Happy Thanksgiving to you and ' + pets + '!',
+    rhymes: [
+      "With grateful hearts we want to say,\nwe're thankful for {pets} every day!",
+      'For happy tails and friends so dear,\nwe give our thanks to you this year!'
+    ]
+  },
+  christmas: {
+    title: 'Merry Christmas!', icon: '❄', band: '#8c2f27', trim: '#2f5d43',
+    line: () => 'Warm wishes from our family to yours.',
+    subject: 'Merry Christmas from Tails From Home',
+    opening: pets => 'Merry Christmas to you and ' + pets + '!',
+    rhymes: [
+      'May your days be merry and bright,\nwith {pets} snuggled close each night!',
+      'Twinkling lights and cozy cheer,\nwe wish {pets} a happy new year!',
+      'From paws to claws and tails that sway,\nwe wish you a joyful holiday!'
+    ]
+  }
+};
+
+const $ = id => document.getElementById(id);
+const canvas = $('card');
+const ctx = canvas.getContext('2d');
+const SERIF = "'Cormorant Garamond', Georgia, serif", SANS = "Lato, 'Segoe UI', sans-serif";
+const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
+// Same web address as in script.js
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
+
+const logo = new Image();
+logo.onload = draw;
+logo.src = 'photos/card-logo.png';
+
+let pictures = [];
+let rhymeNumber = 0;
+let sending = false;   // true while an email is on its way (stops double sends)
+let stays = [];        // bookings from our sheet that this sitter can send a card for
+let picked = null;     // the booking chosen in "Which stay?" (null = typing it in)
+let latestLoad = 0;
+
+const isThanks = () => $('type').value === 'thanks';
+const petNames = () => $('pets').value.trim() || 'your pet';
+const rhyme = () => CARDS[$('type').value].rhymes[rhymeNumber].replace('{pets}', petNames());
+
+// "2026-11-20" and "2026-11-23" become "Nov 20 - 23, 2026"
+function stayDates() {
+  const a = $('start').value, b = $('end').value;
+  if (!isThanks() || !a || !b || b < a) return '';
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const [y1, m1, d1] = a.split('-').map(Number), [y2, m2, d2] = b.split('-').map(Number);
+  const first = months[m1 - 1] + ' ' + d1, last = months[m2 - 1] + ' ' + d2;
+  if (a === b) return first + ', ' + y1;
+  if (y1 !== y2) return first + ', ' + y1 + ' - ' + last + ', ' + y2;
+  if (m1 !== m2) return first + ' - ' + last + ', ' + y1;
+  return first + ' - ' + d2 + ', ' + y1;
+}
+
+// The email is written for the sitter, so it's the same style every time
+function emailText() {
+  const card = CARDS[$('type').value];
+  const dates = stayDates(), note = $('note').value.trim();
+  return [
+    'Hi ' + ($('client').value.trim() || 'there') + ',',
+    card.opening(petNames()) + (dates ? '\nOur stay: ' + dates : ''),
+    rhyme(),
+    note,
+    'With love,\n' + (isThanks() ? $('sitter').value + '\nTails From Home' : 'The Tails From Home Family')
+  ].filter(Boolean).join('\n\n');
+}
+
+// Write centered text, shrinking the letters until it fits
+function fitText(text, y, size, maxWidth, color, font = SERIF, weight = 700) {
+  do { ctx.font = weight + ' ' + size + 'px ' + font; size -= 2; }
+  while (ctx.measureText(text).width > maxWidth && size > 18);
+  ctx.fillStyle = color;
+  ctx.fillText(text, 540, y);
+}
+
+// Break a long message into lines that fit the card
+function wrap(text, maxWidth) {
+  const lines = [''];
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const test = (lines[lines.length - 1] + ' ' + word).trim();
+    if (ctx.measureText(test).width <= maxWidth || !lines[lines.length - 1]) lines[lines.length - 1] = test;
+    else lines.push(word);
+  }
+  return lines;
+}
+
+function paw(x, y, s, tilt) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(tilt); ctx.fillStyle = '#a0683a';
+  const dot = (dx, dy, rx, ry) => { ctx.beginPath(); ctx.ellipse(dx * s, dy * s, rx * s, ry * s, 0, 0, Math.PI * 2); ctx.fill(); };
+  dot(0, 8, 13, 11);
+  dot(-17, -7, 5.5, 7); dot(-6, -15, 5.5, 7.5); dot(7, -15, 5.5, 7.5); dot(18, -7, 5.5, 7);
+  ctx.restore();
+}
+
+function drawPhotos() {
+  const count = pictures.length || 3;
+  const width = [700, 480, 330][count - 1], gap = 18, y = 740, height = 350, pad = 26;
+  let x = 540 - (count * width + (count - 1) * gap) / 2;
+  for (let i = 0; i < count; i++, x += width + gap) {
+    ctx.strokeStyle = '#c9bba5'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(x, y, width, height, 22); ctx.stroke();
+    const w = width - pad * 2, h = height - pad * 2, img = pictures[i];
+    if (!img) { paw(x + width / 2, y + height / 2, 2.2, 0); continue; }
+    // crop from the middle so the photo fills the box without stretching
+    const scale = Math.max(w / img.width, h / img.height);
+    const sw = w / scale, sh = h / scale;
+    ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x + pad, y + pad, w, h);
+  }
+}
+
+function draw() {
+  const card = CARDS[$('type').value];
+  ctx.textAlign = 'center';
+  ctx.fillStyle = CREAM; ctx.fillRect(0, 0, 1080, 1620);
+  if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, 312, 8, 456, 334);
+
+  fitText(card.title, 435, 104, 980, NAVY);
+  ctx.fillStyle = card.band; ctx.fillRect(143, 470, 794, 108);
+  fitText($('pets').value.trim() || 'Pet name', 548, 74, 750, '#fff', SERIF, 600);
+  fitText(card.line(/&|,| and /i.test(petNames())), 645, 58, 1020, NAVY);
+
+  // divider with a little symbol in the middle
+  ctx.fillStyle = card.trim; ctx.fillRect(320, 693, 190, 3); ctx.fillRect(570, 693, 190, 3);
+  ctx.font = '36px ' + SANS; ctx.fillText(card.icon, 540, 707);
+
+  drawPhotos();
+
+  let size = 58, lines;
+  do { ctx.font = '700 ' + size + 'px ' + SERIF; lines = rhyme().split('\n').flatMap(part => wrap(part, 960)); size -= 2; }
+  while (lines.length > 2 && size > 30);
+  ctx.fillStyle = NAVY;
+  lines.slice(0, 3).forEach((line, i) => ctx.fillText(line, 540, 1180 + i * 72));
+
+  ctx.fillStyle = NAVY; ctx.fillRect(0, 1320, 1080, 300);
+  ctx.fontVariantCaps = 'small-caps';
+  fitText('The Tails From Home Family', 1405, 62, 900, CREAM);
+  ctx.fontVariantCaps = 'normal';
+  fitText(isThanks() ? 'With love, ' + $('sitter').value : 'With love from all of us', 1470, 40, 760, '#fff', SANS, 400);
+  const dates = stayDates();
+  if (dates) fitText(dates, 1525, 34, 760, '#fff', SANS, 400);
+  fitText('@tailsfromhomecare', dates ? 1580 : 1540, 32, 760, '#d9c3a5', SANS, 400);
+  paw(985, 1385, 1.5, .4); paw(1030, 1455, 1.3, .6); paw(60, 1535, 1.5, -.5); paw(120, 1585, 1.2, -.3);
+}
+
+function refresh() {
+  $('manual').hidden = picked !== null;
+  $('dates').hidden = !isThanks();
+  $('preview').textContent = emailText();
+  draw();
+  const ready = $('pets').value.trim() !== '';
+  $('save').disabled = !ready;
+  $('send').disabled = !ready || sending;
+  $('send').textContent = 'Send to client';
+  $('status').textContent = ready ? '' : 'Type a pet name to start.';
+}
+
+// ---------- "Which stay?": bookings from our sheet ----------
+const askSheet = body => fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' },
+  body: JSON.stringify(body) }).then(res => res.json());
+
+function showStays() {
+  const list = $('stay');
+  list.length = 0;   // empty the list, then fill it again
+  list.add(new Option(stays.length ? 'Pick a stay...' : 'Type it in myself', ''));
+  stays.forEach((s, i) => list.add(new Option(
+    s.client + ' · ' + s.pets + ' · ' + s.end.slice(5).replace('-', '/') +
+    (s.sitter ? '' : ' (no sitter yet)') + (s.sent ? ' ✓ thanked' : ''), i)));
+  if (stays.length) list.add(new Option('Not on the list (type it in)', ''));
+  list.value = '';
+}
+
+// Fill in (or empty) the boxes that come from a booking
+function pickStay() {
+  const choice = $('stay').value;
+  const next = choice === '' ? null : stays[choice];
+  if (next || picked) {
+    $('pets').value = next ? next.pets : '';
+    $('client').value = next ? next.client : '';
+    $('start').value = next ? next.start : '';
+    $('end').value = next ? next.end : '';
+    $('sendto').value = '';
+  }
+  picked = next;
+}
+
+async function loadStays() {
+  const code = $('code').value.trim(), load = ++latestLoad;
+  stays = []; showStays(); pickStay(); refresh();
+  if (!code) { $('stay-hint').textContent = 'Type the family passcode to see your stays.'; return; }
+  $('stay-hint').textContent = 'Finding your stays...';
+  let message = "Couldn't load your stays. You can type it in.";
+  try {
+    const data = await askSheet({ action: 'card', task: 'list', code, sitter: $('sitter').value });
+    if (load !== latestLoad) return;   // a newer request is on the way
+    if (data.ok) {
+      stays = data.stays;
+      message = stays.length ? '' : 'No recent stays for you. Type it in below.';
+      try { localStorage.setItem(CODE_KEY, code); } catch (err) {}
+      $('code-box').hidden = true;
+    } else {
+      message = data.error === 'no email' ? 'Update the Card code in Apps Script.' : PROBLEMS[data.error] || message;
+      if (data.error === 'bad code') $('code-box').hidden = false;
+    }
+  } catch (err) {
+    if (load !== latestLoad) return;
+  }
+  // don't wipe anything the sitter typed while waiting
+  const typed = ['pets', 'client', 'start', 'end', 'sendto'].map(id => [id, $(id).value]);
+  showStays();
+  typed.forEach(([id, value]) => $(id).value = value);
+  $('stay-hint').textContent = message;
+}
+
+// ---------- When the sitter types or picks something ----------
+document.querySelector('main').addEventListener('input', e => {
+  if (e.target.id === 'type') rhymeNumber = 0;
+  if (e.target.id === 'stay') pickStay();
+  refresh();
+});
+
+$('sitter').addEventListener('change', () => {
+  try { localStorage.setItem(SITTER_KEY, $('sitter').value); } catch (err) {}
+  loadStays();
+});
+$('code').addEventListener('change', loadStays);
+
+$('rhyme').addEventListener('click', () => {
+  rhymeNumber = (rhymeNumber + 1) % CARDS[$('type').value].rhymes.length;
+  refresh();
+});
+
+$('photos').addEventListener('change', async e => {
+  const files = [...e.target.files].slice(0, 3);
+  const loaded = await Promise.all(files.map(file => new Promise(done => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { URL.revokeObjectURL(url); done(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); done(null); };
+    img.src = url;
+  })));
+  pictures = loaded.filter(Boolean);
+  draw();
+  if (pictures.length < files.length) $('status').textContent = "A photo couldn't open. Try a JPG or a screenshot of it.";
+  else if (e.target.files.length > 3) $('status').textContent = 'Only the first 3 photos are used.';
+});
+
+// ---------- Buttons ----------
+const cardFile = () => new Promise(done => canvas.toBlob(blob =>
+  done(new File([blob], 'tails-from-home-' + $('type').value + '.jpg', { type: 'image/jpeg' })), 'image/jpeg', 0.92));
+
+$('save').addEventListener('click', async () => {
+  const file = await cardFile();
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  $('status').textContent = 'Saved!';
+});
+
+// ---------- Send the card by email (through our Google Sheet's Apps Script) ----------
+const PROBLEMS = {
+  'bad code': 'Wrong passcode.',
+  'locked': 'Too many wrong passcodes. Try again in an hour.',
+  'not set up': "Sending isn't set up in Apps Script yet.",
+  'bad phone': "Sending isn't set up in Apps Script yet.",
+  'no email': 'No email saved for that phone. Type their email instead.',
+  'bad email': 'Check the email address.',
+  'bad picture': "The card picture couldn't be sent. Try different photos.",
+  'list changed': 'That booking changed in the sheet. Refresh this page and pick it again.'
+};
+
+// What still needs filling in? (blank answer = ready to send)
+function missing() {
+  const sendTo = $('sendto').value.trim();
+  if (isThanks() && !stayDates()) return 'Add the stay dates (end date on or after start date).';
+  if (!picked && !sendTo.includes('@') && sendTo.replace(/\D/g, '').length < 10) return "Pick a stay, or type the client's phone or email.";
+  if (!$('code').value.trim()) return 'Type the family passcode.';
+  return '';
+}
+
+$('send').addEventListener('click', async () => {
+  const problem = missing();
+  if (problem) { $('status').textContent = problem; $('code-box').hidden = false; return; }
+  const sendTo = $('sendto').value.trim(), code = $('code').value.trim();
+  const photos = pictures.length ? '' : '\n\nThere are NO PHOTOS on this card.';
+  const who = picked ? picked.client + ' (' + picked.pets + "'s family), using the email on the booking" : sendTo;
+  const again = picked && picked.sent && isThanks() ? '\n\nA thank-you was ALREADY sent for this stay.' : '';
+  if (!confirm('Send this card to ' + who + '?' + again + photos)) return;
+  const booking = picked ? { id: picked.id, check: picked.check } : null, sentStay = picked;
+
+  sending = true; $('send').disabled = true; $('status').textContent = 'Sending...';
+  try {
+    const file = await cardFile();
+    const image = await new Promise((done, fail) => {
+      const reader = new FileReader();   // turns the picture into text so it can travel
+      reader.onload = () => done(reader.result.split(',')[1]);
+      reader.onerror = fail;
+      reader.readAsDataURL(file);
+    });
+    const data = await askSheet({ action: 'card', code, sendTo, booking, image, sitter: $('sitter').value,
+      card: $('type').value, pets: $('pets').value.trim(), start: isThanks() ? $('start').value : '',
+      end: isThanks() ? $('end').value : '', subject: CARDS[$('type').value].subject, message: emailText() });
+    if (!data.ok) {
+      $('status').textContent = PROBLEMS[data.error] || "It didn't send. Try again in a minute.";
+      if (data.error === 'bad code') $('code-box').hidden = false;
+      $('send').disabled = false;
+      return;
+    }
+    try { localStorage.setItem(CODE_KEY, code); } catch (err) {}
+    $('code-box').hidden = true;
+    $('send').textContent = 'Sent ✓';   // stays off so it can't be sent twice by accident
+    $('status').textContent = 'Card sent!';
+    if (sentStay && $('type').value === 'thanks') sentStay.sent = true;   // warns if sent twice
+  } catch (err) {
+    $('status').textContent = "Couldn't confirm it sent. Check the Cards tab before trying again.";
+    $('send').disabled = false;
+  } finally {
+    sending = false;
+  }
+});
+
+try {
+  $('code').value = localStorage.getItem(CODE_KEY) || '';
+  $('sitter').value = localStorage.getItem(SITTER_KEY) || 'Mimi';
+} catch (err) {}
+$('code-box').hidden = $('code').value !== '';
+loadStays();
+// redraw once the fancy fonts finish downloading
+Promise.all(['600 60px "Cormorant Garamond"', '700 60px "Cormorant Garamond"', '400 40px Lato'].map(f => document.fonts.load(f)))
+  .then(draw, () => {});
+</script>
+</body>
+</html>
