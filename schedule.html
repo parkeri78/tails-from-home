@@ -88,6 +88,24 @@
     .pn { font-size: .55rem; }
     .calnav button { min-width: 48px; }
   }
+  /* Simple one-thing-per-screen look */
+  body { font-size: 18px; }
+  .hi { font-size: 1.1rem; font-weight: 700; margin: 0 0 8px; }
+  .big { display: block; width: 100%; text-align: left; background: #fff; color: #2a2a2a; border: 2px solid #eadfcd;
+         border-radius: 14px; padding: 16px; margin-bottom: 12px; min-height: 64px; font-weight: 400; font-size: 1rem; line-height: 1.35; }
+  .big strong { display: block; font-size: 1.15rem; color: var(--navy); }
+  .big span { display: block; color: #5d5a54; font-size: .95rem; }
+  .big .ok { color: var(--green); font-weight: 700; }
+  .big .need { color: var(--accent); font-weight: 700; }
+  .backbtn { margin-bottom: 12px; }
+  .part { background: #fff; border: 2px solid #eadfcd; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .part.mine { border-color: var(--green); }
+  .part.gone { background: #f3efe8; }
+  .part h3 { margin: 0; font-size: 1.15rem; color: var(--navy); }
+  .part .hrs { margin: 2px 0 10px; color: #5d5a54; }
+  .part button { width: 100%; margin-top: 8px; min-height: 52px; font-size: 1rem; }
+  .part select { margin-top: 8px; }
+  .settings { margin-top: 28px; padding-top: 12px; border-top: 1px solid #eadfcd; }
   #status { min-height: 1.5em; font-weight: 700; text-align: center; }
 </style>
 </head>
@@ -99,29 +117,23 @@
 </header>
 
 <main>
-  <label>Your name
-    <select id="sitter">
-      <option>Mimi</option><option>Hisa</option><option>Grace</option><option>Griffin</option><option>Parker</option>
-    </select>
-  </label>
+  <p id="hi" class="hi"></p>
   <label id="code-box">Family passcode <input id="code" type="password" maxlength="60"></label>
-  <details>
-    <summary>Admin (Mom + Parker)</summary>
-    <label>Admin passcode <input id="admin" type="password" maxlength="60">
+  <p id="status" aria-live="polite"></p>
+  <div id="screen"></div>
+  <details class="settings">
+    <summary>Settings</summary>
+    <label>Not you? Pick your name
+      <select id="sitter">
+        <option>Mimi</option><option>Hisa</option><option>Grace</option><option>Griffin</option><option>Parker</option>
+      </select>
+    </label>
+    <label>Admin passcode (Mom + Parker only) <input id="admin" type="password" maxlength="60">
       <span class="small">Only type this on your own phone. Erase it to leave admin.</span>
     </label>
+    <button id="reload" class="plain">Refresh</button>
+    <p><a href="card.html">Go to the Card Maker</a></p>
   </details>
-  <label><input id="mine" type="checkbox">Show only my times</label>
-  <button id="reload" class="plain">Refresh</button>
-  <p id="status" aria-live="polite"></p>
-
-  <div class="tabs">
-    <button id="tab-cal" class="on">Calendar</button>
-    <button id="tab-list" class="plain">List</button>
-  </div>
-  <section id="cal" class="card"></section>
-  <section id="waiting" class="card" hidden></section>
-  <div id="jobs"></div>
 </main>
 
 <script>
@@ -305,191 +317,145 @@ function picker(job, day, half, where) {
   return box;
 }
 
-function slotRow(job, day, half) {
-  const taken = day.slots[half], me = $('sitter').value;
-  const row = make('div', '', taken ? 'slot taken' : 'slot'), actions = make('div', '', 'actions');
-  const where = { key: job.key, date: day.date, half };
-  const text = make('span', LABELS[half] + ' · ' + rangeText(taken, half) + ': ');
-  text.append(make('span', !taken ? 'Open' : taken.sitter + (taken.status === 'approved' ? ' ✓' : ' (waiting for OK)'),
-    taken ? 'who ' + taken.status : 'who'));
-
-  const isPicking = picking && picking.key === job.key && picking.date === day.date && picking.half === half;
-  if (!taken && !isPicking) {
-    const yes = make('button', 'I can do this');
-    yes.addEventListener('click', () => {
-      picking = where; draw();
-      const pk = document.querySelector('#cal .picker, #jobs .picker');
-      if (pk) pk.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-    actions.append(yes);
-  }
-  else if (taken && taken.sitter === me && taken.status === 'waiting') actions.append(button('Cancel', 'drop', where, true));
-
-  if (isAdmin) {
-    if (taken && taken.status === 'waiting') actions.append(button('Approve', 'approve', { ...where, who: taken.sitter }));
-    const pick = make('select');
-    pick.setAttribute('aria-label', 'Assign ' + LABELS[half] + ' on ' + niceDate(day.date));
-    pick.add(new Option(taken ? 'Remove' : 'Assign...', ''));
-    SITTERS.forEach(name => pick.add(new Option(name, name)));
-    pick.value = taken ? taken.sitter : '';
-    pick.disabled = busy;
-    pick.addEventListener('change', () => send('assign', { ...where, who: pick.value }));
-    actions.append(pick);
-  }
-  row.append(text, actions);
-  if (isPicking) row.append(picker(job, day, half, where));
-  return row;
-}
-
-// Red warnings for one day of a job
 function gapNotes(job, date) {
   return aloneGaps(job).filter(g => g.date === date).map(g => make('p', g.text, 'alert'));
 }
 
-function drawCal() {
-  const cal = $('cal'), me = $('sitter').value, onlyMine = $('mine').checked;
-  cal.replaceChildren();
-  // which jobs cover which date
-  const byDate = {};
-  for (const job of jobs) for (const day of job.days) (byDate[day.date] = byDate[day.date] || []).push({ job, day });
+// ---------- Screens: 1) pick a stay  2) pick a day  3) pick a part of the day ----------
+let screen = 'stays', curKey = '', curDate = '';
+function go(next, key, date) {
+  screen = next; if (key !== undefined) curKey = key; if (date !== undefined) curDate = date;
+  picking = null; draw(); window.scrollTo(0, 0);
+}
+const dateRange = job => niceDate(job.start) + ' to ' + niceDate(job.end);
+const openCount = (job, only) => job.days.reduce((n, d) => n + Object.keys(LABELS).filter(h => !d.slots[h] && (!only || d.date === only)).length, 0);
 
-  const nav = make('div', '', 'calnav');
-  const prev = make('button', '‹', 'plain'), next = make('button', '›', 'plain');
-  prev.setAttribute('aria-label', 'Previous month'); next.setAttribute('aria-label', 'Next month');
-  prev.addEventListener('click', () => { monthStart = new Date(monthStart.getFullYear(), monthStart.getMonth() - 1, 1); drawCal(); });
-  next.addEventListener('click', () => { monthStart = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 1); drawCal(); });
-  nav.append(prev, make('h2', monthStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })), next);
-  cal.append(nav);
+function bigButton(strong, lines, onTap) {
+  const b = make('button', '', 'big');
+  b.append(make('strong', strong));
+  lines.forEach(([text, cls]) => b.append(make('span', text, cls)));
+  b.addEventListener('click', onTap);
+  return b;
+}
 
-  const legend = make('div', '', 'legend');
-  for (const name of SITTERS) {
-    const item = make('span'); const dot = make('b'); dot.style.background = COLORS[name];
-    item.append(dot, name); legend.append(item);
-  }
-  const open = make('span'); const od = make('b'); od.style.border = '1px solid #b9ad99';
-  open.append(od, 'Open'); legend.append(open);
-  cal.append(legend, make('p', 'Each day shows 4 boxes: Morning, Afternoon, Night, Overnight. Dashed = waiting for OK. Red outline ⚠ = pet alone over 5 hours. Tap a day to take it.', 'small'));
-
-  const grid = make('div', '', 'grid');
-  ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(d => grid.append(make('div', d, 'dow')));
-  for (let i = 0; i < monthStart.getDay(); i++) grid.append(make('div', '', 'cell blank'));
-  const days = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
-  for (let n = 1; n <= days; n++) {
-    const date = iso(new Date(monthStart.getFullYear(), monthStart.getMonth(), n));
-    const cell = make('button', '', 'cell' + (date === selected ? ' sel' : '') + (date === iso(new Date()) ? ' today' : ''));
-    cell.append(make('span', String(n), 'n'));
-    if ((byDate[date] || []).some(({ job }) => aloneGaps(job).some(g => g.date === date))) { cell.classList.add('warn'); cell.append(make('span', '⚠', 'pn')); }
-    for (const { job, day } of byDate[date] || []) {
-      if (onlyMine && !Object.values(day.slots).some(t => t && t.sitter === me)) continue;
-      cell.append(make('span', job.pets, 'pn'));
-      const bar = make('div', '', 'bar');
-      for (const part of Object.keys(LABELS)) {
-        const t = day.slots[part], box = make('i', '', t && t.status === 'waiting' ? 'waiting' : '');
-        if (t) box.style.background = COLORS[t.sitter] || '#888';
-        bar.append(box);
-      }
-      cell.append(bar);
+function partCard(job, day, half) {
+  const taken = day.slots[half], me = $('sitter').value;
+  const where = { key: job.key, date: day.date, half };
+  const mine = taken && taken.sitter === me;
+  const card = make('div', '', 'part' + (mine ? ' mine' : taken ? ' gone' : ''));
+  card.append(make('h3', LABELS[half]), make('p', rangeText(taken, half), 'hrs'));
+  const isPicking = picking && picking.key === job.key && picking.date === day.date && picking.half === half;
+  if (!taken) {
+    if (isPicking) { card.append(picker(job, day, half, where)); }
+    else {
+      card.append(button("I'll take this", 'claim', where));
+      const own = make('button', 'I need different hours', 'plain');
+      own.addEventListener('click', () => {
+        picking = where; draw();
+        const pk = document.querySelector('#screen .picker');
+        if (pk) pk.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      card.append(own);
     }
-    cell.addEventListener('click', () => {
-      selected = date; drawCal();
-      const d = document.querySelector('#cal > .day');
-      if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' });   // phone: jump to that day's times
-    });
-    grid.append(cell);
+  } else {
+    card.append(make('p', taken.sitter + (taken.status === 'approved' ? ' ✓ covered' : ' asked (waiting for OK)'),
+      'who ' + taken.status));
+    if (mine && taken.status === 'waiting') card.append(button('Cancel', 'drop', where, true));
   }
-  cal.append(grid);
-
-  // Tapped day: show every job that day with the same buttons as the list
-  if (selected) {
-    const box = make('div', '', 'day');
-    box.append(make('h2', niceDate(selected)));
-    const here = byDate[selected] || [];
-    if (!here.length) box.append(make('p', 'No stays on this day.', 'small'));
-    for (const { job, day } of here) {
-      box.append(make('strong', job.client + ' · ' + job.pets));
-      if (!job.accepted) box.append(make('p', 'Not confirmed yet.', 'small waiting'));
-      box.append(...gapNotes(job, day.date));
-      if (Object.keys(LABELS).some(p => !day.slots[p]))
-        box.append(button('I can do all of this day', 'claim', { key: job.key, date: day.date }, true));
-      for (const half of Object.keys(LABELS)) box.append(slotRow(job, day, half));
-    }
-    cal.append(box);
+  if (isAdmin) {
+    if (taken && taken.status === 'waiting') card.append(button('Approve ' + taken.sitter, 'approve', { ...where, who: taken.sitter }));
+    const pick = make('select');
+    pick.setAttribute('aria-label', 'Assign ' + LABELS[half] + ' on ' + niceDate(day.date));
+    pick.add(new Option(taken ? 'Remove ' + taken.sitter : 'Mom/Parker: assign someone...', ''));
+    SITTERS.forEach(name => pick.add(new Option(name, name)));
+    pick.value = taken ? taken.sitter : '';
+    pick.disabled = busy;
+    pick.addEventListener('change', () => send('assign', { ...where, who: pick.value }));
+    card.append(pick);
   }
+  return card;
 }
 
 function draw() {
-  $('tab-cal').className = view === 'cal' ? 'on' : 'plain';
-  $('tab-list').className = view === 'list' ? 'on' : 'plain';
-  $('cal').hidden = view !== 'cal';
-  $('jobs').hidden = view !== 'list';
-  if (view === 'cal') drawCal();
-  const me = $('sitter').value, onlyMine = $('mine').checked;
-  const list = $('jobs'), waiting = $('waiting');
-  list.replaceChildren(); waiting.replaceChildren();
+  const root = $('screen'), me = $('sitter').value;
+  root.replaceChildren();
+  $('hi').textContent = 'Hi, ' + me + '!';
   $('reload').disabled = busy;
-  const requests = [];
+  let job = jobs.find(j => j.key === curKey);
+  if (screen !== 'stays' && !job) screen = 'stays';
+  let day = job && job.days.find(d => d.date === curDate);
+  if (screen === 'day' && !day) screen = 'days';
 
-  for (const job of jobs) {
-    const card = make('section', '', 'card');
-    card.append(make('h2', job.client + ' · ' + job.pets),
-      make('p', niceDate(job.start) + ' to ' + niceDate(job.end) + ' · ' + job.services, 'small'));
-    if (job.accepted) card.append(make('p', 'Booking confirmed ✓', 'small approved'));
-    else if (!isAdmin) card.append(make('p', "Not confirmed yet. Mom gives the final OK.", 'small waiting'));
+  if (screen !== 'stays') {
+    const back = make('button', screen === 'day' ? '‹ Back to the days' : '‹ Back to the stays', 'plain backbtn');
+    back.addEventListener('click', () => go(screen === 'day' ? 'days' : 'stays'));
+    root.append(back);
+  }
+
+  if (screen === 'stays') {
+    root.append(make('h2', 'Pick a stay'));
+    // Mom + Parker: anything waiting for a yes or no
+    const requests = [];
+    jobs.forEach(j => j.days.forEach(d => Object.keys(LABELS).forEach(h => {
+      const t = d.slots[h]; if (t && t.status === 'waiting') requests.push({ job: j, day: d, half: h, who: t.sitter });
+    })));
+    if (isAdmin && requests.length) {
+      const box = make('div', '', 'card');
+      box.append(make('h2', 'Waiting for your OK (' + requests.length + ')'));
+      for (const r of requests) {
+        const row = make('div', '', 'slot'), actions = make('div', '', 'actions');
+        const where = { key: r.job.key, date: r.day.date, half: r.half };
+        actions.append(button('Approve', 'approve', { ...where, who: r.who }), button('Decline', 'drop', where, true));
+        row.append(make('span', r.who + ' · ' + r.job.pets + ' · ' + niceDate(r.day.date) + ', ' + LABELS[r.half]), actions);
+        box.append(row);
+      }
+      root.append(box);
+    }
+    for (const j of jobs) {
+      const n = openCount(j);
+      root.append(bigButton(j.pets + ' (' + j.client + ')', [
+        [dateRange(j)],
+        n ? [n + ' time' + (n > 1 ? 's' : '') + ' still open', 'need'] : ['All covered ✓', 'ok']
+      ], () => go('days', j.key)));
+    }
+    if (!jobs.length && !busy && !$('status').textContent) root.append(make('p', 'No upcoming stays.'));
+  }
+
+  else if (screen === 'days') {
+    root.append(make('h2', job.pets + ' (' + job.client + ')'), make('p', dateRange(job), 'small'));
+    if (job.accepted) root.append(make('p', 'Booking confirmed ✓', 'small approved'));
+    else if (!isAdmin) root.append(make('p', 'Not confirmed yet. Mom gives the final OK.', 'small waiting'));
     else {
-      const yes = make('button', 'Confirm booking + email client');
-      yes.disabled = busy;
-      yes.addEventListener('click', () => {
-        if (confirm('Email ' + job.client + ' "Yes, we can do it!" for ' + niceDate(job.start) + ' to ' + niceDate(job.end) + '?'))
+      const c = make('button', 'Confirm booking + email client'); c.disabled = busy;
+      c.addEventListener('click', () => {
+        if (confirm('Email ' + job.client + ' "Yes, we can do it!" for ' + dateRange(job) + '?'))
           send('accept', { key: job.key, start: job.start, end: job.end });
       });
-      card.append(yes);
+      root.append(c);
     }
-    let open = 0, shown = 0;
-    const days = [];
-    for (const day of job.days) {
-      const box = make('div', '', 'day');
-      box.append(make('strong', niceDate(day.date)), ...gapNotes(job, day.date));
-      // the 5th choice: take every open part of this day in one tap
-      if (!onlyMine && Object.keys(LABELS).some(p => !day.slots[p])) {
-        box.append(button('I can do all of this day', 'claim', { key: job.key, date: day.date }, true));
-      }
-      for (const half of Object.keys(LABELS)) {
-        const taken = day.slots[half];
-        if (!taken) open++;
-        else if (taken.status === 'waiting') requests.push({ job, day, half, who: taken.sitter });
-        if (onlyMine && (!taken || taken.sitter !== me)) continue;
-        box.append(slotRow(job, day, half)); shown++;
-      }
-      if (box.children.length > 1) days.push(box);
+    root.append(make('h2', 'Pick a day'));
+    for (const d of job.days) {
+      const n = openCount(job, d.date), warn = aloneGaps(job).some(g => g.date === d.date);
+      const mineHere = Object.keys(LABELS).filter(h => d.slots[h] && d.slots[h].sitter === me).length;
+      const lines = [n ? [n + ' open', 'need'] : ['All covered ✓', 'ok']];
+      if (mineHere) lines.push(['You have ' + mineHere]);
+      if (warn) lines.push(['⚠ Pet alone too long', 'need']);
+      root.append(bigButton(niceDate(d.date), lines, () => go('day', job.key, d.date)));
     }
-    if (onlyMine && !shown) continue;
-    card.append(make('p', open ? open + ' open time' + (open > 1 ? 's' : '') : 'All times covered ✓', open ? 'small waiting' : 'small approved'));
-    if (open && !onlyMine) {
-      const all = make('button', 'I can do all the open times');
-      all.disabled = busy;
-      all.addEventListener('click', () => {
-        if (confirm('Sign ' + me + ' up for all ' + open + ' open times, including overnights?')) send('claim', { key: job.key });
+    if (openCount(job)) {
+      const ask = make('button', 'I can do ALL the open times', 'plain');
+      ask.disabled = busy;
+      ask.addEventListener('click', () => {
+        if (confirm('Sign ' + me + ' up for all ' + openCount(job) + ' open times, including overnights?')) send('claim', { key: job.key });
       });
-      card.append(all);
+      root.append(ask);
     }
-    card.append(...days);
-    list.append(card);
   }
 
-  // Admins see everything that still needs a yes or no, right at the top
-  waiting.hidden = !(isAdmin && requests.length);
-  if (!waiting.hidden) {
-    waiting.append(make('h2', 'Waiting for your OK (' + requests.length + ')'));
-    for (const r of requests) {
-      const row = make('div', '', 'slot'), actions = make('div', '', 'actions');
-      const where = { key: r.job.key, date: r.day.date, half: r.half };
-      actions.append(button('Approve', 'approve', { ...where, who: r.who }), button('Decline', 'drop', where, true));
-      row.append(make('span', r.who + ' · ' + r.job.pets + ' · ' + niceDate(r.day.date) + ', ' + LABELS[r.half]), actions);
-      waiting.append(row);
-    }
-  }
-  if (!list.children.length && !busy && !$('status').textContent) {
-    list.append(make('p', onlyMine ? "You don't have any times yet." : 'No upcoming jobs.'));
+  else {
+    root.append(make('h2', niceDate(day.date)), make('p', job.pets + ' (' + job.client + ')', 'small'), ...gapNotes(job, day.date));
+    for (const half of Object.keys(LABELS)) root.append(partCard(job, day, half));
+    if (openCount(job, day.date) > 1) root.append(button('I can do the whole day', 'claim', { key: job.key, date: day.date }, true));
   }
 }
 
@@ -504,9 +470,6 @@ $('admin').addEventListener('change', () => {
   send('list');
 });
 $('reload').addEventListener('click', () => send('list'));
-$('mine').addEventListener('change', draw);
-$('tab-cal').addEventListener('click', () => { view = 'cal'; draw(); });
-$('tab-list').addEventListener('click', () => { view = 'list'; draw(); });
 
 try {
   $('code').value = localStorage.getItem(CODE_KEY) || '';
@@ -514,6 +477,7 @@ try {
   $('sitter').value = localStorage.getItem(SITTER_KEY) || 'Mimi';
 } catch (err) {}
 $('code-box').hidden = $('code').value !== '';
+draw();
 send('list');
 </script>
 </body>
