@@ -381,6 +381,7 @@ legend small, label small { font: 400 .8rem var(--sans); color: var(--muted); }
 /* ---------- Phone look-up + thank you ---------- */
 .hint { margin: 0; color: var(--muted); }
 .lookup-row { display: flex; gap: 10px; }
+#country { padding: 0 8px; font-size: 1.05rem; border: 1px solid #c9bba5; border-radius: 8px; background: #fff; }
 .lookup-row input { flex: 1; font-size: 1.15rem; padding: 14px 16px; }
 .lookup-row .btn { align-self: stretch; padding: 0 24px; font-size: 1rem; }
 .lookup-msg { margin: 0; padding: 12px 16px; border-radius: 12px; background: var(--cream); color: var(--navy); }

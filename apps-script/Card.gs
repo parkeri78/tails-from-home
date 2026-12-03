@@ -164,6 +164,6 @@ function petNames_(text) {
 
 function emailForPhone_(value) {
   const phone = cleanPhone_(value);
-  const found = phone.length === 10 ? findCustomer_(phone) : null;
+  const found = validPhone_(phone) ? findCustomer_(phone) : null;
   return found ? String(found.values[2]).trim() : '';
 }

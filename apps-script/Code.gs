@@ -28,7 +28,7 @@ function setup() {
 function doGet(e) {
   if (e.parameter.photos) return json_({ photos: photoList_() });   // website gallery (see Photos.gs)
   const phone = cleanPhone_(e.parameter.phone);
-  const found = phone.length === 10 ? findCustomer_(phone) : null;
+  const found = validPhone_(phone) ? findCustomer_(phone) : null;
   if (!found) return json_({ found: false });
   return json_({
     found: true,
@@ -46,7 +46,7 @@ function doPost(e) {
     if (d.action === 'card') return sendCard_(d);   // thank-you cards (see Card.gs)
     if (d.action === 'manage') return manage_(d);   // clients cancel / change dates (see Manage.gs)
     const phone = cleanPhone_(d.phone);
-    if (phone.length !== 10) return json_({ ok: false, error: 'bad phone' });
+    if (!validPhone_(phone)) return json_({ ok: false, error: 'bad phone' });
 
     const customers = sheet_('Customers', CUSTOMER_HEADERS);
     const found = findCustomer_(phone);
@@ -76,7 +76,9 @@ function doPost(e) {
 
     const petsText = pets.map(p => p.name + ' (' + [p.breed, p.size, p.age].filter(String).join(', ') + ')').join('; ');
     const services = (d.services || []).map(clean_).join(', ');
-    sheet_('Bookings', BOOKING_HEADERS).appendRow([
+    const bookings = sheet_('Bookings', BOOKING_HEADERS);
+    bookings.getRange(bookings.getLastRow() + 1, 4).setNumberFormat('@');   // keep "+44..." numbers as text
+    bookings.appendRow([
       now, found ? 'Returning' : 'New', name, phone, email, address, petsText,
       services, clean_(d.start), clean_(d.end), clean_(d.meet), [warning, clean_(d.notes)].filter(String).join(' | ')
     ]);
@@ -100,6 +102,16 @@ function doPost(e) {
         'Open the Sheet: ' + SpreadsheetApp.getActive().getUrl()
       ].join('\n')
     });
+
+    // A thank-you to the client so they know we got it. If it fails, the booking is still saved.
+    if (/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)) {
+      try {
+        MailApp.sendEmail({ to: email, name: 'Tails From Home', subject: 'We got your request! 🐾',
+          body: 'Hi ' + (String(name).split(' ')[0] || 'there') + ',\n\nThank you for choosing Tails From Home! We got your request.\n\n' +
+            'Pets: ' + petsText + '\nServices: ' + services + '\nDates: ' + clean_(d.start) + ' to ' + clean_(d.end) + '\n\n' +
+            'Our family is lining up who will care for them. We will email you again soon to confirm.\n\nWith love,\nThe Tails From Home Family' });
+      } catch (err) { console.error('client email: ' + err); }
+    }
 
     return json_({ ok: true, firstName: String(name).split(' ')[0] });
   } catch (err) {
@@ -137,7 +149,13 @@ function parsePets_(text) {
   try { return JSON.parse(text) || []; } catch (e) { return []; }
 }
 
-function cleanPhone_(p) { return String(p || '').replace(/\D/g, '').slice(-10); }
+/** USA: 10 digits ("5551234567"). Other countries: "+" and the whole number ("+441234567890"). */
+function cleanPhone_(p) {
+  const text = String(p || '').trim(), all = text.replace(/\D/g, '');
+  if (text.charAt(0) === '+') return '+' + all.slice(0, 15);
+  return all.slice(-10);
+}
+function validPhone_(phone) { return /^\d{10}$/.test(phone) || /^\+\d{8,15}$/.test(phone); }
 
 // Trim text, cap length, and stop "formula injection" (text starting with = + - @)
 function clean_(v) {

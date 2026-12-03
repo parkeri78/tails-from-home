@@ -17,7 +17,33 @@ const SAVE_KEY   = 'tfh-phone';   // only the phone number is saved on the devic
 let returning    = false;         // true once we find them in the Sheet
 
 const isConnected = () => !SCRIPT_URL.includes('PASTE');
-const digits = str => str.replace(/\D/g, '').slice(-10);   // "(555) 123-4567" -> "5551234567"
+// ---------- Phone: USA = 10 digits. Another country = pick it (or choose "Other" and type the +number) ----------
+const countryBox = document.getElementById('country');
+// Returns "5551234567" (USA), "+441234567890" (other), or "" if it is not a full number yet
+function getPhone() {
+  const typed = phoneInput.value.trim(), all = typed.replace(/\D/g, '');
+  if (countryBox.value === 'other' || typed.startsWith('+')) return all.length >= 8 && all.length <= 15 ? '+' + all : '';
+  if (countryBox.value === '1') return all.length === 10 ? all : (all.length === 11 && all[0] === '1' ? all.slice(1) : '');
+  const local = all.replace(/^0+/, '');
+  return local.length >= 6 && local.length <= 13 ? '+' + countryBox.value + local : '';
+}
+function showPhoneHelp() {
+  const other = countryBox.value === 'other';
+  phoneInput.placeholder = other ? '+44 20 7946 0958' : countryBox.value === '1' ? '(555) 555-5555' : 'Phone number';
+}
+countryBox.addEventListener('change', () => { showPhoneHelp(); phoneInput.focus(); });
+// USA numbers format themselves as you type: (555) 555-5555
+phoneInput.addEventListener('input', () => {
+  if (countryBox.value !== '1') return;
+  const d = phoneInput.value.replace(/\D/g, '').slice(0, 10);
+  phoneInput.value = d.length > 6 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : d.length > 3 ? `(${d.slice(0, 3)}) ${d.slice(3)}` : d;
+});
+// Put a saved number back in the box
+function setPhone(saved) {
+  if (saved.startsWith('+')) { countryBox.value = 'other'; phoneInput.value = saved; }
+  else { countryBox.value = '1'; phoneInput.value = saved; phoneInput.dispatchEvent(new Event('input')); }
+  showPhoneHelp();
+}
 
 // ---------- Pets ----------
 
@@ -89,14 +115,14 @@ document.getElementById('edit-contact').addEventListener('click', () => {
 });
 
 async function lookUp() {
-  const phone = digits(phoneInput.value);
-  if (phone.length !== 10) { showMsg('Please type your full 10-digit phone number.', 'bad'); return; }
+  const phone = getPhone();
+  if (!phone) { showMsg(countryBox.value === '1' ? 'Please type your full 10-digit phone number.' : 'Please type your full phone number.', 'bad'); return; }
   if (!isConnected()) { showMsg('Look-up isn\'t turned on yet. Please fill in the form below.', 'bad'); return; }
 
   showMsg('Looking you up...');
   try {
     // fetch = ask our Google Sheet (through Apps Script) if this phone is a customer
-    const res = await fetch(SCRIPT_URL + '?phone=' + phone);
+    const res = await fetch(SCRIPT_URL + '?phone=' + encodeURIComponent(phone));
     const data = await res.json();
     if (data.found) {
       setReturning(true);
@@ -168,7 +194,7 @@ form.addEventListener('submit', async e => {
   // Every box that is empty or wrong gets a red outline and a spot on the list
   form.querySelectorAll('.missing').forEach(f => f.classList.remove('missing'));
   const bad = [...form.querySelectorAll('input:invalid, select:invalid')];
-  if (phoneInput.value && digits(phoneInput.value).length !== 10) bad.unshift(phoneInput);   // too few numbers
+  if (phoneInput.value && !getPhone()) bad.unshift(phoneInput);   // too few numbers
   bad.forEach(f => f.classList.add('missing'));
   const list = bad.map(fieldName);
   if (!services.length) list.push('At least one service');
@@ -186,7 +212,7 @@ form.addEventListener('submit', async e => {
   }
 
   const booking = {
-    phone:    digits(phoneInput.value),
+    phone:    getPhone(),
     name:     form.elements.customer_name.value.trim(),
     email:    form.elements.email.value.trim(),
     address:  form.elements.address.value.trim(),
@@ -225,7 +251,7 @@ form.addEventListener('submit', async e => {
 // ---------- On page load: returning visitor on the same device ----------
 try {
   const saved = localStorage.getItem(SAVE_KEY);
-  if (saved) { phoneInput.value = saved; if (isConnected()) lookUp(); }
+  if (saved) { setPhone(saved); if (isConnected()) lookUp(); }
 } catch (err) {}
 
 // ---------- Gallery: photos the family drops in the Google Drive folder ----------

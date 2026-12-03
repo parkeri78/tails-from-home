@@ -306,6 +306,11 @@
         <legend>Your phone number</legend>
         <p class="hint">Booked with us before? Type your number and tap <strong>Look me up</strong>. We'll fill in the rest.</p>
         <div class="lookup-row">
+          <select id="country" aria-label="Country code">
+            <option value="1">🇺🇸 +1</option><option value="44">🇬🇧 +44</option><option value="81">🇯🇵 +81</option>
+            <option value="353">🇮🇪 +353</option><option value="61">🇦🇺 +61</option><option value="52">🇲🇽 +52</option>
+            <option value="other">Other country</option>
+          </select>
           <input type="tel" name="phone" id="phone" autocomplete="tel" inputmode="tel" placeholder="(555) 555-5555" required aria-label="Phone number">
           <button type="button" class="btn btn-small" id="lookup-btn">Look me up</button>
         </div>
