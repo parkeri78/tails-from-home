@@ -11,7 +11,7 @@
  * Files named like camera numbers (IMG_1234.jpg) get no caption.
  */
 
-const MAX_PHOTOS = 24;
+const MAX_PHOTOS = 12;
 
 function setupPhotoFolder() {
   const props = PropertiesService.getScriptProperties();

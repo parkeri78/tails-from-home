@@ -273,7 +273,7 @@ try {
       if (!/^[\w-]+$/.test(p.id)) continue;   // only plain Drive IDs
       const fig = document.createElement('figure'); fig.className = 'photo';
       const img = document.createElement('img');
-      img.src = 'https://drive.google.com/thumbnail?id=' + p.id + '&sz=w600';
+      img.src = 'https://drive.google.com/thumbnail?id=' + p.id + '&sz=w400';
       img.alt = p.caption ? p.caption + ' at Tails From Home' : 'A pet we cared for';
       img.loading = 'lazy';
       fig.append(img);
