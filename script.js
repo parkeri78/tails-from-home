@@ -227,3 +227,28 @@ try {
   const saved = localStorage.getItem(SAVE_KEY);
   if (saved) { phoneInput.value = saved; if (isConnected()) lookUp(); }
 } catch (err) {}
+
+// ---------- Gallery: photos the family drops in the Google Drive folder ----------
+(async () => {
+  const gallery = document.getElementById('gallery');
+  if (!gallery || !isConnected()) return;
+  try {
+    const res = await fetch(SCRIPT_URL + '?photos=1');
+    const data = await res.json();
+    if (!data.photos || !data.photos.length) return;
+    const grid = gallery.querySelector('.gallery-grid');
+    grid.replaceChildren();
+    for (const p of data.photos) {
+      if (!/^[\w-]+$/.test(p.id)) continue;   // only plain Drive IDs
+      const fig = document.createElement('figure'); fig.className = 'photo';
+      const img = document.createElement('img');
+      img.src = 'https://drive.google.com/thumbnail?id=' + p.id + '&sz=w600';
+      img.alt = p.caption ? p.caption + ' at Tails From Home' : 'A pet we cared for';
+      img.loading = 'lazy';
+      fig.append(img);
+      if (p.caption) { const cap = document.createElement('figcaption'); cap.textContent = p.caption; fig.append(cap); }
+      grid.append(fig);
+    }
+    if (grid.children.length) gallery.hidden = false;
+  } catch (err) { /* no photos yet: the section just stays hidden */ }
+})();

@@ -26,6 +26,7 @@ function setup() {
 
 /** Look-up: website asks "is this phone a customer?" */
 function doGet(e) {
+  if (e.parameter.photos) return json_({ photos: photoList_() });   // website gallery (see Photos.gs)
   const phone = cleanPhone_(e.parameter.phone);
   const found = phone.length === 10 ? findCustomer_(phone) : null;
   if (!found) return json_({ found: false });
