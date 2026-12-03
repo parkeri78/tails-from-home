@@ -249,6 +249,31 @@ try {
       if (p.caption) { const cap = document.createElement('figcaption'); cap.textContent = p.caption; fig.append(cap); }
       grid.append(fig);
     }
-    if (grid.children.length) gallery.hidden = false;
+    if (grid.children.length) { gallery.hidden = false; makeCarousel(grid); }
   } catch (err) { /* no photos yet: the section just stays hidden */ }
 })();
+
+// Rotating gallery: slides on its own every 4 seconds. Swipe or use the arrows any time.
+function makeCarousel(grid) {
+  grid.classList.add('carousel');
+  const wrap = grid.parentElement;
+  const step = () => (grid.firstElementChild ? grid.firstElementChild.getBoundingClientRect().width + 18 : 250);
+  const go = dir => {
+    const atEnd = grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 4;
+    if (dir > 0 && atEnd) grid.scrollTo({ left: 0, behavior: 'smooth' });
+    else if (dir < 0 && grid.scrollLeft < 4) grid.scrollTo({ left: grid.scrollWidth, behavior: 'smooth' });
+    else grid.scrollBy({ left: dir * step(), behavior: 'smooth' });
+  };
+  const bar = document.createElement('div'); bar.className = 'carousel-btns';
+  for (const [label, text, dir] of [['Previous photo', '‹', -1], ['Next photo', '›', 1]]) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.setAttribute('aria-label', label);
+    b.addEventListener('click', () => go(dir)); bar.append(b);
+  }
+  wrap.append(bar);
+  let paused = false;
+  ['mouseenter', 'touchstart', 'focusin'].forEach(ev => grid.addEventListener(ev, () => { paused = true; }, { passive: true }));
+  ['mouseleave', 'touchend', 'focusout'].forEach(ev => grid.addEventListener(ev, () => { setTimeout(() => { paused = false; }, 4000); }, { passive: true }));
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    setInterval(() => { if (!paused && !document.hidden) go(1); }, 4000);
+  }
+}

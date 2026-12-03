@@ -249,6 +249,13 @@ img.avatar { object-fit: cover; padding: 0; } /* real photo in the circle instea
 .photo img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; } /* every photo becomes a neat square */
 .photo figcaption { font-family: var(--serif); font-weight: 700; color: var(--navy); margin-top: 10px; font-size: 1.15rem; }
 
+/* Rotating photo gallery (carousel) */
+.gallery-grid.carousel { display: flex; grid-template-columns: none; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 6px 4px 16px; }
+.gallery-grid.carousel::-webkit-scrollbar { display: none; }
+.gallery-grid.carousel .photo { flex: 0 0 min(78%, 300px); scroll-snap-align: center; }
+.carousel-btns { display: flex; justify-content: center; gap: 14px; margin-top: 4px; }
+.carousel-btns button { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--navy); background: #fff; color: var(--navy); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+
 /* ---------- Reviews ---------- */
 .reviews-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 320px)); justify-content: center; gap: 22px; max-width: 1000px; margin: 0 auto; }
 .review { margin: 0; text-align: left; }
