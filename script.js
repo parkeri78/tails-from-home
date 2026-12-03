@@ -259,8 +259,13 @@ try {
   const gallery = document.getElementById('gallery');
   if (!gallery || !isConnected()) return;
   try {
-    const res = await fetch(SCRIPT_URL + '?photos=1');
-    const data = await res.json();
+    // Google can be slow to wake up, so try up to 3 times
+    let data = null;
+    for (let i = 0; i < 3 && !data; i++) {
+      try { data = await (await fetch(SCRIPT_URL + '?photos=1')).json(); }
+      catch (err) { await new Promise(r => setTimeout(r, 2000)); }
+    }
+    if (!data) return;
     if (!data.photos || !data.photos.length) return;
     const grid = gallery.querySelector('.gallery-grid');
     grid.replaceChildren();

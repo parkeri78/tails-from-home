@@ -108,9 +108,8 @@ function acceptBooking_(job, d) {
   const to = stay.email || emailForPhone_(stay.phone);
   if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) return 'no booking email';
 
-  MailApp.sendEmail({
+  sendClient_({
     to: to,
-    name: 'Tails From Home',
     subject: 'Yes, we can do it! Your Tails From Home booking',
     body: [
       'Hi ' + (stay.client || 'there') + ',',

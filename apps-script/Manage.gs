@@ -68,7 +68,7 @@ function manage_(d) {
       ].join('\n'));
       const to = stay.email || emailForPhone_(stay.phone);
       if (/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) {
-        MailApp.sendEmail({ to: to, name: 'Tails From Home', subject: 'Your Tails From Home booking is cancelled',
+        sendClient_({ to: to, subject: 'Your Tails From Home booking is cancelled',
           body: 'Hi ' + (stay.client || 'there') + ',\n\nYour booking for ' + stay.pets + ' is cancelled. No problem at all.\nWe would love to help another time. Just book again on our website.\n\nWith love,\nThe Tails From Home Family' });
       }
     }
@@ -113,11 +113,11 @@ function resolveChange_(job, d) {
       const date = day_(values[i][1]);
       if (values[i][0] === job.key && (date < stay.change.start || date > stay.change.end)) sched.deleteRow(i + 1);
     }
-    if (emailOk) MailApp.sendEmail({ to: to, name: 'Tails From Home', subject: 'Your new dates are confirmed',
+    if (emailOk) sendClient_({ to: to, subject: 'Your new dates are confirmed',
       body: 'Hi ' + (stay.client || 'there') + ',\n\nYes, your new dates work! 🐾\nPets: ' + stay.pets + '\nNew dates: ' +
         longDate_(stay.change.start) + ' to ' + longDate_(stay.change.end) + '\n\nWith love,\nThe Tails From Home Family' });
   } else if (emailOk) {
-    MailApp.sendEmail({ to: to, name: 'Tails From Home', subject: 'About your date change',
+    sendClient_({ to: to, subject: 'About your date change',
       body: 'Hi ' + (stay.client || 'there') + ',\n\nSorry, we cannot make those new dates work. Your first dates (' +
         longDate_(stay.start) + ' to ' + longDate_(stay.end) + ') still stand.\nReply to this email and we will figure it out together.\n\nWith love,\nThe Tails From Home Family' });
   }

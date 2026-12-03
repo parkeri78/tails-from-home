@@ -106,7 +106,7 @@ function doPost(e) {
     // A thank-you to the client so they know we got it. If it fails, the booking is still saved.
     if (/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)) {
       try {
-        MailApp.sendEmail({ to: email, name: 'Tails From Home', subject: 'We got your request! 🐾',
+        sendClient_({ to: email, subject: 'We got your request',
           body: 'Hi ' + (String(name).split(' ')[0] || 'there') + ',\n\nThank you for choosing Tails From Home! We got your request.\n\n' +
             'Pets: ' + petsText + '\nServices: ' + services + '\nDates: ' + clean_(d.start) + ' to ' + clean_(d.end) + '\n\n' +
             'Our family is lining up who will care for them. We will email you again soon to confirm.\n\nWith love,\nThe Tails From Home Family' });
@@ -147,6 +147,20 @@ function findCustomer_(phone) {
 
 function parsePets_(text) {
   try { return JSON.parse(text) || []; } catch (e) { return []; }
+}
+
+/**
+ * Email to a CLIENT. Same as MailApp.sendEmail, but sent as a proper-looking web email (HTML + plain text),
+ * with no emoji in the subject and links shown as words. Emails like this are less likely to land in spam.
+ */
+function sendClient_(o) {
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const html = esc(o.body).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">Tap here</a>').replace(/\n/g, '<br>');
+  MailApp.sendEmail({
+    to: o.to, name: 'Tails From Home', replyTo: Session.getEffectiveUser().getEmail(),
+    subject: String(o.subject).replace(/[^\x20-\x7E]/g, '').trim(), body: o.body,
+    htmlBody: '<div style="font:16px/1.5 Arial,sans-serif;color:#222;max-width:520px">' + html + '</div>'
+  });
 }
 
 /** USA: 10 digits ("5551234567"). Other countries: "+" and the whole number ("+441234567890"). */
