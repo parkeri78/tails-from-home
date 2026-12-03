@@ -5,7 +5,7 @@
  * 1. Run setupPhotoFolder ONCE (Run button). Click Allow when Google asks about Drive.
  *    It makes a Drive folder "Tails From Home - Website Photos" and shows its link in the log.
  * 2. In Drive, share that folder with the family as Editors (so they can add photos).
- * 3. Anyone who drops a photo in the folder: it shows on the website (newest first).
+ * 3. Anyone who drops a photo in the folder (or any folder inside it): it shows on the website, in a mixed order.
  *
  * Only the photo's Drive ID and a caption go to the website. Name a file "Luna.jpg" and the caption is "Luna".
  * Files named like camera numbers (IMG_1234.jpg) get no caption.
@@ -31,17 +31,26 @@ function photoList_() {
   const cache = CacheService.getScriptCache();
   const hit = cache.get('photos');
   if (hit) return JSON.parse(hit);
-  const out = [];
-  const files = DriveApp.getFolderById(id).getFiles();
-  while (files.hasNext()) {
-    const f = files.next();
-    if (String(f.getMimeType()).indexOf('image/') !== 0) continue;
-    const base = f.getName().replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
-    const camera = /^(img|dsc|pxl|image|photo|screenshot|\d)/i.test(base);
-    out.push({ id: f.getId(), caption: camera ? '' : base.slice(0, 40), t: f.getDateCreated().getTime() });
+  // Look in the main folder AND every folder inside it (one folder per client or pet is fine).
+  const all = [];
+  const todo = [DriveApp.getFolderById(id)];
+  let folders = 0;
+  while (todo.length && folders < 60 && all.length < 600) {
+    const folder = todo.shift(); folders++;
+    const subs = folder.getFolders();
+    while (subs.hasNext()) todo.push(subs.next());
+    const files = folder.getFiles();
+    while (files.hasNext() && all.length < 600) {
+      const f = files.next();
+      if (String(f.getMimeType()).indexOf('image/') !== 0) continue;
+      const base = f.getName().replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+      const camera = /^(img|dsc|pxl|image|photo|screenshot|\d)/i.test(base);
+      all.push({ id: f.getId(), caption: camera ? '' : base.slice(0, 40) });
+    }
   }
-  out.sort((a, b) => b.t - a.t);
-  const list = out.slice(0, MAX_PHOTOS).map(p => ({ id: p.id, caption: p.caption }));
+  // Shuffle so every pet gets a turn, then keep MAX_PHOTOS. Re-shuffles about every 5 minutes.
+  for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+  const list = all.slice(0, MAX_PHOTOS);
   cache.put('photos', JSON.stringify(list), 300);   // 5 minutes, so the site stays fast
   return list;
 }
