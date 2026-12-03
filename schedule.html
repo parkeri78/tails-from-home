@@ -161,7 +161,7 @@ const PROBLEMS = {
 const $ = id => document.getElementById(id);
 let jobs = [], isAdmin = false, busy = false;
 let picking = null;   // the part someone is choosing hours for: { key, date, half }
-let view = 'cal', selected = '', monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let view = 'easy', monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 // One color per person. Open = white. Waiting for OK = dashed outline.
 const COLORS = { Mimi: '#9a5f2b', Hisa: '#56662f', Grace: '#7b4a8c', Griffin: '#2a6f97', Parker: '#c0392b' };
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -323,6 +323,7 @@ function gapNotes(job, date) {
 
 // ---------- Screens: 1) pick a stay  2) pick a day  3) pick a part of the day ----------
 let screen = 'stays', curKey = '', curDate = '';
+let calSel = '';
 function go(next, key, date) {
   screen = next; if (key !== undefined) curKey = key; if (date !== undefined) curDate = date;
   picking = null; draw(); window.scrollTo(0, 0);
@@ -376,6 +377,69 @@ function partCard(job, day, half) {
   return card;
 }
 
+function drawCalView(root) {
+  const me = $('sitter').value;
+  const byDate = {};
+  for (const job of jobs) for (const day of job.days) (byDate[day.date] = byDate[day.date] || []).push({ job, day });
+  const card = make('section', '', 'card');
+  const nav = make('div', '', 'calnav');
+  const prev = make('button', '‹', 'plain'), next = make('button', '›', 'plain');
+  prev.setAttribute('aria-label', 'Previous month'); next.setAttribute('aria-label', 'Next month');
+  prev.addEventListener('click', () => { monthStart = new Date(monthStart.getFullYear(), monthStart.getMonth() - 1, 1); draw(); });
+  next.addEventListener('click', () => { monthStart = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 1); draw(); });
+  nav.append(prev, make('h2', monthStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })), next);
+  const legend = make('div', '', 'legend');
+  for (const name of SITTERS) {
+    const item = make('span'); const dot = make('b'); dot.style.background = COLORS[name];
+    item.append(dot, name); legend.append(item);
+  }
+  const open = make('span'); const od = make('b'); od.style.border = '1px solid #b9ad99';
+  open.append(od, 'Open'); legend.append(open);
+  card.append(nav, legend, make('p', 'Each day has 4 little boxes: Morning, Afternoon, Night, Overnight. Colored = covered. Dashed = waiting for OK. Tap a day.', 'small'));
+
+  const grid = make('div', '', 'grid');
+  ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(d => grid.append(make('div', d, 'dow')));
+  for (let i = 0; i < monthStart.getDay(); i++) grid.append(make('div', '', 'cell blank'));
+  const days = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
+  for (let n = 1; n <= days; n++) {
+    const date = iso(new Date(monthStart.getFullYear(), monthStart.getMonth(), n));
+    const cell = make('button', '', 'cell' + (date === calSel ? ' sel' : '') + (date === iso(new Date()) ? ' today' : ''));
+    cell.append(make('span', String(n), 'n'));
+    if ((byDate[date] || []).some(({ job }) => aloneGaps(job).some(g => g.date === date))) { cell.classList.add('warn'); cell.append(make('span', '⚠', 'pn')); }
+    for (const { job, day } of byDate[date] || []) {
+      cell.append(make('span', job.pets, 'pn'));
+      const bar = make('div', '', 'bar');
+      for (const part of Object.keys(LABELS)) {
+        const t = day.slots[part], box = make('i', '', t && t.status === 'waiting' ? 'waiting' : '');
+        if (t) box.style.background = COLORS[t.sitter] || '#888';
+        bar.append(box);
+      }
+      cell.append(bar);
+    }
+    cell.addEventListener('click', () => {
+      calSel = date; picking = null; draw();
+      const d = document.querySelector('#screen .daybox');
+      if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    grid.append(cell);
+  }
+  card.append(grid);
+  root.append(card);
+
+  // The tapped day: the same big cards as the easy view
+  if (calSel) {
+    const box = make('div', '', 'daybox');
+    box.append(make('h2', niceDate(calSel)));
+    const here = byDate[calSel] || [];
+    if (!here.length) box.append(make('p', 'No stays on this day.', 'small'));
+    for (const { job, day } of here) {
+      box.append(make('p', job.pets + ' (' + job.client + ')' + (job.accepted ? '' : ' · not confirmed yet'), 'small'), ...gapNotes(job, day.date));
+      for (const half of Object.keys(LABELS)) box.append(partCard(job, day, half));
+    }
+    root.append(box);
+  }
+}
+
 function draw() {
   const root = $('screen'), me = $('sitter').value;
   root.replaceChildren();
@@ -385,6 +449,15 @@ function draw() {
   if (screen !== 'stays' && !job) screen = 'stays';
   let day = job && job.days.find(d => d.date === curDate);
   if (screen === 'day' && !day) screen = 'days';
+
+  if (view === 'cal' || screen === 'stays') {
+    const tabs = make('div', '', 'tabs');
+    const t1 = make('button', 'Easy view', view === 'easy' ? 'on' : 'plain'), t2 = make('button', 'Calendar', view === 'cal' ? 'on' : 'plain');
+    t1.addEventListener('click', () => { view = 'easy'; picking = null; draw(); });
+    t2.addEventListener('click', () => { view = 'cal'; picking = null; draw(); });
+    tabs.append(t1, t2); root.append(tabs);
+  }
+  if (view === 'cal') { drawCalView(root); return; }
 
   if (screen !== 'stays') {
     const back = make('button', screen === 'day' ? '‹ Back to the days' : '‹ Back to the stays', 'plain backbtn');
