@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Your Booking | Tails From Home</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy: #0d2845; --cream: #fdf6ee; --accent: #9a5f2b; --green: #56662f; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--cream); color: #2a2a2a; font: 20px/1.5 Lato, 'Segoe UI', sans-serif; }
+  header { background: var(--navy); color: var(--cream); text-align: center; padding: 18px; }
+  h1, h2 { font-family: 'Cormorant Garamond', Georgia, serif; color: var(--navy); line-height: 1.2; margin: 0 0 8px; }
+  h1 { color: var(--cream); font-size: 2rem; }
+  h2 { font-size: 1.7rem; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px; }
+  .card { background: #fff; border-radius: 14px; padding: 20px; margin-bottom: 16px; box-shadow: 0 3px 14px #0001; }
+  .card p { margin: 6px 0; }
+  label { display: block; font-weight: 700; margin-bottom: 14px; }
+  input { display: block; width: 100%; margin-top: 6px; padding: 14px; font: inherit; border: 2px solid #c9bba5; border-radius: 10px; }
+  button { display: block; width: 100%; min-height: 64px; margin-top: 12px; padding: 14px; font: 700 1.15rem Lato, sans-serif;
+           cursor: pointer; color: #fff; background: var(--accent); border: 0; border-radius: 14px; }
+  button.plain { background: #fff; color: var(--navy); border: 2px solid var(--navy); }
+  button.danger { background: #fff; color: #b00020; border: 2px solid #b00020; }
+  button:disabled { opacity: .45; cursor: default; }
+  #msg { min-height: 1.5em; font-weight: 700; text-align: center; }
+  .good { color: var(--green); } .bad { color: #b00020; } .wait { color: var(--accent); }
+</style>
+</head>
+<body>
+<header><h1>Tails From Home</h1></header>
+<main>
+  <p id="msg" aria-live="polite">One moment...</p>
+  <div id="screen"></div>
+</main>
+<script>
+// Same web address as in script.js
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
+const params = new URLSearchParams(location.search);
+const KEY = params.get('k') || '', TOKEN = params.get('t') || '';
+const PROBLEMS = {
+  'bad link': 'This link does not look right. Please use the link from your email.',
+  'locked': 'Too many tries. Please try again in an hour.',
+  'not found': 'We could not find this booking.',
+  'bad dates': 'Please pick real dates (not in the past), with the end on or after the start.',
+  'cancelled': 'This booking is already cancelled.'
+};
+const $ = id => document.getElementById(id);
+let stay = null, busy = false, changing = false;
+
+function make(tag, text, className) {
+  const el = document.createElement(tag);
+  if (text) el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+const nice = iso => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+};
+
+async function ask(task, extra = {}) {
+  if (busy) return;
+  busy = true; $('msg').className = ''; $('msg').textContent = 'One moment...'; draw();
+  try {
+    const res = await fetch(SCRIPT_URL, { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'manage', task, key: KEY, token: TOKEN, ...extra }) });
+    const data = await res.json();
+    if (data.ok) {
+      stay = data.stay; changing = false;
+      $('msg').className = 'good';
+      $('msg').textContent = task === 'cancel' ? 'Your booking is cancelled. ✓' : task === 'change' ? 'Request sent! We will email you soon. ✓' : '';
+    } else {
+      $('msg').className = 'bad';
+      $('msg').textContent = PROBLEMS[data.error] || "That didn't work. Please try again.";
+    }
+  } catch (err) {
+    $('msg').className = 'bad'; $('msg').textContent = "We couldn't reach the website. Please try again.";
+  }
+  busy = false; draw();
+}
+
+function draw() {
+  const root = $('screen');
+  root.replaceChildren();
+  if (!stay) return;
+  const card = make('div', '', 'card');
+  card.append(make('h2', 'Your booking'), make('p', 'Pets: ' + stay.pets), make('p', nice(stay.start) + ' to ' + nice(stay.end)));
+  if (stay.cancelled) { card.append(make('p', 'This booking is cancelled.', 'bad')); root.append(card); return; }
+  if (stay.change) card.append(make('p', 'Waiting for our OK: ' + nice(stay.change.start) + ' to ' + nice(stay.change.end), 'wait'));
+  root.append(card);
+
+  if (changing) {
+    const box = make('div', '', 'card');
+    const l1 = make('label', 'New first day'), l2 = make('label', 'New last day');
+    const a = make('input'), b = make('input');
+    a.type = b.type = 'date'; a.value = (stay.change || stay).start; b.value = (stay.change || stay).end;
+    a.min = b.min = new Date().toISOString().slice(0, 10);
+    l1.append(a); l2.append(b);
+    const send = make('button', 'Send my new dates'); send.disabled = busy;
+    send.addEventListener('click', () => ask('change', { start: a.value, end: b.value }));
+    const back = make('button', 'Never mind', 'plain');
+    back.addEventListener('click', () => { changing = false; $('msg').textContent = ''; draw(); });
+    box.append(l1, l2, make('p', 'We will check and email you to say yes.'), send, back);
+    root.append(box);
+    return;
+  }
+  const change = make('button', 'Change my dates'); change.disabled = busy;
+  change.addEventListener('click', () => { changing = true; $('msg').textContent = ''; draw(); });
+  const cancel = make('button', 'Cancel my booking', 'danger'); cancel.disabled = busy;
+  cancel.addEventListener('click', () => { if (confirm('Cancel this booking for ' + stay.pets + '?')) ask('cancel'); });
+  root.append(change, cancel);
+}
+
+if (!KEY || !TOKEN) { $('msg').className = 'bad'; $('msg').textContent = PROBLEMS['bad link']; }
+else ask('info');
+</script>
+</body>
+</html>

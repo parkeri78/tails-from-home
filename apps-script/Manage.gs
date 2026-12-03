@@ -1,0 +1,126 @@
+/**
+ * Tails From Home: clients cancel or ask to change their dates
+ *
+ * Add this as a NEW file in Apps Script (name it Manage).
+ * The "Yes, we can do it!" email has a link to manage.html on the website. The link carries a secret
+ * code that only that booking has, so a client can only reach their OWN booking.
+ *   - Cancel: instant. The stay leaves the schedule, the family is emailed. Nothing is deleted:
+ *     the Bookings tab column Q ("Cancelled") gets a date. To bring it back, clear that cell.
+ *   - Change dates: the client picks new dates. Mom or Parker approves or declines on the schedule page.
+ * Bookings tab: column Q = Cancelled, column R = Change request (new start|new end|when asked).
+ */
+
+const MANAGE_SITE = 'https://parkeri78.github.io/tails-from-home';
+const CANCELLED_COL = 17, CHANGE_COL = 18;
+
+/** The secret link a client uses for one booking. */
+function manageLink_(key) {
+  return MANAGE_SITE + '/manage.html?k=' + encodeURIComponent(key) + '&t=' + manageToken_(key);
+}
+
+function manageToken_(key) {
+  const props = PropertiesService.getScriptProperties();
+  let secret = props.getProperty('MANAGE_SECRET');
+  if (!secret) { secret = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('MANAGE_SECRET', secret); }
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(String(key), secret)).replace(/=+$/, '').slice(0, 24);
+}
+
+/** Email the family (the same people who get new-booking emails). */
+function familyMail_(subject, body) {
+  MailApp.sendEmail({ to: NOTIFY_EMAILS || Session.getEffectiveUser().getEmail(), subject: subject, body: body, name: 'Tails From Home' });
+}
+
+/** "2026-12-05" must be a real date in the future, no more than a year away. */
+function goodDate_(text) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(text))) return false;
+  const today = day_(new Date()), far = day_(new Date(Date.now() + 366 * 24 * 60 * 60 * 1000));
+  const p = String(text).split('-').map(Number), real = new Date(Date.UTC(p[0], p[1] - 1, p[2])).toISOString().slice(0, 10);
+  return real === text && text >= today && text <= far;
+}
+
+/** Called from Code.gs when the website sends { action: 'manage', ... } */
+function manage_(d) {
+  const cache = CacheService.getScriptCache();
+  if (Number(cache.get('manage-wrong') || 0) >= 20) return json_({ ok: false, error: 'locked' });
+  const key = String(d.key || ''), token = String(d.token || '');
+  if (!key || token !== manageToken_(key)) {
+    cache.put('manage-wrong', String(Number(cache.get('manage-wrong') || 0) + 1), 3600);
+    return json_({ ok: false, error: 'bad link' });
+  }
+  const stay = readStays_().filter(s => s.key === key)[0];
+  if (!stay) return json_({ ok: false, error: 'not found' });
+  const sheet = bookings_();
+  const showStay = () => ({ pets: stay.pets, start: stay.start, end: stay.end, cancelled: stay.cancelled, change: stay.change });
+
+  if (d.task === 'info') return json_({ ok: true, stay: showStay() });
+
+  if (d.task === 'cancel') {
+    if (!stay.cancelled) {
+      sheet.getRange(1, CANCELLED_COL).setValue('Cancelled').setFontWeight('bold');
+      sheet.getRange(stay.row, CANCELLED_COL).setValue(new Date());
+      stay.cancelled = true;
+      try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); }
+      familyMail_('Cancelled: ' + stay.pets + ' (' + stay.client + ')', [
+        stay.client + ' cancelled the stay for ' + stay.pets + ' (' + longDate_(stay.start) + ' to ' + longDate_(stay.end) + ').',
+        'It is off the family schedule and the calendar.',
+        '',
+        'By mistake? Open the Bookings tab and clear the "Cancelled" cell (column Q) in that row to bring it back.'
+      ].join('\n'));
+      const to = stay.email || emailForPhone_(stay.phone);
+      if (/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) {
+        MailApp.sendEmail({ to: to, name: 'Tails From Home', subject: 'Your Tails From Home booking is cancelled',
+          body: 'Hi ' + (stay.client || 'there') + ',\n\nYour booking for ' + stay.pets + ' is cancelled. No problem at all.\nWe would love to help another time. Just book again on our website.\n\nWith love,\nThe Tails From Home Family' });
+      }
+    }
+    return json_({ ok: true, stay: showStay() });
+  }
+
+  if (d.task === 'change') {
+    if (stay.cancelled) return json_({ ok: false, error: 'cancelled' });
+    const start = String(d.start || ''), end = String(d.end || '');
+    if (!goodDate_(start) || !goodDate_(end) || end < start) return json_({ ok: false, error: 'bad dates' });
+    if ((Date.parse(end) - Date.parse(start)) / 86400000 > 120) return json_({ ok: false, error: 'bad dates' });
+    sheet.getRange(1, CHANGE_COL).setValue('Change request').setFontWeight('bold');
+    sheet.getRange(stay.row, CHANGE_COL).setValue([start, end, day_(new Date())].join('|'));
+    stay.change = { start: start, end: end };
+    familyMail_('Date change request: ' + stay.pets + ' (' + stay.client + ')', [
+      stay.client + ' would like to change the dates for ' + stay.pets + '.',
+      'Now: ' + longDate_(stay.start) + ' to ' + longDate_(stay.end),
+      'New: ' + longDate_(start) + ' to ' + longDate_(end),
+      '',
+      'Mom or Parker: open the schedule and tap Approve or Decline:',
+      MANAGE_SITE + '/schedule.html'
+    ].join('\n'));
+    return json_({ ok: true, stay: showStay() });
+  }
+  return json_({ ok: false, error: 'bad task' });
+}
+
+/** Admin: approve or decline a date change (called from Schedule.gs). Returns '' if it worked. */
+function resolveChange_(job, d) {
+  const stay = readStays_().filter(s => s.key === job.key)[0];
+  if (!stay || !stay.change) return 'list changed';
+  if (stay.change.start !== d.start || stay.change.end !== d.end) return 'list changed';   // request changed since the page loaded
+  const sheet = bookings_();
+  const to = stay.email || emailForPhone_(stay.phone);
+  const emailOk = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to);
+
+  if (d.task === 'schedule-changeok') {
+    sheet.getRange(stay.row, 9, 1, 2).setNumberFormat('@').setValues([[stay.change.start, stay.change.end]]);
+    // anyone signed up for days that are no longer part of the stay is taken off
+    const sched = sheet_('Schedule', SCHEDULE_HEADERS), values = sched.getDataRange().getValues();
+    for (let i = values.length - 1; i >= 1; i--) {
+      const date = day_(values[i][1]);
+      if (values[i][0] === job.key && (date < stay.change.start || date > stay.change.end)) sched.deleteRow(i + 1);
+    }
+    if (emailOk) MailApp.sendEmail({ to: to, name: 'Tails From Home', subject: 'Your new dates are confirmed',
+      body: 'Hi ' + (stay.client || 'there') + ',\n\nYes, your new dates work! 🐾\nPets: ' + stay.pets + '\nNew dates: ' +
+        longDate_(stay.change.start) + ' to ' + longDate_(stay.change.end) + '\n\nWith love,\nThe Tails From Home Family' });
+  } else if (emailOk) {
+    MailApp.sendEmail({ to: to, name: 'Tails From Home', subject: 'About your date change',
+      body: 'Hi ' + (stay.client || 'there') + ',\n\nSorry, we cannot make those new dates work. Your first dates (' +
+        longDate_(stay.start) + ' to ' + longDate_(stay.end) + ') still stand.\nReply to this email and we will figure it out together.\n\nWith love,\nThe Tails From Home Family' });
+  }
+  sheet.getRange(stay.row, CHANGE_COL).clearContent();
+  return '';
+}

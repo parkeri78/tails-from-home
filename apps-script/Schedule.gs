@@ -44,6 +44,7 @@ function changeSchedule_(d, admin) {
   const job = listJobs_().filter(j => j.key === d.key)[0];
   if (!job) return 'list changed';
   if (d.task === 'schedule-accept') return admin ? acceptBooking_(job, d) : 'admin only';   // Mom (admin) gives the final OK
+  if (d.task === 'schedule-changeok' || d.task === 'schedule-changeno') return admin ? resolveChange_(job, d) : 'admin only';
   const sheet = sheet_('Schedule', SCHEDULE_HEADERS);
 
   // Which times is this about? A blank date = every open time of the job. A date but no part = that whole day.
@@ -120,7 +121,10 @@ function acceptBooking_(job, d) {
       'Help needed: ' + stay.services,
       'Dates: ' + longDate_(stay.start) + ' to ' + longDate_(stay.end),
       '',
-      'Need to change something? Just reply to this email.',
+      'Need to change the dates or cancel? Tap here (no password needed):',
+      manageLink_(stay.key),
+      '',
+      'Anything else? Just reply to this email.',
       '',
       'With love,',
       'The Tails From Home Family'
@@ -198,7 +202,7 @@ function listJobs_() {
   const taken = takenSlots_();
   const rows = bookings_().getDataRange().getValues();
   return readStays_()
-    .filter(s => s.start && s.end && s.end >= today && s.start <= last)
+    .filter(s => s.start && s.end && s.end >= today && s.start <= last && !s.cancelled)
     .sort((a, b) => a.start.localeCompare(b.start))
     .map(s => {
       const days = [];
@@ -209,7 +213,7 @@ function listJobs_() {
         days.push({ date: date, slots: slots });
         date = nextDay_(date);
       }
-      return { key: s.key, accepted: Boolean(rows[s.row - 1][ACCEPTED_COL - 1]), client: s.client, pets: s.pets, services: s.services, start: s.start, end: s.end, days: days };
+      return { key: s.key, accepted: Boolean(rows[s.row - 1][ACCEPTED_COL - 1]), client: s.client, pets: s.pets, services: s.services, start: s.start, end: s.end, change: s.change, days: days };
     });
 }
 

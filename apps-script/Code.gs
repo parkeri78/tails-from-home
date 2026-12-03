@@ -44,6 +44,7 @@ function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
     if (d.action === 'card') return sendCard_(d);   // thank-you cards (see Card.gs)
+    if (d.action === 'manage') return manage_(d);   // clients cancel / change dates (see Manage.gs)
     const phone = cleanPhone_(d.phone);
     if (phone.length !== 10) return json_({ ok: false, error: 'bad phone' });
 

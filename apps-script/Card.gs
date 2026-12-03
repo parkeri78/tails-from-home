@@ -88,6 +88,7 @@ function sendCard_(d) {
 function bookings_() {
   const sheet = sheet_('Bookings', BOOKING_HEADERS);
   sheet.getRange(1, SITTER_COL, 1, 2).setValues([['Sitter', 'Thank-you sent']]).setFontWeight('bold');
+  sheet.getRange(1, CANCELLED_COL, 1, 2).setValues([['Cancelled', 'Change request']]).setFontWeight('bold');
   const dropdown = SpreadsheetApp.newDataValidation().requireValueInList(SITTERS, true).build();
   sheet.getRange(2, SITTER_COL, sheet.getMaxRows() - 1, 1).setDataValidation(dropdown);
   return sheet;
@@ -109,7 +110,9 @@ function readStays_() {
       pets: petNames_(v[6]),
       start: start, end: end,
       sitter: String(v[SITTER_COL - 1] || '').trim(),
-      sent: Boolean(v[SENT_COL - 1])
+      sent: Boolean(v[SENT_COL - 1]),
+      cancelled: Boolean(v[CANCELLED_COL - 1]),
+      change: parseChange_(v[CHANGE_COL - 1])
     };
   });
 }
@@ -125,12 +128,18 @@ function listStays_(sitter) {
   });
   const mine = s => (!s.sitter && !helpers[s.key]) || s.sitter === sitter || (helpers[s.key] || []).indexOf(sitter) !== -1;
   return readStays_()
-    .filter(s => s.start && s.end && s.start <= today && s.end >= oldest)
+    .filter(s => s.start && s.end && s.start <= today && s.end >= oldest && !s.cancelled)
     .filter(mine)
     .sort((a, b) => b.end.localeCompare(a.end))
     .slice(0, 20)
     .map(s => ({ id: s.id, check: s.check, client: s.client, pets: s.pets,
                  start: s.start, end: s.end, sitter: s.sitter, sent: s.sent }));
+}
+
+/** A date-change request "2026-12-05|2026-12-09|2026-12-01" as { start, end }, or null. */
+function parseChange_(value) {
+  const p = String(value || '').split('|');
+  return /^\d{4}-\d{2}-\d{2}$/.test(p[0]) && /^\d{4}-\d{2}-\d{2}$/.test(p[1]) ? { start: p[0], end: p[1] } : null;
 }
 
 /** Turns text into a short code that can't easily be read back. */

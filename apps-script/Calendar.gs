@@ -49,6 +49,7 @@ function syncCalendar_() {
   sheet_('Schedule', SCHEDULE_HEADERS).getDataRange().getValues().slice(1).forEach(v => {
     const date = day_(v[1]);
     if (!v[0] || !v[3] || String(v[4]) !== 'approved' || date < today || !PART_HOURS[v[2]]) return;
+    if (stayByKey[v[0]] && stayByKey[v[0]].cancelled) return;   // cancelled stays leave the calendar
     const hrs = rowMinutes_(v);
     const tag = [v[0], date, v[2], v[3], hrs[0] + '-' + hrs[1], emails[v[3]] ? 'mail' : 'nomail'].join('|');
     want[tag] = { key: v[0], date: date, part: v[2], sitter: String(v[3]), from: hrs[0], to: hrs[1] };
@@ -84,3 +85,45 @@ function syncCalendar_() {
 
 /** Run this by hand once (Run button) to allow Calendar and build every event. */
 function syncCalendarNow() { syncCalendar_(); }
+
+/**
+ * A sitter taps "No" on the calendar invite on their phone: the part goes back to "open" on the
+ * schedule and the family is emailed. Only works for sitters whose email is in FAMILY_EMAILS.
+ * Run installRsvpTrigger ONCE (Run button): it checks every 15 minutes.
+ */
+function installRsvpTrigger() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'checkRsvps').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('checkRsvps').timeBased().everyMinutes(15).create();
+}
+
+function checkRsvps() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return;   // the schedule is busy: try again in 15 minutes
+  try {
+    const cal = tfhCalendar_(), now = new Date();
+    const sheet = sheet_('Schedule', SCHEDULE_HEADERS);
+    const stayByKey = {};
+    readStays_().forEach(s => stayByKey[s.key] = s);
+    cal.getEvents(new Date(now.getTime() - 24 * 60 * 60 * 1000), new Date(now.getTime() + 400 * 24 * 60 * 60 * 1000)).forEach(ev => {
+      const m = /TFH:(\S+)/.exec(ev.getDescription() || '');
+      if (!m) return;
+      const said = ev.getGuestList().some(g => g.getGuestStatus() === CalendarApp.GuestStatus.NO);
+      if (!said) return;
+      const bits = m[1].split('|'), key = bits[0], date = bits[1], part = bits[2], sitter = bits[3];
+      const row = findSlotRow_(sheet, key, { date: date, half: part });
+      if (row && String(sheet.getRange(row, 4).getValue()) === sitter) {
+        sheet.deleteRow(row);
+        const stay = stayByKey[key];
+        familyMail_(sitter + ' cannot do ' + part + ' on ' + longDate_(date), [
+          sitter + ' tapped No on the calendar invite.',
+          (stay ? stay.pets + ' (' + stay.client + ')' : 'A stay') + ' · ' + part + ' · ' + longDate_(date) + ' is OPEN again.',
+          '',
+          'Someone can take it here: ' + MANAGE_SITE + '/schedule.html'
+        ].join('\n'));
+      }
+      ev.deleteEvent();
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}

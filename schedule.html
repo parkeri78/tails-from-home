@@ -237,7 +237,7 @@ async function send(task, details = {}) {
         localStorage.setItem(ADMIN_KEY, isAdmin ? adminCode : '');
       } catch (err) {}
       $('code-box').hidden = true;
-      const done = task === 'accept' ? 'Booking confirmed. Email sent ✓' : '';
+      const done = task === 'accept' ? 'Booking confirmed. Email sent ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : '';
       $('status').textContent = data.ok ? done : PROBLEMS[data.error] || "That didn't work.";
     } else {
       jobs = []; isAdmin = false;
@@ -484,10 +484,24 @@ function draw() {
       }
       root.append(box);
     }
+    const changes = jobs.filter(j => j.change);
+    if (isAdmin && changes.length) {
+      const box = make('div', '', 'card');
+      box.append(make('h2', 'Date change requests (' + changes.length + ')'));
+      for (const j of changes) {
+        const row = make('div', '', 'slot'), actions = make('div', '', 'actions');
+        const ask = { key: j.key, start: j.change.start, end: j.change.end };
+        actions.append(button('Approve', 'changeok', ask), button('Decline', 'changeno', ask, true));
+        row.append(make('span', j.client + ' · ' + j.pets + ': ' + dateRange(j) + '  →  ' + niceDate(j.change.start) + ' to ' + niceDate(j.change.end)), actions);
+        box.append(row);
+      }
+      root.append(box);
+    }
     for (const j of jobs) {
       const n = openCount(j);
       root.append(bigButton(j.pets + ' (' + j.client + ')', [
         [dateRange(j)],
+        ...(j.change ? [['Change requested: ' + niceDate(j.change.start) + ' to ' + niceDate(j.change.end), 'need']] : []),
         n ? [n + ' time' + (n > 1 ? 's' : '') + ' still open', 'need'] : ['All covered ✓', 'ok']
       ], () => go('days', j.key)));
     }
@@ -496,6 +510,7 @@ function draw() {
 
   else if (screen === 'days') {
     root.append(make('h2', job.pets + ' (' + job.client + ')'), make('p', dateRange(job), 'small'));
+    if (job.change) root.append(make('p', 'Client asked to change to ' + niceDate(job.change.start) + ' to ' + niceDate(job.change.end) + (isAdmin ? '. Approve or decline on the first screen.' : '. Mom or Parker will decide.'), 'small waiting'));
     if (job.accepted) root.append(make('p', 'Booking confirmed ✓', 'small approved'));
     else if (!isAdmin) root.append(make('p', 'Not confirmed yet. Mom gives the final OK.', 'small waiting'));
     else {
