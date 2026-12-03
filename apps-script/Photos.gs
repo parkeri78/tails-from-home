@@ -29,8 +29,8 @@ function photoList_() {
   const id = PropertiesService.getScriptProperties().getProperty('PHOTO_FOLDER_ID');
   if (!id) return [];
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('photos');
-  if (hit) return JSON.parse(hit);
+  const hit = cache.get('photos-all');
+  if (hit) return pickRandom_(JSON.parse(hit));   // the Drive scan is saved for 5 minutes, but the shuffle happens on EVERY visit
   // Look in the main folder AND every folder inside it (one folder per client or pet is fine).
   const all = [];
   const todo = [DriveApp.getFolderById(id)];
@@ -48,9 +48,13 @@ function photoList_() {
       all.push({ id: f.getId(), caption: camera ? '' : base.slice(0, 40) });
     }
   }
-  // Shuffle so every pet gets a turn, then keep MAX_PHOTOS. Re-shuffles about every 5 minutes.
-  for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
-  const list = all.slice(0, MAX_PHOTOS);
-  cache.put('photos', JSON.stringify(list), 300);   // 5 minutes, so the site stays fast
-  return list;
+  cache.put('photos-all', JSON.stringify(all), 300);   // 5 minutes, so the site stays fast
+  return pickRandom_(all);
+}
+
+/** A fresh random mix of MAX_PHOTOS, so every pet gets a turn. */
+function pickRandom_(all) {
+  const list = all.slice();
+  for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  return list.slice(0, MAX_PHOTOS);
 }
