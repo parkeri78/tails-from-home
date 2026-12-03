@@ -237,7 +237,7 @@ async function send(task, details = {}) {
         localStorage.setItem(ADMIN_KEY, isAdmin ? adminCode : '');
       } catch (err) {}
       $('code-box').hidden = true;
-      const done = task === 'accept' ? 'Booking confirmed. Email sent ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : '';
+      const done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : '';
       $('status').textContent = data.ok ? done : PROBLEMS[data.error] || "That didn't work.";
     } else {
       jobs = []; isAdmin = false;

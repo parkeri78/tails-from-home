@@ -36,7 +36,7 @@ function schedule_(d) {
   if (d.task !== 'schedule-list') error = changeSchedule_(d, admin);
   // keep the Google Calendar copy up to date; if Calendar.gs is missing or fails, the schedule still works
   if (d.task !== 'schedule-list' && !error) { try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); } }
-  return json_({ ok: !error, error: error, admin: admin, jobs: listJobs_() });
+  return json_({ ok: !error, error: error, admin: admin, jobs: listJobs_(), sentTo: SENT_TO_ });
 }
 
 /** Claim, cancel, approve or assign. Returns '' if it worked, or what went wrong. */
@@ -100,6 +100,8 @@ function changeSchedule_(d, admin) {
   return 'list changed';
 }
 
+let SENT_TO_ = '';   // who the last confirm email went to, like "p***@gmail.com" (shown on the page so we can see it went to the right place)
+
 /** An admin gives the final OK: email the client, then note it on the booking so it only sends once. */
 function acceptBooking_(job, d) {
   if (job.accepted) return 'already accepted';
@@ -108,6 +110,7 @@ function acceptBooking_(job, d) {
   const to = stay.email || emailForPhone_(stay.phone);
   if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) return 'no booking email';
 
+  SENT_TO_ = to.replace(/^(.).*(@.*)$/, '$1***$2');
   sendClient_({
     to: to,
     subject: 'Yes, we can do it! Your Tails From Home booking',
