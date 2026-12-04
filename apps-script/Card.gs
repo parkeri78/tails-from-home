@@ -18,14 +18,19 @@ const DAYS_BACK = 30;                   // how long a finished stay stays on the
 
 function sendCard_(d) {
   // 1. Check the family passcode
-  const code = PropertiesService.getScriptProperties().getProperty('FAMILY_CODE');
-  if (!code || code.length < 8) return json_({ ok: false, error: 'not set up' });
+  const props = PropertiesService.getScriptProperties();
+  const code = props.getProperty('FAMILY_CODE'), adminSecret = props.getProperty('ADMIN_CODE');
+  // The schedule page also lets Mom + Parker in with just the ADMIN passcode (no family passcode needed)
+  const adminOnly = String(d.task).indexOf('schedule-') === 0 && adminSecret && adminSecret.length >= 8 && String(d.adminCode || '') === adminSecret;
   const cache = CacheService.getScriptCache();
-  const wrong = Number(cache.get('wrong-codes') || 0);
-  if (wrong >= MAX_WRONG_CODES) return json_({ ok: false, error: 'locked' });
-  if (String(d.code || '') !== code) {
-    cache.put('wrong-codes', String(wrong + 1), 3600);
-    return json_({ ok: false, error: 'bad code' });
+  if (!adminOnly) {
+    if (!code || code.length < 8) return json_({ ok: false, error: 'not set up' });
+    const wrong = Number(cache.get('wrong-codes') || 0);
+    if (wrong >= MAX_WRONG_CODES) return json_({ ok: false, error: 'locked' });
+    if (String(d.code || '') !== code) {
+      cache.put('wrong-codes', String(wrong + 1), 3600);
+      return json_({ ok: false, error: 'bad code' });
+    }
   }
 
   // The schedule page (see Schedule.gs)

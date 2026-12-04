@@ -118,7 +118,14 @@
 
 <main>
   <p id="hi" class="hi"></p>
-  <label id="code-box">Family passcode <input id="code" type="password" maxlength="60"></label>
+  <div id="code-box">
+    <label>Family passcode <input id="code" type="password" maxlength="60"></label>
+    <p class="small" style="text-align:center">or</p>
+    <label>Admin passcode (Mom + Parker only) <input id="admin" type="password" maxlength="60">
+      <span class="small">Only type this on your own phone. Erase it to leave admin.</span>
+    </label>
+    <button id="gate-go">Open</button>
+  </div>
   <p id="status" aria-live="polite"></p>
   <div id="app" hidden>
   <label id="who-box">Who are you?
@@ -130,9 +137,7 @@
   <div id="screen"></div>
   <details class="settings" id="settings">
     <summary>Settings</summary>
-    <label>Admin passcode (Mom + Parker only) <input id="admin" type="password" maxlength="60">
-      <span class="small">Only type this on your own phone. Erase it to leave admin.</span>
-    </label>
+    <button id="admin-open" class="plain">Admin passcode (Mom + Parker)</button>
     <button id="reload" class="plain">Refresh</button>
     <p><a href="card.html">Go to the Card Maker</a></p>
   </details>
@@ -147,7 +152,7 @@ const SITTERS = ['Mimi', 'Hisa', 'Grace', 'Griffin', 'Parker'];
 const LABELS = { Morning: 'Morning', Afternoon: 'Afternoon', Night: 'Night', Overnight: 'Overnight (at their home)' };
 const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter', ADMIN_KEY = 'tfh-admin-code';
 const PROBLEMS = {
-  'bad code': 'Wrong family passcode.',
+  'bad code': 'Wrong passcode. Check it and try again.',
   'bad time': 'Those hours are not allowed. Try again.',
   'bad admin code': 'Wrong admin passcode.',
   'locked': 'Too many wrong passcodes. Try again in an hour.',
@@ -229,7 +234,7 @@ function aloneGaps(job, extra) {
 async function send(task, details = {}) {
   if (busy) return;
   const code = $('code').value.trim(), adminCode = $('admin').value.trim();
-  if (!code) { $('code-box').hidden = false; $('status').textContent = 'Type the family passcode.'; return; }
+  if (!code && !adminCode) { $('code-box').hidden = false; $('status').textContent = 'Type the family passcode (or the admin passcode).'; return; }
   busy = true; $('status').textContent = 'One moment...'; draw();
   try {
     const res = await fetch(SCRIPT_URL, { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'text/plain' },
@@ -579,6 +584,12 @@ $('admin').addEventListener('change', () => {
   send('list');
 });
 $('reload').addEventListener('click', () => send('list'));
+$('gate-go').addEventListener('click', () => {
+  if ($('admin').value && !hadAdmin) { $('sitter').value = 'Mimi'; try { localStorage.setItem(SITTER_KEY, 'Mimi'); } catch (err) {} }
+  hadAdmin = Boolean($('admin').value);
+  send('list');
+});
+$('admin-open').addEventListener('click', () => { $('code-box').hidden = false; $('admin').focus(); });
 
 try {
   $('code').value = localStorage.getItem(CODE_KEY) || '';
@@ -586,7 +597,7 @@ try {
   $('sitter').value = localStorage.getItem(SITTER_KEY) || '';
   hadAdmin = Boolean($('admin').value);
 } catch (err) {}
-$('code-box').hidden = $('code').value !== '';
+$('code-box').hidden = $('code').value !== '' || $('admin').value !== '';
 draw();
 send('list');
 </script>
