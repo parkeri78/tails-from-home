@@ -46,6 +46,8 @@ function changeSchedule_(d, admin) {
   if (!job) return 'list changed';
   if (d.task === 'schedule-accept') return admin ? acceptBooking_(job, d) : 'admin only';   // Mom (admin) gives the final OK
   if (d.task === 'schedule-changeok' || d.task === 'schedule-changeno') return admin ? resolveChange_(job, d) : 'admin only';
+  if (d.task === 'schedule-restore') return admin ? restoreStay_(job) : 'admin only';   // bring a cancelled stay back
+  if (job.cancelled) return 'list changed';   // nothing else can change on a cancelled stay
   const sheet = sheet_('Schedule', SCHEDULE_HEADERS);
 
   // Which times is this about? A blank date = every open time of the job. A date but no part = that whole day.
@@ -205,9 +207,11 @@ function listJobs_() {
   const taken = takenSlots_();
   const rows = bookings_().getDataRange().getValues();
   return readStays_()
-    .filter(s => s.start && s.end && s.end >= today && s.start <= last && !s.cancelled)
+    .filter(s => s.start && s.end && s.end >= today && s.start <= last)
     .sort((a, b) => a.start.localeCompare(b.start))
     .map(s => {
+      // a cancelled stay stays on the list (grayed out) so the family can SEE it was cancelled
+      if (s.cancelled) return { key: s.key, cancelled: true, accepted: false, client: s.client, pets: s.pets, services: s.services, start: s.start, end: s.end, change: null, days: [] };
       const days = [];
       let date = s.start < today ? today : s.start;
       while (date <= s.end && date <= last) {

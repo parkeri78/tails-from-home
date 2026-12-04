@@ -2,7 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="family.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0d2845">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tails Family">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="robots" content="noindex">  <!-- asks Google not to list this family tool -->
 <title>Family Schedule | Tails From Home</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
@@ -107,6 +114,13 @@
   .part select { margin-top: 8px; }
   .settings { margin-top: 28px; padding-top: 12px; border-top: 1px solid #eadfcd; }
   #status { min-height: 1.5em; font-weight: 700; text-align: center; }
+  /* Phone-app look: a tab bar stuck to the bottom */
+  body { padding-bottom: 76px; padding-top: env(safe-area-inset-top); }
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; background: #fff; border-top: 1px solid #eadfcd;
+            padding-bottom: env(safe-area-inset-bottom); }
+  .tabbar a { flex: 1; text-align: center; padding: 10px 4px 8px; text-decoration: none; color: #5d5a54; font: 700 .85rem Lato, sans-serif; min-height: 56px; }
+  .tabbar a span { display: block; font-size: 1.4rem; line-height: 1.1; }
+  .tabbar a.on { color: #0d2845; box-shadow: inset 0 3px 0 #9a5f2b; }
 </style>
 </head>
 <body>
@@ -247,7 +261,7 @@ async function send(task, details = {}) {
         localStorage.setItem(ADMIN_KEY, isAdmin ? adminCode : '');
       } catch (err) {}
       $('code-box').hidden = true;
-      const done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : '';
+      const done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : '';
       $('status').textContent = data.ok ? done : PROBLEMS[data.error] || "That didn't work.";
     } else {
       jobs = []; isAdmin = false;
@@ -470,7 +484,7 @@ function draw() {
   $('reload').disabled = busy;
   if (!me) { root.append(make('p', 'Pick your name above to see the stays.', 'hi')); return; }
   let job = jobs.find(j => j.key === curKey);
-  if (screen !== 'stays' && !job) screen = 'stays';
+  if (screen !== 'stays' && (!job || job.cancelled)) screen = 'stays';
   let day = job && job.days.find(d => d.date === curDate);
   if (screen === 'day' && !day) screen = 'days';
 
@@ -508,7 +522,7 @@ function draw() {
       }
       root.append(box);
     }
-    const changes = jobs.filter(j => j.change);
+    const changes = jobs.filter(j => j.change && !j.cancelled);
     if (isAdmin && changes.length) {
       const box = make('div', '', 'card');
       box.append(make('h2', 'Date change requests (' + changes.length + ')'));
@@ -521,13 +535,25 @@ function draw() {
       }
       root.append(box);
     }
-    for (const j of jobs) {
+    for (const j of jobs.filter(x => !x.cancelled)) {
       const n = openCount(j);
       root.append(bigButton(j.pets + ' (' + j.client + ')', [
         [dateRange(j)],
         ...(j.change ? [['Change requested: ' + niceDate(j.change.start) + ' to ' + niceDate(j.change.end), 'need']] : []),
         n ? [n + ' time' + (n > 1 ? 's' : '') + ' still open', 'need'] : ['All covered ✓', 'ok']
       ], () => go('days', j.key)));
+    }
+    const gone = jobs.filter(x => x.cancelled);
+    if (gone.length) {
+      const box = make('div', '', 'card');
+      box.append(make('h2', 'Cancelled (' + gone.length + ')'));
+      for (const j of gone) {
+        const row = make('div', '', 'slot'), actions = make('div', '', 'actions');
+        row.append(make('span', '✕ ' + j.pets + ' (' + j.client + ') · ' + dateRange(j) + ' · cancelled by client'));
+        if (isAdmin) actions.append(button('Bring back', 'restore', { key: j.key }, true));
+        row.append(actions); box.append(row);
+      }
+      root.append(box);
     }
     if (!jobs.length && !busy && !$('status').textContent) root.append(make('p', 'No upcoming stays.'));
   }
@@ -606,5 +632,9 @@ $('code-box').hidden = $('code').value !== '' || $('admin').value !== '';
 draw();
 send('list');
 </script>
+<nav class="tabbar" aria-label="Family pages">
+  <a href="schedule.html" class="on"><span>📅</span>Schedule</a>
+  <a href="card.html"><span>💌</span>Cards</a>
+</nav>
 </body>
 </html>

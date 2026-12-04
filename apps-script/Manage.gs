@@ -125,3 +125,11 @@ function resolveChange_(job, d) {
   sheet.getRange(stay.row, CHANGE_COL).clearContent();
   return '';
 }
+
+/** Admin: bring a cancelled stay back onto the schedule. Returns '' if it worked. */
+function restoreStay_(job) {
+  const stay = readStays_().filter(s => s.key === job.key)[0];
+  if (!stay || !stay.cancelled) return 'list changed';
+  bookings_().getRange(stay.row, CANCELLED_COL).clearContent();
+  return '';
+}
