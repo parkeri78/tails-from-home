@@ -31,6 +31,7 @@ function schedule_(d) {
     admin = true;
   }
   if (SITTERS.indexOf(d.sitter) === -1) return json_({ ok: false, error: 'pick your name' });
+  if (d.sitter === 'Mimi') admin = true;   // Mom is admin just by picking her name (she still needs the family passcode)
 
   let error = '';
   if (d.task !== 'schedule-list') error = changeSchedule_(d, admin);
