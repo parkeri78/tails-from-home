@@ -151,6 +151,7 @@ const PROBLEMS = {
   'not set up': "The family passcode isn't set up in Apps Script yet.",
   'admin not set up': "The admin passcode isn't set up in Apps Script yet.",
   'taken': 'Someone else just took that time.',
+  'mimi needs admin code': 'To be Mimi, open Settings and type the admin passcode.',
   'admin only': 'Only an admin (Mom or Parker) can change that.',
   'list changed': 'That job changed. The list is now up to date.',
   'already accepted': 'This booking was already accepted. No second email was sent.',
@@ -562,7 +563,7 @@ $('reload').addEventListener('click', () => send('list'));
 try {
   $('code').value = localStorage.getItem(CODE_KEY) || '';
   $('admin').value = localStorage.getItem(ADMIN_KEY) || '';
-  $('sitter').value = localStorage.getItem(SITTER_KEY) || 'Mimi';
+  $('sitter').value = localStorage.getItem(SITTER_KEY) || 'Hisa';
 } catch (err) {}
 $('code-box').hidden = $('code').value !== '';
 draw();
