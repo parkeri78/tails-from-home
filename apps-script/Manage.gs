@@ -115,7 +115,8 @@ function resolveChange_(job, d) {
     }
     if (emailOk) sendClient_({ to: to, subject: 'Your new dates are confirmed',
       body: 'Hi ' + (stay.client || 'there') + ',\n\nYes, your new dates work! 🐾\nPets: ' + stay.pets + '\nNew dates: ' +
-        longDate_(stay.change.start) + ' to ' + longDate_(stay.change.end) + '\n\nWith love,\nThe Tails From Home Family' });
+        longDate_(stay.change.start) + ' to ' + longDate_(stay.change.end) +
+        '\n\nNeed to change or cancel again? Tap here:\n' + manageLink_(stay.key) + '\n\nWith love,\nThe Tails From Home Family' });
   } else if (emailOk) {
     sendClient_({ to: to, subject: 'About your date change',
       body: 'Hi ' + (stay.client || 'there') + ',\n\nSorry, we cannot make those new dates work. Your first dates (' +

@@ -7,26 +7,43 @@
 <title>Your Booking | Tails From Home</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  :root { --navy: #0d2845; --cream: #fdf6ee; --accent: #9a5f2b; --green: #56662f; }
+  :root { --navy: #0d2845; --cream: #fdf6ee; --accent: #9a5f2b; --green: #56662f; --tan: #f1e4d0; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; background: var(--cream); color: #2a2a2a; font: 20px/1.5 Lato, 'Segoe UI', sans-serif; }
-  header { background: var(--navy); color: var(--cream); text-align: center; padding: 18px; }
+  body { margin: 0; background: var(--cream); color: #2a2a2a; font: 20px/1.45 Lato, 'Segoe UI', sans-serif; }
+  header { background: var(--navy); color: var(--cream); text-align: center; padding: 16px; }
   h1, h2 { font-family: 'Cormorant Garamond', Georgia, serif; color: var(--navy); line-height: 1.2; margin: 0 0 8px; }
   h1 { color: var(--cream); font-size: 2rem; }
   h2 { font-size: 1.7rem; }
-  main { max-width: 560px; margin: 0 auto; padding: 16px; }
-  .card { background: #fff; border-radius: 14px; padding: 20px; margin-bottom: 16px; box-shadow: 0 3px 14px #0001; }
-  .card p { margin: 6px 0; }
-  label { display: block; font-weight: 700; margin-bottom: 14px; }
-  input { display: block; width: 100%; margin-top: 6px; padding: 14px; font: inherit; border: 2px solid #c9bba5; border-radius: 10px; }
-  button { display: block; width: 100%; min-height: 64px; margin-top: 12px; padding: 14px; font: 700 1.15rem Lato, sans-serif;
-           cursor: pointer; color: #fff; background: var(--accent); border: 0; border-radius: 14px; }
+  main { max-width: 520px; margin: 0 auto; padding: 16px; }
+  .card { background: #fff; border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 3px 14px #0001; }
+  .card p { margin: 4px 0; }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; }
+  .row b { color: var(--navy); }
+  button { display: block; width: 100%; min-height: 64px; margin-top: 12px; padding: 14px; font: 700 1.2rem Lato, sans-serif;
+           cursor: pointer; color: #fff; background: var(--accent); border: 0; border-radius: 16px; }
   button.plain { background: #fff; color: var(--navy); border: 2px solid var(--navy); }
   button.danger { background: #fff; color: #b00020; border: 2px solid #b00020; }
+  button.small { min-height: 48px; font-size: 1rem; }
   button:disabled { opacity: .45; cursor: default; }
-  #msg { min-height: 1.5em; font-weight: 700; text-align: center; }
+  #msg { min-height: 1.4em; font-weight: 700; text-align: center; margin: 4px 0 12px; }
   .good { color: var(--green); } .bad { color: #b00020; } .wait { color: var(--accent); }
+  .step { font-size: 1.3rem; font-weight: 700; color: var(--navy); text-align: center; margin: 0 0 10px; }
+  .calnav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .calnav strong { font-size: 1.25rem; color: var(--navy); }
+  .calnav button { width: 56px; min-height: 52px; margin: 0; padding: 0; font-size: 1.6rem; }
+  .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .dow { text-align: center; font-size: .8rem; font-weight: 700; color: #6b6760; }
+  .day { margin: 0; min-height: 48px; padding: 0; font-size: 1.05rem; font-weight: 700; color: var(--navy); background: #fff;
+         border: 1px solid #e3d6c0; border-radius: 10px; }
+  .day:disabled { color: #bbb; background: #f6f3ee; border-color: #eee; opacity: 1; }
+  .day.mid { background: var(--tan); }
+  .day.end { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .blank { min-height: 48px; }
+  .big { text-align: center; }
+  .big .check { font-size: 3.5rem; line-height: 1; }
+  a.btn { display: block; text-align: center; margin-top: 12px; padding: 16px; font-weight: 700; color: var(--navy); text-decoration: none;
+          border: 2px solid var(--navy); border-radius: 16px; background: #fff; }
 </style>
 </head>
 <body>
@@ -44,11 +61,13 @@ const PROBLEMS = {
   'bad link': 'This link does not look right. Please use the link from your email.',
   'locked': 'Too many tries. Please try again in an hour.',
   'not found': 'We could not find this booking.',
-  'bad dates': 'Please pick real dates (not in the past), with the end on or after the start.',
+  'bad dates': 'Those dates did not work. Please pick again (up to 4 months, not in the past).',
   'cancelled': 'This booking is already cancelled.'
 };
 const $ = id => document.getElementById(id);
-let stay = null, busy = false, changing = false;
+let stay = null, busy = false;
+let mode = 'home';                 // home | pick | cancel | sent-change | sent-cancel
+let calStart = '', calEnd = '', month = null;
 
 function make(tag, text, className) {
   const el = document.createElement(tag);
@@ -56,10 +75,17 @@ function make(tag, text, className) {
   if (className) el.className = className;
   return el;
 }
-const nice = iso => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-};
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const parse = t => { const [y, m, d] = t.split('-').map(Number); return new Date(y, m - 1, d); };
+const nice = t => parse(t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+const rangeText = (a, b) => a === b ? nice(a) : nice(a) + '  →  ' + nice(b);
+const today = () => iso(new Date());
+function btn(text, cls, onTap) {
+  const b = make('button', text, cls); b.disabled = busy; b.addEventListener('click', onTap); return b;
+}
+function row(label, value) {
+  const r = make('div', '', 'row'); r.append(make('span', label), make('b', value)); return r;
+}
 
 async function ask(task, extra = {}) {
   if (busy) return;
@@ -69,9 +95,8 @@ async function ask(task, extra = {}) {
       body: JSON.stringify({ action: 'manage', task, key: KEY, token: TOKEN, ...extra }) });
     const data = await res.json();
     if (data.ok) {
-      stay = data.stay; changing = false;
-      $('msg').className = 'good';
-      $('msg').textContent = task === 'cancel' ? 'Your booking is cancelled. ✓' : task === 'change' ? 'Request sent! We will email you soon. ✓' : '';
+      stay = data.stay; $('msg').textContent = '';
+      mode = task === 'cancel' ? 'sent-cancel' : task === 'change' ? 'sent-change' : 'home';
     } else {
       $('msg').className = 'bad';
       $('msg').textContent = PROBLEMS[data.error] || "That didn't work. Please try again.";
@@ -82,36 +107,89 @@ async function ask(task, extra = {}) {
   busy = false; draw();
 }
 
+function summary(root) {
+  const card = make('div', '', 'card');
+  card.append(make('h2', 'Your booking'), row('Pets', stay.pets), row('Dates', rangeText(stay.start, stay.end)));
+  if (stay.change) card.append(make('p', '⏳ Waiting for our OK: ' + rangeText(stay.change.start, stay.change.end), 'wait'));
+  root.append(card);
+}
+
+// A simple month calendar: tap your first day, then your last day
+function calendar(root) {
+  const card = make('div', '', 'card');
+  const step = !calStart ? '1. Tap your FIRST day' : !calEnd ? '2. Now tap your LAST day' : '✓ Your new dates';
+  card.append(make('p', step, 'step'));
+  const nav = make('div', '', 'calnav');
+  const prev = btn('‹', 'plain', () => { month = new Date(month.getFullYear(), month.getMonth() - 1, 1); draw(); });
+  const next = btn('›', 'plain', () => { month = new Date(month.getFullYear(), month.getMonth() + 1, 1); draw(); });
+  prev.setAttribute('aria-label', 'Earlier month'); next.setAttribute('aria-label', 'Later month');
+  prev.disabled = month <= new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  nav.append(prev, make('strong', month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })), next);
+  card.append(nav);
+  const grid = make('div', '', 'grid');
+  ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(d => grid.append(make('div', d, 'dow')));
+  for (let i = 0; i < month.getDay(); i++) grid.append(make('div', '', 'blank'));
+  const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  for (let n = 1; n <= days; n++) {
+    const date = iso(new Date(month.getFullYear(), month.getMonth(), n));
+    const last = calEnd || calStart;
+    const cls = 'day' + (date === calStart || date === calEnd ? ' end' : calStart && last && date > calStart && date < last ? ' mid' : '');
+    const b = make('button', String(n), cls);
+    b.disabled = busy || date < today();
+    b.addEventListener('click', () => {
+      if (!calStart || calEnd || date < calStart) { calStart = date; calEnd = ''; }
+      else calEnd = date;
+      draw();
+    });
+    grid.append(b);
+  }
+  card.append(grid);
+  if (calStart && calEnd) {
+    card.append(make('p', rangeText(calStart, calEnd), 'step'));
+  } else if (calStart) card.append(make('p', 'Just one day? Tap that same day again.', 'wait'));
+  root.append(card);
+  if (calStart && calEnd) root.append(btn('Send my new dates', '', () => ask('change', { start: calStart, end: calEnd })));
+  if (calStart) root.append(btn('Start over', 'plain small', () => { calStart = calEnd = ''; draw(); }));
+  root.append(btn('Back', 'plain small', () => { mode = 'home'; $('msg').textContent = ''; draw(); }));
+}
+
 function draw() {
   const root = $('screen');
   root.replaceChildren();
   if (!stay) return;
-  const card = make('div', '', 'card');
-  card.append(make('h2', 'Your booking'), make('p', 'Pets: ' + stay.pets), make('p', nice(stay.start) + ' to ' + nice(stay.end)));
-  if (stay.cancelled) { card.append(make('p', 'This booking is cancelled.', 'bad')); root.append(card); return; }
-  if (stay.change) card.append(make('p', 'Waiting for our OK: ' + nice(stay.change.start) + ' to ' + nice(stay.change.end), 'wait'));
-  root.append(card);
 
-  if (changing) {
-    const box = make('div', '', 'card');
-    const l1 = make('label', 'New first day'), l2 = make('label', 'New last day');
-    const a = make('input'), b = make('input');
-    a.type = b.type = 'date'; a.value = (stay.change || stay).start; b.value = (stay.change || stay).end;
-    a.min = b.min = new Date().toISOString().slice(0, 10);
-    l1.append(a); l2.append(b);
-    const send = make('button', 'Send my new dates'); send.disabled = busy;
-    send.addEventListener('click', () => ask('change', { start: a.value, end: b.value }));
-    const back = make('button', 'Never mind', 'plain');
-    back.addEventListener('click', () => { changing = false; $('msg').textContent = ''; draw(); });
-    box.append(l1, l2, make('p', 'We will check and email you to say yes.'), send, back);
-    root.append(box);
+  if (mode === 'sent-cancel' || stay.cancelled) {
+    const card = make('div', '', 'card big');
+    card.append(make('div', '✓', 'check'), make('h2', 'Your booking is cancelled'), make('p', 'No problem at all. We would love to help another time.'));
+    root.append(card);
+    const again = make('a', 'Book again', 'btn'); again.href = 'index.html#book'; root.append(again);
     return;
   }
-  const change = make('button', 'Change my dates'); change.disabled = busy;
-  change.addEventListener('click', () => { changing = true; $('msg').textContent = ''; draw(); });
-  const cancel = make('button', 'Cancel my booking', 'danger'); cancel.disabled = busy;
-  cancel.addEventListener('click', () => { if (confirm('Cancel this booking for ' + stay.pets + '?')) ask('cancel'); });
-  root.append(change, cancel);
+  if (mode === 'sent-change') {
+    const card = make('div', '', 'card big');
+    card.append(make('div', '✓', 'check'), make('h2', 'Request sent!'),
+      make('p', stay.change ? rangeText(stay.change.start, stay.change.end) : ''), make('p', 'We will email you soon to say yes.'));
+    root.append(card);
+    root.append(btn('Back', 'plain small', () => { mode = 'home'; draw(); }));
+    return;
+  }
+
+  summary(root);
+  if (mode === 'pick') { calendar(root); return; }
+  if (mode === 'cancel') {
+    const card = make('div', '', 'card big');
+    card.append(make('h2', 'Cancel this booking?'), make('p', 'This will cancel the stay for ' + stay.pets + '.'));
+    root.append(card, btn('Yes, cancel it', 'danger', () => ask('cancel')), btn('No, keep it', '', () => { mode = 'home'; draw(); }));
+    return;
+  }
+  root.append(
+    btn('📅  Change my dates', '', () => {
+      mode = 'pick'; calStart = calEnd = ''; month = parse((stay.change || stay).start); month.setDate(1);
+      if (month < new Date(new Date().getFullYear(), new Date().getMonth(), 1)) month = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+      $('msg').textContent = ''; draw();
+    }),
+    btn('✕  Cancel my booking', 'danger', () => { mode = 'cancel'; $('msg').textContent = ''; draw(); })
+  );
 }
 
 if (!KEY || !TOKEN) { $('msg').className = 'bad'; $('msg').textContent = PROBLEMS['bad link']; }
