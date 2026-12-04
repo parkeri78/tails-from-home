@@ -120,20 +120,23 @@
   <p id="hi" class="hi"></p>
   <label id="code-box">Family passcode <input id="code" type="password" maxlength="60"></label>
   <p id="status" aria-live="polite"></p>
+  <div id="app" hidden>
+  <label id="who-box">Who are you?
+    <select id="sitter">
+      <option value="">Pick your name...</option>
+      <option>Mimi</option><option>Hisa</option><option>Grace</option><option>Griffin</option><option>Parker</option>
+    </select>
+  </label>
   <div id="screen"></div>
-  <details class="settings">
+  <details class="settings" id="settings">
     <summary>Settings</summary>
-    <label>Not you? Pick your name
-      <select id="sitter">
-        <option>Mimi</option><option>Hisa</option><option>Grace</option><option>Griffin</option><option>Parker</option>
-      </select>
-    </label>
     <label>Admin passcode (Mom + Parker only) <input id="admin" type="password" maxlength="60">
       <span class="small">Only type this on your own phone. Erase it to leave admin.</span>
     </label>
     <button id="reload" class="plain">Refresh</button>
     <p><a href="card.html">Go to the Card Maker</a></p>
   </details>
+  </div>
 </main>
 
 <script>
@@ -151,7 +154,8 @@ const PROBLEMS = {
   'not set up': "The family passcode isn't set up in Apps Script yet.",
   'admin not set up': "The admin passcode isn't set up in Apps Script yet.",
   'taken': 'Someone else just took that time.',
-  'mimi needs admin code': 'To be Mimi, open Settings and type the admin passcode.',
+  'mimi needs admin code': 'To be Mimi, open Settings (bottom) and type the admin passcode.',
+  'pick your name': 'Pick your name above.',
   'admin only': 'Only an admin (Mom or Parker) can change that.',
   'list changed': 'That job changed. The list is now up to date.',
   'already accepted': 'This booking was already accepted. No second email was sent.',
@@ -160,7 +164,7 @@ const PROBLEMS = {
 };
 
 const $ = id => document.getElementById(id);
-let jobs = [], isAdmin = false, busy = false;
+let jobs = [], isAdmin = false, busy = false, unlocked = false;
 let picking = null;   // the part someone is choosing hours for: { key, date, half }
 let view = 'easy', monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 // One color per person. Open = white. Waiting for OK = dashed outline.
@@ -232,7 +236,7 @@ async function send(task, details = {}) {
       body: JSON.stringify({ action: 'card', task: 'schedule-' + task, code, adminCode, sitter: $('sitter').value, ...details }) });
     const data = await res.json();
     if (data.jobs) {
-      jobs = data.jobs; isAdmin = data.admin;
+      jobs = data.jobs; isAdmin = data.admin; unlocked = true;
       try {
         localStorage.setItem(CODE_KEY, code);
         localStorage.setItem(ADMIN_KEY, isAdmin ? adminCode : '');
@@ -242,6 +246,13 @@ async function send(task, details = {}) {
       $('status').textContent = data.ok ? done : PROBLEMS[data.error] || "That didn't work.";
     } else {
       jobs = []; isAdmin = false;
+      // These two answers still mean "the family passcode was right"
+      unlocked = data.error === 'pick your name' || data.error === 'mimi needs admin code';
+      if (unlocked) {
+        try { localStorage.setItem(CODE_KEY, code); } catch (err) {}
+        $('code-box').hidden = true;
+        if (data.error === 'mimi needs admin code') $('settings').open = true;
+      }
       if (data.error === 'bad code') $('code-box').hidden = false;
       $('status').textContent = PROBLEMS[data.error] || "That didn't work. Try Refresh.";
     }
@@ -444,8 +455,10 @@ function drawCalView(root) {
 function draw() {
   const root = $('screen'), me = $('sitter').value;
   root.replaceChildren();
-  $('hi').textContent = 'Hi, ' + me + '!';
+  $('app').hidden = !unlocked;   // nothing shows until the family passcode is accepted
+  $('hi').textContent = me ? 'Hi, ' + me + '!' : '';
   $('reload').disabled = busy;
+  if (!me) { root.append(make('p', 'Pick your name above to see the stays.', 'hi')); return; }
   let job = jobs.find(j => j.key === curKey);
   if (screen !== 'stays' && !job) screen = 'stays';
   let day = job && job.days.find(d => d.date === curDate);
@@ -554,7 +567,14 @@ $('sitter').addEventListener('change', () => {
   send('list');
 });
 $('code').addEventListener('change', () => send('list'));
+let hadAdmin = false;
 $('admin').addEventListener('change', () => {
+  // typing the admin code for the first time = you are Mimi (change the name afterwards if it is Parker)
+  if ($('admin').value && !hadAdmin) {
+    $('sitter').value = 'Mimi';
+    try { localStorage.setItem(SITTER_KEY, 'Mimi'); } catch (err) {}
+  }
+  hadAdmin = Boolean($('admin').value);
   if (!$('admin').value) { isAdmin = false; try { localStorage.removeItem(ADMIN_KEY); } catch (err) {} }
   send('list');
 });
@@ -563,7 +583,8 @@ $('reload').addEventListener('click', () => send('list'));
 try {
   $('code').value = localStorage.getItem(CODE_KEY) || '';
   $('admin').value = localStorage.getItem(ADMIN_KEY) || '';
-  $('sitter').value = localStorage.getItem(SITTER_KEY) || 'Hisa';
+  $('sitter').value = localStorage.getItem(SITTER_KEY) || '';
+  hadAdmin = Boolean($('admin').value);
 } catch (err) {}
 $('code-box').hidden = $('code').value !== '';
 draw();
