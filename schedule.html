@@ -159,7 +159,7 @@ const PROBLEMS = {
   'not set up': "The family passcode isn't set up in Apps Script yet.",
   'admin not set up': "The admin passcode isn't set up in Apps Script yet.",
   'taken': 'Someone else just took that time.',
-  'mimi needs admin code': 'To be Mimi, open Settings (bottom) and type the admin passcode.',
+  'mimi needs admin code': 'Mimi is for the admin only. Pick your own name above.',
   'pick your name': 'Pick your name above.',
   'admin only': 'Only an admin (Mom or Parker) can change that.',
   'list changed': 'That job changed. The list is now up to date.',
@@ -256,7 +256,10 @@ async function send(task, details = {}) {
       if (unlocked) {
         try { localStorage.setItem(CODE_KEY, code); } catch (err) {}
         $('code-box').hidden = true;
-        if (data.error === 'mimi needs admin code') $('settings').open = true;
+        if (data.error === 'mimi needs admin code') {
+          $('sitter').value = '';
+          try { localStorage.setItem(SITTER_KEY, ''); } catch (err) {}
+        }
       }
       if (data.error === 'bad code') $('code-box').hidden = false;
       $('status').textContent = PROBLEMS[data.error] || "That didn't work. Try Refresh.";
@@ -460,6 +463,8 @@ function drawCalView(root) {
 function draw() {
   const root = $('screen'), me = $('sitter').value;
   root.replaceChildren();
+  const mimiOpt = [...$('sitter').options].find(o => o.text === 'Mimi');
+  mimiOpt.hidden = mimiOpt.disabled = !isAdmin;   // only an admin can pick Mimi
   $('app').hidden = !unlocked;   // nothing shows until the family passcode is accepted
   $('hi').textContent = me ? 'Hi, ' + me + '!' : '';
   $('reload').disabled = busy;
