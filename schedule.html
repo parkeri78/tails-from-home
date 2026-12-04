@@ -44,8 +44,8 @@
   .slot.taken { opacity: .55; background: #eee; border-radius: 8px; padding: 4px 8px; }
   .approved { color: var(--green); }
   .waiting { color: var(--accent); }
-  .tabs { display: flex; gap: 8px; margin: 12px 0; }
-  .tabs button { flex: 1; }
+  .tabs { display: flex; gap: 6px; margin: 8px 0 14px; position: sticky; top: 0; z-index: 20; background: var(--cream); padding: 8px 0; }
+  .tabs button { flex: 1; padding: 8px 4px; font-size: .8rem; line-height: 1.15; min-height: 48px; }
   .tabs button.on { background: var(--navy); color: #fff; }
   .calnav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
   .calnav h2 { margin: 0; }
@@ -185,7 +185,7 @@ const PROBLEMS = {
 const $ = id => document.getElementById(id);
 let jobs = [], isAdmin = false, busy = false, unlocked = false;
 let picking = null;   // the part someone is choosing hours for: { key, date, half }
-let view = 'easy', monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let view = 'grabs', monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 // One color per person. Open = white. Waiting for OK = dashed outline.
 const COLORS = { Mimi: '#9a5f2b', Hisa: '#56662f', Grace: '#7b4a8c', Griffin: '#2a6f97', Parker: '#c0392b' };
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -411,6 +411,28 @@ function partCard(job, day, half) {
   return card;
 }
 
+// Every open part (nobody has taken it yet), soonest first
+function openParts() {
+  const out = [];
+  jobs.filter(j => !j.cancelled).forEach(job => job.days.forEach(day => ORDER.forEach(half => { if (!day.slots[half]) out.push({ job, day, half }); })));
+  return out.sort((a, b) => a.day.date.localeCompare(b.day.date) || ORDER.indexOf(a.half) - ORDER.indexOf(b.half));
+}
+// Parts this person has taken (waiting or approved)
+function myParts(me) {
+  const out = [];
+  jobs.filter(j => !j.cancelled).forEach(job => job.days.forEach(day => ORDER.forEach(half => { const t = day.slots[half]; if (t && t.sitter === me) out.push({ job, day, half }); })));
+  return out.sort((a, b) => a.day.date.localeCompare(b.day.date) || ORDER.indexOf(a.half) - ORDER.indexOf(b.half));
+}
+// A flat list: a date heading, then one card per part
+function drawParts(root, list, emptyText) {
+  if (!list.length) { root.append(make('p', emptyText, 'hi')); return; }
+  let last = '';
+  for (const { job, day, half } of list) {
+    if (day.date !== last) { root.append(make('h2', niceDate(day.date))); last = day.date; }
+    root.append(make('p', job.pets + ' (' + job.client + ')' + (job.accepted ? '' : ' · not confirmed yet'), 'small'), partCard(job, day, half));
+  }
+}
+
 function drawCalView(root) {
   const me = $('sitter').value;
   const byDate = {};
@@ -488,13 +510,20 @@ function draw() {
   let day = job && job.days.find(d => d.date === curDate);
   if (screen === 'day' && !day) screen = 'days';
 
-  if (view === 'cal' || screen === 'stays') {
+  if (view !== 'easy' || screen === 'stays') {
+    // Top tabs, like a phone app
+    const open = openParts().length, mineN = myParts(me).length;
     const tabs = make('div', '', 'tabs');
-    const t1 = make('button', 'Easy view', view === 'easy' ? 'on' : 'plain'), t2 = make('button', 'Calendar', view === 'cal' ? 'on' : 'plain');
-    t1.addEventListener('click', () => { view = 'easy'; picking = null; draw(); });
-    t2.addEventListener('click', () => { view = 'cal'; picking = null; draw(); });
-    tabs.append(t1, t2); root.append(tabs);
+    [['mine', 'My jobs' + (mineN ? ' (' + mineN + ')' : '')], ['grabs', 'For grabs' + (open ? ' (' + open + ')' : '')],
+     ['easy', 'All stays'], ['cal', 'Calendar']].forEach(([id, label]) => {
+      const t = make('button', label, view === id ? 'on' : 'plain');
+      t.addEventListener('click', () => { view = id; picking = null; screen = 'stays'; draw(); window.scrollTo(0, 0); });
+      tabs.append(t);
+    });
+    root.append(tabs);
   }
+  if (view === 'grabs') { drawParts(root, openParts(), 'Nothing is open right now. Everything is covered ✓'); return; }
+  if (view === 'mine') { drawParts(root, myParts(me), "You haven't taken anything yet. Tap For grabs to pick a time."); return; }
   if (view === 'cal') { drawCalView(root); return; }
 
   if (screen !== 'stays') {
