@@ -12,6 +12,7 @@
 
 const MANAGE_SITE = 'https://parkeri78.github.io/tails-from-home';
 const CANCELLED_COL = 17, CHANGE_COL = 18;
+const ARRIVE_COL = 19;   // S = when the client wants us to arrive on the first day, T (next column) = leave on the last day (minutes after midnight)
 
 /** The secret link a client uses for one booking. */
 function manageLink_(key) {

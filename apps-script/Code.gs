@@ -83,6 +83,13 @@ function doPost(e) {
       services, clean_(d.start), clean_(d.end), clean_(d.meet), [warning, clean_(d.notes)].filter(String).join(' | ')
     ]);
 
+    // optional arrive / leave times (minutes after midnight), columns S and T
+    const arrive = goodTod_(d.arrive), leave = goodTod_(d.leave);
+    if (arrive !== '' || leave !== '') {
+      bookings.getRange(1, ARRIVE_COL, 1, 2).setValues([['Arrive (min)', 'Leave (min)']]).setFontWeight('bold');
+      bookings.getRange(bookings.getLastRow(), ARRIVE_COL, 1, 2).setValues([[arrive, leave]]);
+    }
+
     MailApp.sendEmail({
       to: NOTIFY_EMAILS || Session.getEffectiveUser().getEmail(),
       subject: '🐾 New booking request: ' + name + ' (' + (found ? 'returning' : 'NEW') + ')',
@@ -122,6 +129,14 @@ function doPost(e) {
 }
 
 // ---------- helpers ----------
+
+/** A time of day from the form (minutes after midnight, 5-minute steps), or '' if blank/bad. */
+function goodTod_(v) {
+  if (v === '' || v === null || v === undefined) return '';
+  const n = Number(v);
+  return isFinite(n) && n >= 0 && n < 1440 && n % 5 === 0 ? n : '';
+}
+
 
 function sheet_(name, headers) {
   const ss = SpreadsheetApp.getActive();

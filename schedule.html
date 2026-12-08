@@ -120,6 +120,7 @@
   .blk .btext span { display: block; color: #5d5a54; font-size: .95rem; }
   .blk .actions { width: 100%; }
   .blk .actions button { width: auto; flex: 1; margin-top: 0; min-height: 44px; }
+  .chip.on { background: var(--navy) !important; color: #fff !important; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
   .picker .chip { width: auto !important; margin-top: 0 !important; min-height: 40px !important; padding: 6px 12px; font-size: .9rem !important; }
   .picker label { font-weight: 700; margin: 10px 0; }
@@ -181,6 +182,7 @@ const PROBLEMS = {
   'not set up': "The family passcode isn't set up in Apps Script yet.",
   'admin not set up': "The admin passcode isn't set up in Apps Script yet.",
   'taken': 'Someone else just took that time.',
+  'only mimi': 'Times that overlap need Mimi to approve them.',
   'mimi needs admin code': 'Mimi is for the admin only. Pick your own name above.',
   'pick your name': 'Pick your name above.',
   'admin only': 'Only an admin (Mom or Parker) can change that.',
@@ -234,7 +236,7 @@ function aloneGaps(job, extra) {
   const spans = [];
   job.days.forEach((day, i) => {
     day.blocks.forEach(b => spans.push({ start: i * 1440 + b.from, end: i * 1440 + b.to, extra: false }));
-    if (extra && (extra.all || extra.date === day.date)) spans.push({ start: i * 1440 + extra.from, end: i * 1440 + extra.to, extra: true });
+    if (extra && extra.dates.indexOf(day.date) !== -1) spans.push({ start: i * 1440 + extra.from, end: i * 1440 + extra.to, extra: true });
   });
   spans.sort((a, b) => a.start - b.start);
   const merged = [];
@@ -272,7 +274,8 @@ async function send(task, details = {}) {
         localStorage.setItem(ADMIN_KEY, isAdmin ? adminCode : '');
       } catch (err) {}
       $('code-box').hidden = true;
-      const done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : '';
+      let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : '';
+      if (data.ok && task === 'claim' && data.overlap) done = '⚠ Saved, but it overlaps someone else. Mimi has to approve it.';
       $('status').textContent = data.ok ? done : PROBLEMS[data.error] || "That didn't work.";
     } else {
       jobs = []; isAdmin = false;
@@ -299,7 +302,12 @@ async function send(task, details = {}) {
 // Pick your hours (and save). `job`/`day` = which day. Shows a red warning if it leaves the pet alone too long.
 function picker(job, day) {
   const box = make('div', '', 'picker');
+  // Start from the client's wish: first day = the time they want us to arrive, last day = the time they want us to leave
   let from = 540, to = 720, toTod = 720;
+  if (job.arrive != null && day.date === job.start) from = job.arrive;
+  if (job.leave != null && day.date === job.end) toTod = job.leave;
+  const picked = new Set([day.date]);
+  let showClash = () => {};   // filled in below
   const warn = make('div'), buttons = make('div', '', 'actions');
   const ITEM = 40;
   // One rolling column (like the iPhone time picker). Flick it, it snaps to a row.
@@ -332,7 +340,6 @@ function picker(job, day) {
     return wrap;
   };
   const fromVal = make('strong', '', 'tval'), toVal = make('strong', '', 'tval');
-  const every = make('input'); every.type = 'checkbox';
   const whoSel = make('select');
   // The end time is always after the start. It may roll into the next morning.
   const figure = () => {
@@ -343,9 +350,10 @@ function picker(job, day) {
   };
   const check = () => {
     warn.replaceChildren();
-    const gaps = aloneGaps(job, { date: day.date, all: every.checked, from, to }).filter(g => g.involvesExtra);
+    const gaps = aloneGaps(job, { dates: [...picked], from, to }).filter(g => g.involvesExtra);
     gaps.forEach(g => warn.append(make('p', g.text, 'alert')));
     if (gaps.length) warn.append(make('p', 'You can still save. Maybe ask someone to cover the gap.', 'small'));
+    showClash();
   };
   const fw = clockWheels(from, t => { from = t; figure(); check(); });
   const tw = clockWheels(toTod, t => { toTod = t; figure(); check(); });
@@ -362,11 +370,29 @@ function picker(job, day) {
   const row = make('div', '', 'row'); row.append(fwrap, twrap);
 
   box.append(make('strong', 'When can you be there?'), make('p', 'Tap a quick time, or roll the wheels.', 'small'), chips, row, warn);
+  const clash = make('p', '', 'alert'); clash.hidden = true;
+  // Which days get these hours? Tap days to switch them on or off.
+  showClash = () => {
+    const hit = job.days.filter(dd => picked.has(dd.date) && dd.blocks.some(b => b.sitter !== $('sitter').value && from < b.to && b.from < to));
+    clash.hidden = !hit.length;
+    clash.textContent = hit.length ? '⚠ This overlaps someone else on ' + hit.map(dd => niceDate(dd.date)).join(', ') + '. Mimi will need to approve it.' : '';
+  };
   if (job.days.length > 1) {
-    const lab = make('label'); every.addEventListener('change', check);
-    lab.append(every, 'Same hours every day of this stay');
-    box.append(lab);
+    box.append(make('strong', 'Which days?'), make('p', 'Tap days to pick or un-pick them. Hours below go on every picked day.', 'small'));
+    const dayChips = make('div', '', 'chips');
+    const paint = () => { [...dayChips.children].forEach(c => { if (c.dataset.d) c.classList.toggle('on', picked.has(c.dataset.d)); }); check(); };
+    const allBtn = make('button', 'All days', 'plain chip');
+    allBtn.addEventListener('click', () => { job.days.forEach(dd => picked.add(dd.date)); paint(); });
+    dayChips.append(allBtn);
+    job.days.forEach(dd => {
+      const c = make('button', niceDate(dd.date), 'plain chip'); c.dataset.d = dd.date;
+      c.addEventListener('click', () => { if (picked.has(dd.date)) { if (picked.size > 1) picked.delete(dd.date); } else picked.add(dd.date); paint(); });
+      dayChips.append(c);
+    });
+    box.append(dayChips);
+    paint();
   }
+  box.append(clash); check();
   if (isAdmin) {
     SITTERS.forEach(n => whoSel.add(new Option(n === $('sitter').value ? n + ' (me)' : n, n)));
     whoSel.value = $('sitter').value;
@@ -375,7 +401,7 @@ function picker(job, day) {
   const save = make('button', 'Save my time'); save.disabled = busy;
   save.addEventListener('click', () => {
     picking = null;
-    send('claim', { key: job.key, date: every.checked ? '' : day.date, from, to, who: isAdmin ? whoSel.value : '' });
+    send('claim', { key: job.key, dates: [...picked], from, to, who: isAdmin ? whoSel.value : '' });
   });
   const back = make('button', 'Back', 'plain');
   back.addEventListener('click', () => { picking = null; draw(); });
@@ -410,15 +436,15 @@ function bigButton(strong, lines, onTap) {
 function blockRow(job, day, b) {
   const me = $('sitter').value, mine = b.sitter === me;
   const row = make('div', '', 'blk' + (mine ? ' mine' : ''));
-  const dot = make('i', '', 'dot' + (b.status === 'waiting' ? ' waiting' : '')); dot.style.background = COLORS[b.sitter] || '#888';
+  const dot = make('i', '', 'dot' + (b.status !== 'approved' ? ' waiting' : '')); dot.style.background = COLORS[b.sitter] || '#888';
   const text = make('div', '', 'btext');
   text.append(make('strong', b.sitter + (mine ? ' (you)' : '')), make('span', timeText(b)),
-    make('span', b.status === 'approved' ? '✓ covered' : 'waiting for OK', 'who ' + b.status));
+    make('span', b.status === 'approved' ? '✓ covered' : b.status === 'overlap' ? '⚠ overlaps someone · needs Mimi to OK' : 'waiting for OK', 'who ' + (b.status === 'approved' ? 'approved' : 'waiting')));
   row.append(dot, text);
   const where = { key: job.key, date: day.date, half: b.id };
   const actions = make('div', '', 'actions');
-  if (isAdmin && b.status === 'waiting') actions.append(button('Approve', 'approve', where));
-  if (isAdmin || (mine && b.status === 'waiting')) actions.append(button('Remove', 'drop', where, true));
+  if (isAdmin && b.status !== 'approved' && (b.status !== 'overlap' || $('sitter').value === 'Mimi')) actions.append(button('Approve', 'approve', where));
+  if (isAdmin || (mine && b.status !== 'approved')) actions.append(button('Remove', 'drop', where, true));
   if (actions.children.length) row.append(actions);
   return row;
 }
@@ -428,6 +454,8 @@ function dayCard(job, day, withPets) {
   const card = make('div', '', 'part');
   card.append(make('h3', niceDate(day.date)));
   if (withPets) card.append(make('p', job.pets + ' (' + job.client + ')' + (job.accepted ? '' : ' · not confirmed yet'), 'hrs'));
+  if (job.arrive != null && day.date === job.start) card.append(make('p', '🕘 Client wants us there at ' + clock(job.arrive), 'hrs'));
+  if (job.leave != null && day.date === job.end) card.append(make('p', '🕘 Client wants us to leave at ' + clock(job.leave), 'hrs'));
   if (!day.blocks.length) card.append(make('p', 'Nobody yet', 'need'));
   day.blocks.forEach(b => card.append(blockRow(job, day, b)));
   gapNotes(job, day.date).forEach(n => card.append(n));
@@ -495,7 +523,7 @@ function drawCalView(root) {
       const bar = make('div', '', 'bar');
       if (!day.blocks.length) bar.append(make('i'));
       for (const b of day.blocks) {
-        const box = make('i', '', b.status === 'waiting' ? 'waiting' : '');
+        const box = make('i', '', b.status !== 'approved' ? 'waiting' : '');
         box.style.background = COLORS[b.sitter] || '#888';
         bar.append(box);
       }
@@ -560,7 +588,7 @@ function draw() {
     root.append(make('h2', 'Pick a stay'));
     // Mom + Parker: anything waiting for a yes or no
     const requests = [];
-    jobs.filter(j => !j.cancelled).forEach(j => j.days.forEach(d => d.blocks.forEach(b => { if (b.status === 'waiting') requests.push({ job: j, day: d, b }); })));
+    jobs.filter(j => !j.cancelled).forEach(j => j.days.forEach(d => d.blocks.forEach(b => { if (b.status !== 'approved' && (b.status !== 'overlap' || $('sitter').value === 'Mimi')) requests.push({ job: j, day: d, b }); })));
     if (isAdmin && requests.length) {
       const box = make('div', '', 'card');
       box.append(make('h2', 'Waiting for your OK (' + requests.length + ')'));

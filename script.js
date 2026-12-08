@@ -220,6 +220,8 @@ form.addEventListener('submit', async e => {
     services: services,
     start:    form.elements.start_date.value,
     end:      form.elements.end_date.value,
+    arrive:   toMinutes(form.elements.arrive_time.value),
+    leave:    toMinutes(form.elements.leave_time.value),
     meet:     form.elements.meet_and_greet.value,
     notes:    form.elements.notes.value.trim()
   };
@@ -307,4 +309,10 @@ function makeCarousel(grid) {
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     setInterval(() => { if (!paused && !document.hidden) go(1); }, 4000);
   }
+}
+
+// "14:30" from a time box -> 870 (minutes after midnight). Blank stays blank.
+function toMinutes(t) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(t || '');
+  return m ? Number(m[1]) * 60 + Math.round(Number(m[2]) / 5) * 5 : '';
 }

@@ -37,7 +37,7 @@ function schedule_(d) {
   if (d.task !== 'schedule-list') error = changeSchedule_(d, admin);
   // keep the Google Calendar copy up to date; if Calendar.gs is missing or fails, the schedule still works
   if (d.task !== 'schedule-list' && !error) { try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); } }
-  return json_({ ok: !error, error: error, admin: admin, jobs: listJobs_(), sentTo: SENT_TO_ });
+  return json_({ ok: !error, error: error, admin: admin, jobs: listJobs_(), sentTo: SENT_TO_, overlap: OVERLAP_ });
 }
 
 /** Claim, cancel, approve or assign. Returns '' if it worked, or what went wrong. */
@@ -56,13 +56,19 @@ function changeSchedule_(d, admin) {
     if (!goodMinutes_(from, to)) return 'bad time';
     const who = admin && d.who ? String(d.who) : d.sitter;   // an admin can add a time for someone else
     if (SITTERS.indexOf(who) === -1) return 'list changed';
-    const days = d.date ? job.days.filter(x => x.date === d.date) : job.days;
+    // d.dates = the days picked (a list). Older pages send d.date, or blank = every day.
+    const picked = Array.isArray(d.dates) ? d.dates : (d.date ? [d.date] : null);
+    const days = picked ? job.days.filter(x => picked.indexOf(x.date) !== -1) : job.days;
     if (!days.length) return 'list changed';
     let added = 0;
     days.forEach(day => {
       const id = blockId_(from, to, who);
       if (day.blocks.some(b => b.id === id)) return;   // same person, same hours: already there
-      sheet.appendRow([job.key, day.date, id, who, admin ? 'approved' : 'waiting', clean_(job.client), clean_(job.pets), new Date(), from, to]);
+      // overlaps someone else's time? Then it waits for Mimi specifically.
+      const clash = day.blocks.some(b => b.sitter !== who && from < b.to && b.from < to);
+      if (clash) OVERLAP_ = true;
+      const status = clash ? (d.sitter === 'Mimi' && admin ? 'approved' : 'overlap') : (admin ? 'approved' : 'waiting');
+      sheet.appendRow([job.key, day.date, id, who, status, clean_(job.client), clean_(job.pets), new Date(), from, to]);
       added++;
     });
     return added ? '' : 'taken';
@@ -76,13 +82,14 @@ function changeSchedule_(d, admin) {
   if (!row) return 'list changed';
 
   if (d.task === 'schedule-drop') {
-    const ownWaiting = block.sitter === d.sitter && block.status === 'waiting';
+    const ownWaiting = block.sitter === d.sitter && block.status !== 'approved';
     if (!admin && !ownWaiting) return 'admin only';
     sheet.deleteRow(row);
     return '';
   }
   if (!admin) return 'admin only';
   if (d.task === 'schedule-approve') {
+    if (block.status === 'overlap' && d.sitter !== 'Mimi') return 'only mimi';   // overlapping times: Mimi decides
     sheet.getRange(row, 5).setValue('approved');
     return '';
   }
@@ -96,6 +103,7 @@ function goodMinutes_(from, to) {
 /** A time slot's name, like "T420-600-Hisa" (7:00 AM to 10:00 AM, Hisa). Old rows used "Morning" etc. */
 function blockId_(from, to, who) { return 'T' + from + '-' + to + '-' + who; }
 
+let OVERLAP_ = false;   // true when the time just added overlaps someone else's (needs Mimi)
 let SENT_TO_ = '';   // who the last confirm email went to, like "p***@gmail.com" (shown on the page so we can see it went to the right place)
 
 /** An admin gives the final OK: email the client, then note it on the booking so it only sends once. */
@@ -216,7 +224,7 @@ function listJobs_() {
         days.push({ date: date, blocks: (byDay[s.key + '|' + date] || []).sort((x, y) => x.from - y.from || x.to - y.to) });
         date = nextDay_(date);
       }
-      return { key: s.key, accepted: Boolean(rows[s.row - 1][ACCEPTED_COL - 1]), client: s.client, pets: s.pets, services: s.services, start: s.start, end: s.end, change: s.change, days: days };
+      return { key: s.key, accepted: Boolean(rows[s.row - 1][ACCEPTED_COL - 1]), client: s.client, pets: s.pets, services: s.services, start: s.start, end: s.end, change: s.change, days: days, arrive: s.arrive, leave: s.leave };
     });
 }
 

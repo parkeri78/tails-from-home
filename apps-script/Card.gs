@@ -117,7 +117,9 @@ function readStays_() {
       sitter: String(v[SITTER_COL - 1] || '').trim(),
       sent: Boolean(v[SENT_COL - 1]),
       cancelled: Boolean(v[CANCELLED_COL - 1]),
-      change: parseChange_(v[CHANGE_COL - 1])
+      change: parseChange_(v[CHANGE_COL - 1]),
+      arrive: typeof v[ARRIVE_COL - 1] === 'number' ? v[ARRIVE_COL - 1] : null,
+      leave: typeof v[ARRIVE_COL] === 'number' ? v[ARRIVE_COL] : null
     };
   });
 }
