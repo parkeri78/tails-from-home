@@ -50,58 +50,51 @@ function changeSchedule_(d, admin) {
   if (job.cancelled) return 'list changed';   // nothing else can change on a cancelled stay
   const sheet = sheet_('Schedule', SCHEDULE_HEADERS);
 
-  // Which times is this about? A blank date = every open time of the job. A date but no part = that whole day.
-  let slots = [];
-  job.days.forEach(day => PARTS.forEach(half => {
-    if (!d.date || (day.date === d.date && (!d.half || half === d.half))) slots.push({ date: day.date, half: half, taken: day.slots[half] });
-  }));
-  if (!slots.length) return 'list changed';
-
-  // Own hours only for one single part. Otherwise the usual hours for that part.
-  let mins = null;
-  if (d.task === 'schedule-claim' && d.date && d.half && (d.from !== undefined || d.to !== undefined)) {
-    mins = [Number(d.from), Number(d.to)];
-    if (!isFinite(mins[0]) || !isFinite(mins[1]) || mins[0] % 5 || mins[1] % 5 || mins[0] < 0 || mins[0] >= 1440 ||
-        mins[1] <= mins[0] || mins[1] - mins[0] > 960 || (d.half !== 'Overnight' && mins[1] > 1440)) return 'bad time';
-  }
-  const add = (slot, who, status) => {
-    const hrs = mins || partMinutes_(slot.half);
-    sheet.appendRow([job.key, slot.date, slot.half, who, status, clean_(job.client), clean_(job.pets), new Date(), hrs[0], hrs[1]]);
-  };
-
+  // Add a time. A blank date = the same hours on every day of the stay. Several people (and several times) per day are fine.
   if (d.task === 'schedule-claim') {
-    const open = slots.filter(s => !s.taken);
-    if (!open.length) return 'taken';
-    open.forEach(s => add(s, d.sitter, admin ? 'approved' : 'waiting'));
-    return '';
+    const from = Number(d.from), to = Number(d.to);
+    if (!goodMinutes_(from, to)) return 'bad time';
+    const who = admin && d.who ? String(d.who) : d.sitter;   // an admin can add a time for someone else
+    if (SITTERS.indexOf(who) === -1) return 'list changed';
+    const days = d.date ? job.days.filter(x => x.date === d.date) : job.days;
+    if (!days.length) return 'list changed';
+    let added = 0;
+    days.forEach(day => {
+      const id = blockId_(from, to, who);
+      if (day.blocks.some(b => b.id === id)) return;   // same person, same hours: already there
+      sheet.appendRow([job.key, day.date, id, who, admin ? 'approved' : 'waiting', clean_(job.client), clean_(job.pets), new Date(), from, to]);
+      added++;
+    });
+    return added ? '' : 'taken';
   }
 
-  if (!d.date || !d.half) return 'list changed';   // everything below changes exactly one time
-  const slot = slots[0], taken = slot.taken;
-  const row = taken ? findSlotRow_(sheet, job.key, slot) : 0;
+  // Everything below is about one time on one day
+  const day = job.days.filter(x => x.date === d.date)[0];
+  const block = day && day.blocks.filter(b => b.id === d.half)[0];
+  if (!block) return 'list changed';
+  const row = findSlotRow_(sheet, job.key, { date: d.date, half: d.half });
+  if (!row) return 'list changed';
 
   if (d.task === 'schedule-drop') {
-    if (!taken) return '';
-    const ownWaiting = taken.sitter === d.sitter && taken.status === 'waiting';
+    const ownWaiting = block.sitter === d.sitter && block.status === 'waiting';
     if (!admin && !ownWaiting) return 'admin only';
     sheet.deleteRow(row);
     return '';
   }
-
   if (!admin) return 'admin only';
   if (d.task === 'schedule-approve') {
-    if (!taken || taken.sitter !== d.who) return 'list changed';
     sheet.getRange(row, 5).setValue('approved');
-    return '';
-  }
-  if (d.task === 'schedule-assign') {
-    if (d.who && SITTERS.indexOf(d.who) === -1) return 'list changed';
-    if (taken) sheet.deleteRow(row);
-    if (d.who) add(slot, d.who, 'approved');
     return '';
   }
   return 'list changed';
 }
+
+/** Hours are minutes after midnight, in 5-minute steps, up to 16 hours long, and may end up to noon the next day. */
+function goodMinutes_(from, to) {
+  return isFinite(from) && isFinite(to) && from % 5 === 0 && to % 5 === 0 && from >= 0 && from < 1440 && to > from && to - from <= 960 && to <= 2160;
+}
+/** A time slot's name, like "T420-600-Hisa" (7:00 AM to 10:00 AM, Hisa). Old rows used "Morning" etc. */
+function blockId_(from, to, who) { return 'T' + from + '-' + to + '-' + who; }
 
 let SENT_TO_ = '';   // who the last confirm email went to, like "p***@gmail.com" (shown on the page so we can see it went to the right place)
 
@@ -205,6 +198,11 @@ function listJobs_() {
   const today = day_(new Date());
   const last = day_(new Date(Date.now() + DAYS_AHEAD * 24 * 60 * 60 * 1000));
   const taken = takenSlots_();
+  const byDay = {};   // "key|date" -> the times people have taken that day
+  Object.keys(taken).forEach(id => {
+    const bits = id.split('|'), t = taken[id];
+    (byDay[bits[0] + '|' + bits[1]] = byDay[bits[0] + '|' + bits[1]] || []).push({ id: bits[2], sitter: t.sitter, status: t.status, from: t.from, to: t.to });
+  });
   const rows = bookings_().getDataRange().getValues();
   return readStays_()
     .filter(s => s.start && s.end && s.end >= today && s.start <= last)
@@ -215,9 +213,7 @@ function listJobs_() {
       const days = [];
       let date = s.start < today ? today : s.start;
       while (date <= s.end && date <= last) {
-        const slots = {};
-        PARTS.forEach(half => slots[half] = taken[[s.key, date, half].join('|')] || null);
-        days.push({ date: date, slots: slots });
+        days.push({ date: date, blocks: (byDay[s.key + '|' + date] || []).sort((x, y) => x.from - y.from || x.to - y.to) });
         date = nextDay_(date);
       }
       return { key: s.key, accepted: Boolean(rows[s.row - 1][ACCEPTED_COL - 1]), client: s.client, pets: s.pets, services: s.services, start: s.start, end: s.end, change: s.change, days: days };

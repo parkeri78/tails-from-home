@@ -18,6 +18,14 @@ const CALENDAR_NAME = 'Tails From Home';
 // Usual hours for each part (24-hour clock). Overnight ends the next morning. A sitter can pick their own hours on the schedule page.
 const PART_HOURS = { Morning: [7, 10], Afternoon: [12, 15], Night: [18, 21], Overnight: [21, 31] };
 
+/** "T420-600-Hisa" becomes "7am-10am". Old names like "Morning" stay as they are. */
+function blockText_(id) {
+  const m = /^T(\d+)-(\d+)-/.exec(String(id));
+  if (!m) return String(id);
+  const clockShort = x => { const t = x % 1440, h = Math.floor(t / 60), mi = t % 60; return (h % 12 || 12) + (mi ? ':' + String(mi).padStart(2, '0') : '') + (h < 12 ? 'am' : 'pm'); };
+  return clockShort(Number(m[1])) + '-' + clockShort(Number(m[2]));
+}
+
 function familyEmails_() {
   const out = {};
   String(PropertiesService.getScriptProperties().getProperty('FAMILY_EMAILS') || '').split(',').forEach(pair => {
@@ -48,9 +56,10 @@ function syncCalendar_() {
   const today = day_(now);
   sheet_('Schedule', SCHEDULE_HEADERS).getDataRange().getValues().slice(1).forEach(v => {
     const date = day_(v[1]);
-    if (!v[0] || !v[3] || String(v[4]) !== 'approved' || date < today || !PART_HOURS[v[2]]) return;
+    if (!v[0] || !v[3] || String(v[4]) !== 'approved' || date < today) return;
     if (stayByKey[v[0]] && stayByKey[v[0]].cancelled) return;   // cancelled stays leave the calendar
     const hrs = rowMinutes_(v);
+    if (!(hrs[1] > hrs[0])) return;
     const tag = [v[0], date, v[2], v[3], hrs[0] + '-' + hrs[1], emails[v[3]] ? 'mail' : 'nomail'].join('|');
     want[tag] = { key: v[0], date: date, part: v[2], sitter: String(v[3]), from: hrs[0], to: hrs[1] };
   });
@@ -72,13 +81,13 @@ function syncCalendar_() {
     const start = new Date(p[0], p[1] - 1, p[2], 0, w.from);
     const end = new Date(p[0], p[1] - 1, p[2], 0, w.to);   // minutes past 1440 roll over to the next day
     const options = { description: [
-      stay.client + ' · ' + w.part + ' · ' + stay.services,
+      stay.client + ' · ' + blockText_(w.part) + ' · ' + stay.services,
       'Sitter: ' + w.sitter,
       '', 'If anything changes, the family schedule page is the boss.',
       '', 'TFH:' + tag
     ].join('\n'), location: addresses[w.key] };
     if (emails[w.sitter]) { options.guests = emails[w.sitter]; options.sendInvites = true; }
-    const ev = cal.createEvent('🐾 ' + stay.pets + ' – ' + w.part + ' (' + w.sitter + ')', start, end, options);
+    const ev = cal.createEvent('🐾 ' + stay.pets + ' – ' + blockText_(w.part) + ' (' + w.sitter + ')', start, end, options);
     ev.addPopupReminder(60);
   });
 }
@@ -114,9 +123,9 @@ function checkRsvps() {
       if (row && String(sheet.getRange(row, 4).getValue()) === sitter) {
         sheet.deleteRow(row);
         const stay = stayByKey[key];
-        familyMail_(sitter + ' cannot do ' + part + ' on ' + longDate_(date), [
+        familyMail_(sitter + ' cannot do ' + blockText_(part) + ' on ' + longDate_(date), [
           sitter + ' tapped No on the calendar invite.',
-          (stay ? stay.pets + ' (' + stay.client + ')' : 'A stay') + ' · ' + part + ' · ' + longDate_(date) + ' is OPEN again.',
+          (stay ? stay.pets + ' (' + stay.client + ')' : 'A stay') + ' · ' + blockText_(part) + ' · ' + longDate_(date) + ' is OPEN again.',
           '',
           'Someone can take it here: ' + MANAGE_SITE + '/schedule.html'
         ].join('\n'));

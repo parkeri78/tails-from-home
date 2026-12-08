@@ -113,6 +113,16 @@
   .part button { width: 100%; margin-top: 8px; min-height: 52px; font-size: 1rem; }
   .part select { margin-top: 8px; }
   .settings { margin-top: 28px; padding-top: 12px; border-top: 1px solid #eadfcd; }
+  .blk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #f0e6d6; }
+  .blk .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+  .blk .dot.waiting { border: 2px dashed #555; background: #fff !important; }
+  .blk .btext { flex: 1; min-width: 150px; }
+  .blk .btext span { display: block; color: #5d5a54; font-size: .95rem; }
+  .blk .actions { width: 100%; }
+  .blk .actions button { width: auto; flex: 1; margin-top: 0; min-height: 44px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .picker .chip { width: auto !important; margin-top: 0 !important; min-height: 40px !important; padding: 6px 12px; font-size: .9rem !important; }
+  .picker label { font-weight: 700; margin: 10px 0; }
   #status { min-height: 1.5em; font-weight: 700; text-align: center; }
   /* Phone-app look: a tab bar stuck to the bottom */
   body { padding-bottom: 76px; padding-top: env(safe-area-inset-top); }
@@ -162,8 +172,6 @@
 // Same web address as in script.js
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
 const SITTERS = ['Mimi', 'Hisa', 'Grace', 'Griffin', 'Parker'];
-// The parts of each day. Must match PARTS in apps-script/Schedule.gs
-const LABELS = { Morning: 'Morning', Afternoon: 'Afternoon', Night: 'Night', Overnight: 'Overnight (at their home)' };
 const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter', ADMIN_KEY = 'tfh-admin-code';
 const PROBLEMS = {
   'bad code': 'Wrong passcode. Check it and try again.',
@@ -211,34 +219,37 @@ const niceDate = iso => {
 };
 
 // ---------- Hours ----------
-const ORDER = Object.keys(LABELS);
-// Usual hours (minutes after midnight). Must match PART_HOURS in apps-script/Calendar.gs
-const DEFAULTS = { Morning: [420, 600], Afternoon: [720, 900], Night: [1080, 1260], Overnight: [1260, 1860] };
+// Quick fill buttons in the time picker (minutes after midnight). A sitter can still pick any hours.
+const PRESETS = [['Morning', 420, 600], ['Afternoon', 720, 900], ['Night', 1080, 1260], ['Overnight', 1260, 1860]];
 const MAX_ALONE = 300;   // more than 5 hours alone gets a red warning
 const clock = m => {
   const t = m % 1440, h = Math.floor(t / 60), min = t % 60;
   return (h % 12 || 12) + ':' + String(min).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM') + (m >= 1440 ? ' (next day)' : '');
 };
-const hoursOf = (t, half) => (t && t.from != null) ? [t.from, t.to] : DEFAULTS[half];
-const rangeText = (t, half) => { const h = hoursOf(t, half); return clock(h[0]) + ' to ' + clock(h[1]); };
+const timeText = b => clock(b.from % 1440).replace(':00', '') + ' – ' + clock(b.to % 1440).replace(':00', '') + (b.to > 1440 ? ' (next day)' : '');
 
-// Looks for stretches over 5 hours where nobody is with the pet. Only checks times that
-// are already taken (an open part is not counted as a gap). `extra` = a time someone is about to pick.
+// Looks for stretches over 5 hours where nobody is there, across the whole stay.
+// `extra` = a time someone is about to pick: { date (or all:true), from, to }.
 function aloneGaps(job, extra) {
-  const list = [];
-  job.days.forEach((day, i) => ORDER.forEach(half => {
-    const isExtra = extra && extra.date === day.date && extra.half === half;
-    const t = isExtra ? extra : day.slots[half];
-    if (!t) { list.push(null); return; }
-    const h = hoursOf(t, half);
-    list.push({ date: day.date, start: i * 1440 + h[0], end: i * 1440 + h[1], isExtra });
-  }));
+  const spans = [];
+  job.days.forEach((day, i) => {
+    day.blocks.forEach(b => spans.push({ start: i * 1440 + b.from, end: i * 1440 + b.to, extra: false }));
+    if (extra && (extra.all || extra.date === day.date)) spans.push({ start: i * 1440 + extra.from, end: i * 1440 + extra.to, extra: true });
+  });
+  spans.sort((a, b) => a.start - b.start);
+  const merged = [];
+  spans.forEach(sp => {
+    const last = merged[merged.length - 1];
+    if (last && sp.start <= last.end) { last.end = Math.max(last.end, sp.end); last.extra = last.extra || sp.extra; }
+    else merged.push({ ...sp });
+  });
   const gaps = [];
-  for (let i = 1; i < list.length; i++) {
-    const a = list[i - 1], b = list[i];
-    if (!a || !b || b.start - a.end <= MAX_ALONE) continue;
+  for (let i = 1; i < merged.length; i++) {
+    const a = merged[i - 1], b = merged[i];
+    if (b.start - a.end <= MAX_ALONE) continue;
+    const day = job.days[Math.min(job.days.length - 1, Math.floor((a.end - 1) / 1440))];
     const hrs = Math.round((b.start - a.end) / 6) / 10;
-    gaps.push({ date: a.date, involvesExtra: a.isExtra || b.isExtra,
+    gaps.push({ date: day.date, involvesExtra: a.extra || b.extra,
       text: '⚠ Pet alone about ' + hrs + ' hours (' + clock(a.end % 1440) + ' to ' + clock(b.start % 1440) + ')' });
   }
   return gaps;
@@ -285,11 +296,10 @@ async function send(task, details = {}) {
 }
 
 // ---------- Show the jobs ----------
-// Pick your own hours, then save. Shows a red warning if it leaves the pet alone too long.
-function picker(job, day, half, where) {
+// Pick your hours (and save). `job`/`day` = which day. Shows a red warning if it leaves the pet alone too long.
+function picker(job, day) {
   const box = make('div', '', 'picker');
-  const [d0, d1] = DEFAULTS[half];
-  let from = d0, to = d1;
+  let from = 540, to = 720, toTod = 720;
   const warn = make('div'), buttons = make('div', '', 'actions');
   const ITEM = 40;
   // One rolling column (like the iPhone time picker). Flick it, it snaps to a row.
@@ -309,45 +319,68 @@ function picker(job, day, half, where) {
   // A time of day (0-1439) <-> three wheels: hour, minutes, AM/PM
   const clockWheels = (start, onChange) => {
     let t = start % 1440;
-    const idx = () => [((Math.floor(t / 60) % 12) || 12) - 1, Math.round((t % 60) / 5), t >= 720 ? 1 : 0];
+    const idx = tt => [((Math.floor(tt / 60) % 12) || 12) - 1, Math.round((tt % 60) / 5), tt >= 720 ? 1 : 0];
     const read = () => { t = (((hw.i + 1) % 12) + 12 * pw.i) * 60 + mw.i * 5; onChange(t); };
     const hw = wheel(HOURS, i => { hw.i = i; read(); }), mw = wheel(MINS, i => { mw.i = i; read(); }),
       pw = wheel(['AM', 'PM'], i => { pw.i = i; read(); });
-    [hw.i, mw.i, pw.i] = idx();
-    const box = make('div', '', 'wheels');
-    box.append(hw, make('span', ':', 'colon'), mw, pw, make('div', '', 'band'));
-    setTimeout(() => { hw.setIdx(hw.i); mw.setIdx(mw.i); pw.setIdx(pw.i); }, 0);
-    return box;
+    [hw.i, mw.i, pw.i] = idx(t);
+    const wrap = make('div', '', 'wheels');
+    wrap.append(hw, make('span', ':', 'colon'), mw, pw, make('div', '', 'band'));
+    const show = () => { hw.setIdx(hw.i); mw.setIdx(mw.i); pw.setIdx(pw.i); };
+    setTimeout(show, 0);
+    wrap.set = tt => { [hw.i, mw.i, pw.i] = idx(tt % 1440); show(); };
+    return wrap;
   };
   const fromVal = make('strong', '', 'tval'), toVal = make('strong', '', 'tval');
-  let toTod = d1 % 1440;
-  // The end time is always after the start. Overnight may roll into the next morning.
+  const every = make('input'); every.type = 'checkbox';
+  const whoSel = make('select');
+  // The end time is always after the start. It may roll into the next morning.
   const figure = () => {
     let t = toTod;
-    if (t <= from) t = half === 'Overnight' ? t + 1440 : 1440;
-    to = Math.min(t, from + 960);
+    if (t <= from) t += 1440;
+    to = Math.min(t, from + 960, 2160);
     fromVal.textContent = clock(from); toVal.textContent = clock(to);
   };
   const check = () => {
     warn.replaceChildren();
-    const gaps = aloneGaps(job, { date: day.date, half, from, to }).filter(g => g.involvesExtra);
+    const gaps = aloneGaps(job, { date: day.date, all: every.checked, from, to }).filter(g => g.involvesExtra);
     gaps.forEach(g => warn.append(make('p', g.text, 'alert')));
     if (gaps.length) warn.append(make('p', 'You can still save. Maybe ask someone to cover the gap.', 'small'));
   };
   const fw = clockWheels(from, t => { from = t; figure(); check(); });
-  const tw = clockWheels(to, t => { toTod = t; figure(); check(); });
+  const tw = clockWheels(toTod, t => { toTod = t; figure(); check(); });
   figure(); check();
-  const row = make('div', '', 'row');
+
+  const chips = make('div', '', 'chips');
+  PRESETS.forEach(([name, a, b]) => {
+    const c = make('button', name, 'plain chip');
+    c.addEventListener('click', () => { from = a; toTod = b % 1440; fw.set(a); tw.set(toTod); figure(); check(); });
+    chips.append(c);
+  });
   const fwrap = make('div', '', 'srow'), twrap = make('div', '', 'srow');
   fwrap.append(make('span', 'From'), fromVal, fw); twrap.append(make('span', 'To'), toVal, tw);
-  row.append(fwrap, twrap);
-  const save = make('button', 'Save my hours');
-  save.disabled = busy;
-  save.addEventListener('click', () => { picking = null; send('claim', { ...where, from, to }); });
+  const row = make('div', '', 'row'); row.append(fwrap, twrap);
+
+  box.append(make('strong', 'When can you be there?'), make('p', 'Tap a quick time, or roll the wheels.', 'small'), chips, row, warn);
+  if (job.days.length > 1) {
+    const lab = make('label'); every.addEventListener('change', check);
+    lab.append(every, 'Same hours every day of this stay');
+    box.append(lab);
+  }
+  if (isAdmin) {
+    SITTERS.forEach(n => whoSel.add(new Option(n === $('sitter').value ? n + ' (me)' : n, n)));
+    whoSel.value = $('sitter').value;
+    const lab = make('label', 'Who is it for?'); lab.append(whoSel); box.append(lab);
+  }
+  const save = make('button', 'Save my time'); save.disabled = busy;
+  save.addEventListener('click', () => {
+    picking = null;
+    send('claim', { key: job.key, date: every.checked ? '' : day.date, from, to, who: isAdmin ? whoSel.value : '' });
+  });
   const back = make('button', 'Back', 'plain');
   back.addEventListener('click', () => { picking = null; draw(); });
   buttons.append(save, back);
-  box.append(make('strong', 'Your hours for ' + LABELS[half]), row, warn, buttons);
+  box.append(buttons);
   return box;
 }
 
@@ -355,7 +388,7 @@ function gapNotes(job, date) {
   return aloneGaps(job).filter(g => g.date === date).map(g => make('p', g.text, 'alert'));
 }
 
-// ---------- Screens: 1) pick a stay  2) pick a day  3) pick a part of the day ----------
+// ---------- Screens: 1) pick a stay  2) see its days ----------
 let screen = 'stays', curKey = '', curDate = '';
 let calSel = '';
 function go(next, key, date) {
@@ -363,7 +396,7 @@ function go(next, key, date) {
   picking = null; draw(); window.scrollTo(0, 0);
 }
 const dateRange = job => niceDate(job.start) + ' to ' + niceDate(job.end);
-const openCount = (job, only) => job.days.reduce((n, d) => n + Object.keys(LABELS).filter(h => !d.slots[h] && (!only || d.date === only)).length, 0);
+const emptyDays = job => job.days.filter(d => !d.blocks.length).length;
 
 function bigButton(strong, lines, onTap) {
   const b = make('button', '', 'big');
@@ -373,70 +406,65 @@ function bigButton(strong, lines, onTap) {
   return b;
 }
 
-function partCard(job, day, half) {
-  const taken = day.slots[half], me = $('sitter').value;
-  const where = { key: job.key, date: day.date, half };
-  const mine = taken && taken.sitter === me;
-  const card = make('div', '', 'part' + (mine ? ' mine' : taken ? ' gone' : ''));
-  card.append(make('h3', LABELS[half]), make('p', rangeText(taken, half), 'hrs'));
-  const isPicking = picking && picking.key === job.key && picking.date === day.date && picking.half === half;
-  if (!taken) {
-    if (isPicking) { card.append(picker(job, day, half, where)); }
-    else {
-      card.append(button("I'll take this", 'claim', where));
-      const own = make('button', 'I need different hours', 'plain');
-      own.addEventListener('click', () => {
-        picking = where; draw();
-        const pk = document.querySelector('#screen .picker');
-        if (pk) pk.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
-      card.append(own);
-    }
-  } else {
-    card.append(make('p', taken.sitter + (taken.status === 'approved' ? ' ✓ covered' : ' asked (waiting for OK)'),
-      'who ' + taken.status));
-    if (mine && taken.status === 'waiting') card.append(button('Cancel', 'drop', where, true));
-  }
-  if (isAdmin) {
-    if (taken && taken.status === 'waiting') card.append(button('Approve ' + taken.sitter, 'approve', { ...where, who: taken.sitter }));
-    const pick = make('select');
-    pick.setAttribute('aria-label', 'Assign ' + LABELS[half] + ' on ' + niceDate(day.date));
-    pick.add(new Option(taken ? 'Remove ' + taken.sitter : 'Mom/Parker: assign someone...', ''));
-    SITTERS.forEach(name => pick.add(new Option(name, name)));
-    pick.value = taken ? taken.sitter : '';
-    pick.disabled = busy;
-    pick.addEventListener('change', () => send('assign', { ...where, who: pick.value }));
-    card.append(pick);
-  }
+// One time someone has taken
+function blockRow(job, day, b) {
+  const me = $('sitter').value, mine = b.sitter === me;
+  const row = make('div', '', 'blk' + (mine ? ' mine' : ''));
+  const dot = make('i', '', 'dot' + (b.status === 'waiting' ? ' waiting' : '')); dot.style.background = COLORS[b.sitter] || '#888';
+  const text = make('div', '', 'btext');
+  text.append(make('strong', b.sitter + (mine ? ' (you)' : '')), make('span', timeText(b)),
+    make('span', b.status === 'approved' ? '✓ covered' : 'waiting for OK', 'who ' + b.status));
+  row.append(dot, text);
+  const where = { key: job.key, date: day.date, half: b.id };
+  const actions = make('div', '', 'actions');
+  if (isAdmin && b.status === 'waiting') actions.append(button('Approve', 'approve', where));
+  if (isAdmin || (mine && b.status === 'waiting')) actions.append(button('Remove', 'drop', where, true));
+  if (actions.children.length) row.append(actions);
+  return row;
+}
+
+// One day of a stay: who is there, red warnings, and an "Add my time" button
+function dayCard(job, day, withPets) {
+  const card = make('div', '', 'part');
+  card.append(make('h3', niceDate(day.date)));
+  if (withPets) card.append(make('p', job.pets + ' (' + job.client + ')' + (job.accepted ? '' : ' · not confirmed yet'), 'hrs'));
+  if (!day.blocks.length) card.append(make('p', 'Nobody yet', 'need'));
+  day.blocks.forEach(b => card.append(blockRow(job, day, b)));
+  gapNotes(job, day.date).forEach(n => card.append(n));
+  const isPicking = picking && picking.key === job.key && picking.date === day.date;
+  if (isPicking) { card.append(picker(job, day)); return card; }
+  const add = make('button', '＋ Add my time'); add.disabled = busy;
+  add.addEventListener('click', () => {
+    picking = { key: job.key, date: day.date }; draw();
+    const pk = document.querySelector('#screen .picker');
+    if (pk) pk.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  card.append(add);
   return card;
 }
 
-// Every open part (nobody has taken it yet), soonest first
-function openParts() {
+// Days that still need someone (nobody yet, or the pet would be alone too long)
+function needDays() {
   const out = [];
-  jobs.filter(j => !j.cancelled).forEach(job => job.days.forEach(day => ORDER.forEach(half => { if (!day.slots[half]) out.push({ job, day, half }); })));
-  return out.sort((a, b) => a.day.date.localeCompare(b.day.date) || ORDER.indexOf(a.half) - ORDER.indexOf(b.half));
+  jobs.filter(j => !j.cancelled).forEach(job => job.days.forEach(day => {
+    if (!day.blocks.length || gapNotes(job, day.date).length) out.push({ job, day });
+  }));
+  return out.sort((a, b) => a.day.date.localeCompare(b.day.date));
 }
-// Parts this person has taken (waiting or approved)
-function myParts(me) {
+// Days where this person has a time
+function myDays(me) {
   const out = [];
-  jobs.filter(j => !j.cancelled).forEach(job => job.days.forEach(day => ORDER.forEach(half => { const t = day.slots[half]; if (t && t.sitter === me) out.push({ job, day, half }); })));
-  return out.sort((a, b) => a.day.date.localeCompare(b.day.date) || ORDER.indexOf(a.half) - ORDER.indexOf(b.half));
+  jobs.filter(j => !j.cancelled).forEach(job => job.days.forEach(day => { if (day.blocks.some(b => b.sitter === me)) out.push({ job, day }); }));
+  return out.sort((a, b) => a.day.date.localeCompare(b.day.date));
 }
-// A flat list: a date heading, then one card per part
-function drawParts(root, list, emptyText) {
+function drawDays(root, list, emptyText) {
   if (!list.length) { root.append(make('p', emptyText, 'hi')); return; }
-  let last = '';
-  for (const { job, day, half } of list) {
-    if (day.date !== last) { root.append(make('h2', niceDate(day.date))); last = day.date; }
-    root.append(make('p', job.pets + ' (' + job.client + ')' + (job.accepted ? '' : ' · not confirmed yet'), 'small'), partCard(job, day, half));
-  }
+  list.forEach(({ job, day }) => root.append(dayCard(job, day, true)));
 }
 
 function drawCalView(root) {
-  const me = $('sitter').value;
   const byDate = {};
-  for (const job of jobs) for (const day of job.days) (byDate[day.date] = byDate[day.date] || []).push({ job, day });
+  for (const job of jobs.filter(j => !j.cancelled)) for (const day of job.days) (byDate[day.date] = byDate[day.date] || []).push({ job, day });
   const card = make('section', '', 'card');
   const nav = make('div', '', 'calnav');
   const prev = make('button', '‹', 'plain'), next = make('button', '›', 'plain');
@@ -450,8 +478,8 @@ function drawCalView(root) {
     item.append(dot, name); legend.append(item);
   }
   const open = make('span'); const od = make('b'); od.style.border = '1px solid #b9ad99';
-  open.append(od, 'Open'); legend.append(open);
-  card.append(nav, legend, make('p', 'Each day has 4 little boxes: Morning, Afternoon, Night, Overnight. Colored = covered. Dashed = waiting for OK. Tap a day.', 'small'));
+  open.append(od, 'Nobody yet'); legend.append(open);
+  card.append(nav, legend, make('p', 'Each little box is one person\'s time. Dashed = waiting for OK. Tap a day.', 'small'));
 
   const grid = make('div', '', 'grid');
   ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(d => grid.append(make('div', d, 'dow')));
@@ -461,13 +489,14 @@ function drawCalView(root) {
     const date = iso(new Date(monthStart.getFullYear(), monthStart.getMonth(), n));
     const cell = make('button', '', 'cell' + (date === calSel ? ' sel' : '') + (date === iso(new Date()) ? ' today' : ''));
     cell.append(make('span', String(n), 'n'));
-    if ((byDate[date] || []).some(({ job }) => aloneGaps(job).some(g => g.date === date))) { cell.classList.add('warn'); cell.append(make('span', '⚠', 'pn')); }
+    if ((byDate[date] || []).some(({ job }) => gapNotes(job, date).length)) { cell.classList.add('warn'); cell.append(make('span', '⚠', 'pn')); }
     for (const { job, day } of byDate[date] || []) {
       cell.append(make('span', job.pets, 'pn'));
       const bar = make('div', '', 'bar');
-      for (const part of Object.keys(LABELS)) {
-        const t = day.slots[part], box = make('i', '', t && t.status === 'waiting' ? 'waiting' : '');
-        if (t) box.style.background = COLORS[t.sitter] || '#888';
+      if (!day.blocks.length) bar.append(make('i'));
+      for (const b of day.blocks) {
+        const box = make('i', '', b.status === 'waiting' ? 'waiting' : '');
+        box.style.background = COLORS[b.sitter] || '#888';
         bar.append(box);
       }
       cell.append(bar);
@@ -482,16 +511,13 @@ function drawCalView(root) {
   card.append(grid);
   root.append(card);
 
-  // The tapped day: the same big cards as the easy view
+  // The tapped day: the same day cards
   if (calSel) {
     const box = make('div', '', 'daybox');
     box.append(make('h2', niceDate(calSel)));
     const here = byDate[calSel] || [];
     if (!here.length) box.append(make('p', 'No stays on this day.', 'small'));
-    for (const { job, day } of here) {
-      box.append(make('p', job.pets + ' (' + job.client + ')' + (job.accepted ? '' : ' · not confirmed yet'), 'small'), ...gapNotes(job, day.date));
-      for (const half of Object.keys(LABELS)) box.append(partCard(job, day, half));
-    }
+    for (const { job, day } of here) box.append(dayCard(job, day, true));
     root.append(box);
   }
 }
@@ -507,14 +533,12 @@ function draw() {
   if (!me) { root.append(make('p', 'Pick your name above to see the stays.', 'hi')); return; }
   let job = jobs.find(j => j.key === curKey);
   if (screen !== 'stays' && (!job || job.cancelled)) screen = 'stays';
-  let day = job && job.days.find(d => d.date === curDate);
-  if (screen === 'day' && !day) screen = 'days';
 
   if (view !== 'easy' || screen === 'stays') {
     // Top tabs, like a phone app
-    const open = openParts().length, mineN = myParts(me).length;
+    const need = needDays().length, mineN = myDays(me).length;
     const tabs = make('div', '', 'tabs');
-    [['mine', 'My jobs' + (mineN ? ' (' + mineN + ')' : '')], ['grabs', 'For grabs' + (open ? ' (' + open + ')' : '')],
+    [['mine', 'My jobs' + (mineN ? ' (' + mineN + ')' : '')], ['grabs', 'For grabs' + (need ? ' (' + need + ')' : '')],
      ['easy', 'All stays'], ['cal', 'Calendar']].forEach(([id, label]) => {
       const t = make('button', label, view === id ? 'on' : 'plain');
       t.addEventListener('click', () => { view = id; picking = null; screen = 'stays'; draw(); window.scrollTo(0, 0); });
@@ -522,13 +546,13 @@ function draw() {
     });
     root.append(tabs);
   }
-  if (view === 'grabs') { drawParts(root, openParts(), 'Nothing is open right now. Everything is covered ✓'); return; }
-  if (view === 'mine') { drawParts(root, myParts(me), "You haven't taken anything yet. Tap For grabs to pick a time."); return; }
+  if (view === 'grabs') { drawDays(root, needDays(), 'Every day has someone ✓'); return; }
+  if (view === 'mine') { drawDays(root, myDays(me), "You haven't added a time yet. Tap For grabs."); return; }
   if (view === 'cal') { drawCalView(root); return; }
 
   if (screen !== 'stays') {
-    const back = make('button', screen === 'day' ? '‹ Back to the days' : '‹ Back to the stays', 'plain backbtn');
-    back.addEventListener('click', () => go(screen === 'day' ? 'days' : 'stays'));
+    const back = make('button', '‹ Back to the stays', 'plain backbtn');
+    back.addEventListener('click', () => go('stays'));
     root.append(back);
   }
 
@@ -536,17 +560,15 @@ function draw() {
     root.append(make('h2', 'Pick a stay'));
     // Mom + Parker: anything waiting for a yes or no
     const requests = [];
-    jobs.forEach(j => j.days.forEach(d => Object.keys(LABELS).forEach(h => {
-      const t = d.slots[h]; if (t && t.status === 'waiting') requests.push({ job: j, day: d, half: h, who: t.sitter });
-    })));
+    jobs.filter(j => !j.cancelled).forEach(j => j.days.forEach(d => d.blocks.forEach(b => { if (b.status === 'waiting') requests.push({ job: j, day: d, b }); })));
     if (isAdmin && requests.length) {
       const box = make('div', '', 'card');
       box.append(make('h2', 'Waiting for your OK (' + requests.length + ')'));
       for (const r of requests) {
         const row = make('div', '', 'slot'), actions = make('div', '', 'actions');
-        const where = { key: r.job.key, date: r.day.date, half: r.half };
-        actions.append(button('Approve', 'approve', { ...where, who: r.who }), button('Decline', 'drop', where, true));
-        row.append(make('span', r.who + ' · ' + r.job.pets + ' · ' + niceDate(r.day.date) + ', ' + LABELS[r.half]), actions);
+        const where = { key: r.job.key, date: r.day.date, half: r.b.id };
+        actions.append(button('Approve', 'approve', where), button('Decline', 'drop', where, true));
+        row.append(make('span', r.b.sitter + ' · ' + r.job.pets + ' · ' + niceDate(r.day.date) + ', ' + timeText(r.b)), actions);
         box.append(row);
       }
       root.append(box);
@@ -565,11 +587,11 @@ function draw() {
       root.append(box);
     }
     for (const j of jobs.filter(x => !x.cancelled)) {
-      const n = openCount(j);
+      const n = emptyDays(j);
       root.append(bigButton(j.pets + ' (' + j.client + ')', [
         [dateRange(j)],
         ...(j.change ? [['Change requested: ' + niceDate(j.change.start) + ' to ' + niceDate(j.change.end), 'need']] : []),
-        n ? [n + ' time' + (n > 1 ? 's' : '') + ' still open', 'need'] : ['All covered ✓', 'ok']
+        n ? [n + ' day' + (n > 1 ? 's' : '') + ' need someone', 'need'] : ['Every day has someone ✓', 'ok']
       ], () => go('days', j.key)));
     }
     const gone = jobs.filter(x => x.cancelled);
@@ -587,7 +609,7 @@ function draw() {
     if (!jobs.length && !busy && !$('status').textContent) root.append(make('p', 'No upcoming stays.'));
   }
 
-  else if (screen === 'days') {
+  else {
     root.append(make('h2', job.pets + ' (' + job.client + ')'), make('p', dateRange(job), 'small'));
     if (job.change) root.append(make('p', 'Client asked to change to ' + niceDate(job.change.start) + ' to ' + niceDate(job.change.end) + (isAdmin ? '. Approve or decline on the first screen.' : '. Mom or Parker will decide.'), 'small waiting'));
     if (job.accepted) root.append(make('p', 'Booking confirmed ✓', 'small approved'));
@@ -600,29 +622,8 @@ function draw() {
       });
       root.append(c);
     }
-    root.append(make('h2', 'Pick a day'));
-    for (const d of job.days) {
-      const n = openCount(job, d.date), warn = aloneGaps(job).some(g => g.date === d.date);
-      const mineHere = Object.keys(LABELS).filter(h => d.slots[h] && d.slots[h].sitter === me).length;
-      const lines = [n ? [n + ' open', 'need'] : ['All covered ✓', 'ok']];
-      if (mineHere) lines.push(['You have ' + mineHere]);
-      if (warn) lines.push(['⚠ Pet alone too long', 'need']);
-      root.append(bigButton(niceDate(d.date), lines, () => go('day', job.key, d.date)));
-    }
-    if (openCount(job)) {
-      const ask = make('button', 'I can do ALL the open times', 'plain');
-      ask.disabled = busy;
-      ask.addEventListener('click', () => {
-        if (confirm('Sign ' + me + ' up for all ' + openCount(job) + ' open times, including overnights?')) send('claim', { key: job.key });
-      });
-      root.append(ask);
-    }
-  }
-
-  else {
-    root.append(make('h2', niceDate(day.date)), make('p', job.pets + ' (' + job.client + ')', 'small'), ...gapNotes(job, day.date));
-    for (const half of Object.keys(LABELS)) root.append(partCard(job, day, half));
-    if (openCount(job, day.date) > 1) root.append(button('I can do the whole day', 'claim', { key: job.key, date: day.date }, true));
+    root.append(make('h2', 'Days'));
+    for (const d of job.days) root.append(dayCard(job, d, false));
   }
 }
 
