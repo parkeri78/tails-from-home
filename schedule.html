@@ -61,7 +61,9 @@
   .cell.mine { background: #fff; border: 3px solid var(--navy); }
   .cell.mine .n::after { content: ' ★'; color: var(--navy); }
   .scell { cursor: default; min-height: 70px; }
-  .scell.out { opacity: .35; background: #f3efe8; }
+  .scell.out { opacity: .5; background: #f3efe8; }
+  .scell.out .bar i { height: 5px; }
+  .scell.omine .n::after { content: ' ★'; color: var(--navy); }
   .scell.needs { background: #fff3c4; border: 2px dashed #e0a100; }
   .scell.needs .pn { color: #b00020; font-weight: 700; }
   .calmonth { margin: 12px 0 6px; font-size: 1.1rem; color: var(--navy); }
@@ -203,7 +205,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <header>
   <h1>Family Schedule</h1>
   <a href="card.html">Go to the Card Maker</a>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v18</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v19</div>
 </header>
 
 <main>
@@ -552,6 +554,8 @@ function stayCal(job) {
   const mineL = make('span'), md = make('b'); md.style.background = '#fff'; md.style.border = '3px solid #0d2845'; mineL.append(md, '★ You');
   legend.append(need, mineL); card.append(legend);
   const byDate = {}; job.days.forEach(d => { byDate[d.date] = d; });
+  const others = {};   // other stays on the greyed days (faint hint only)
+  jobs.filter(j => !j.cancelled && j.key !== job.key).forEach(j => j.days.forEach(d => { (others[d.date] = others[d.date] || []).push({ j, d }); }));
   const p = job.start.split('-').map(Number), q = job.end.split('-').map(Number);
   let m = new Date(p[0], p[1] - 1, 1); const last = new Date(q[0], q[1] - 1, 1);
   while (m <= last) {
@@ -573,6 +577,13 @@ function stayCal(job) {
           cell.append(bar);
           [...new Set(day.blocks.map(b => b.sitter))].forEach(nm => cell.append(make('span', nm, 'pn')));
         }
+      }
+      else if (others[date]) {   // not this stay, but another one is on this day: a faint hint
+        const here = others[date];
+        if (here.some(x => x.d.blocks.some(b => b.sitter === me))) cell.classList.add('omine');
+        const bar = make('div', '', 'bar');
+        here.forEach(x => (x.d.blocks.length ? x.d.blocks : [{ sitter: '' }]).forEach(b => { const i = make('i'); i.style.background = COLORS[b.sitter] || '#fff'; bar.append(i); }));
+        cell.append(bar, make('span', here.map(x => x.j.pets).join(', '), 'pn'));
       }
       grid.append(cell);
     }
