@@ -61,6 +61,7 @@
   .cell.mine { background: #fff; border: 3px solid var(--navy); }
   .cell.mine .n::after { content: ' ★'; color: var(--navy); }
   .scell { cursor: default; min-height: 70px; }
+  button.scell { cursor: pointer; }
   .scell.out { opacity: .5; background: #f3efe8; }
   .scell.out .bar i { height: 5px; }
   .scell.omine .n::after { content: ' ★'; color: var(--navy); }
@@ -207,7 +208,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v22</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v23</div>
 </header>
 
 <main>
@@ -548,6 +549,7 @@ function planEditor(job, whoSelect) {
 }
 
 // A small calendar of ONE stay: who is on each day, red = needs someone, green = you
+let stayDay = { key: '', date: '' };   // the day tapped on a stay's calendar
 function stayCal(job) {
   const me = $('sitter').value, card = make('section', '', 'card');
   card.append(make('h2', 'Calendar'));
@@ -556,6 +558,7 @@ function stayCal(job) {
   const need = make('span'), nd = make('b'); nd.style.background = '#fff3c4'; nd.style.border = '2px dashed #e0a100'; need.append(nd, 'Needs someone');
   const mineL = make('span'), md = make('b'); md.style.background = '#fff'; md.style.border = '3px solid #0d2845'; mineL.append(md, '★ You');
   legend.append(need, mineL); card.append(legend);
+  card.append(make('p', 'Tap a day to see who is on it' + (isAdmin ? ', remove someone, or put someone on it.' : ' or change your hours.'), 'small'));
   const byDate = {}; job.days.forEach(d => { byDate[d.date] = d; });
   const others = {};   // other stays on the greyed days (faint hint only)
   jobs.filter(j => !j.cancelled && j.key !== job.key).forEach(j => j.days.forEach(d => { (others[d.date] = others[d.date] || []).push({ j, d }); }));
@@ -569,7 +572,7 @@ function stayCal(job) {
     const n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
     for (let k = 1; k <= n; k++) {
       const date = iso(new Date(m.getFullYear(), m.getMonth(), k)), day = byDate[date];
-      const cell = make('div', '', 'cell scell' + (day ? '' : ' out'));
+      const cell = make(day ? 'button' : 'div', '', 'cell scell' + (day ? '' : ' out') + (stayDay.key === job.key && stayDay.date === date ? ' sel' : ''));
       cell.append(make('span', String(k), 'n'));
       if (day) {
         if (!day.blocks.length) { cell.classList.add('needs'); }
@@ -588,7 +591,17 @@ function stayCal(job) {
         here.forEach(x => (x.d.blocks.length ? x.d.blocks : [{ sitter: '' }]).forEach(b => { const i = make('i'); i.style.background = COLORS[b.sitter] || '#fff'; bar.append(i); }));
         cell.append(bar, make('span', here.map(x => x.j.pets).join(', '), 'pn'));
       }
+      if (day) cell.addEventListener('click', () => { stayDay = (stayDay.key === job.key && stayDay.date === date) ? { key: '', date: '' } : { key: job.key, date: date }; picking = null; draw(); });
       grid.append(cell);
+      const pos = m.getDay() + k;   // end of a week: the tapped day opens right under its week
+      if (stayDay.key === job.key && (pos % 7 === 0 || k === n)) {
+        const sel = byDate[stayDay.date];
+        if (sel && stayDay.date.slice(0, 7) === date.slice(0, 7) && Math.floor((m.getDay() + Number(stayDay.date.slice(8)) - 1) / 7) === Math.floor((pos - 1) / 7)) {
+          const box = make('div', '', 'daybox'); box.style.gridColumn = '1 / -1';
+          box.append(dayCard(job, sel, false, isAdmin));
+          grid.append(box);
+        }
+      }
     }
     card.append(grid);
     m = new Date(m.getFullYear(), m.getMonth() + 1, 1);
@@ -835,15 +848,6 @@ function drawStay(root, job) {
     if (manualBtn) moreOpts.append(manualBtn);
     if (isAdmin) allBox.append(moreOpts);
     if (!job.cancelled) root.append(allBox);
-    // Admin: every day of the stay, who is on it, approve people, or put someone on a day
-    if (isAdmin && !job.cancelled) {
-      const adminBox = make('div', '', 'card');
-      const dayList = more('See every day: who is on each');
-      job.days.forEach(d => dayList.append(dayCard(job, d, false, true)));
-      if (job.days.some(d => picking && picking.key === job.key && picking.date === d.date)) dayList.open = true;
-      adminBox.append(dayList);
-      root.append(adminBox);
-    }
     // My times on this job: change or drop one day, or the whole booking
     const myDaysHere = job.days.filter(d => d.blocks.some(b => b.sitter === me));
     if (me && myDaysHere.length && !job.cancelled) {
