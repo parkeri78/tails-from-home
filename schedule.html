@@ -450,12 +450,16 @@ function dayCard(job, day, withPets) {
   if (!day.blocks.length) head.append(make('span', 'Nobody yet', 'need'));
   else day.blocks.forEach(b => head.append(make('span', (b.status === 'approved' ? '✓ ' : '⏳ ') + b.sitter + ' · ' + timeText(b), 'who ' + (b.status === 'approved' ? 'approved' : 'waiting'))));
   gapNotes(job, day.date).forEach(n => head.append(n));
-  head.append(make('span', open ? '▲ close' : '＋ Add my time', 'tapme'));
   head.addEventListener('click', () => {
     picking = open ? null : { key: job.key, date: day.date }; draw();
     if (!open) { const pk = document.querySelector('#screen .picker'); if (pk) pk.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
   });
   card.append(head);
+  if (!open) {
+    const add = make('button', '＋ Add the time you can be there'); add.disabled = busy;
+    add.addEventListener('click', () => head.click());
+    card.append(add);
+  }
   if (open) {
     if (day.blocks.length) { const who = make('div', '', 'whobox'); day.blocks.forEach(b => who.append(blockRow(job, day, b))); card.append(who); }
     card.append(picker(job, day));
@@ -658,7 +662,7 @@ function draw() {
     }
     const yesAll = make('button', '✅ Yes, I can do all of it'); yesAll.disabled = busy;
     yesAll.addEventListener('click', () => send('yes', { key: job.key, who: isAdmin ? whoAll.value : '' }));
-    allBox.append(yesAll, make('p', 'Only some days, or different hours? Tap that day and add your time.', 'small'));
+    allBox.append(yesAll, make('p', 'Only some days, or different hours? Tap \u201cAdd the time you can be there\u201d on that day.', 'small'));
     if (!job.cancelled) root.append(allBox);
     root.append(make('h2', 'Days'));
     for (const d of job.days) root.append(dayCard(job, d, false));
