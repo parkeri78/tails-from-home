@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="manifest" href="family.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -43,6 +44,21 @@
   .tabbar a { flex: 1; text-align: center; padding: 10px 4px 8px; text-decoration: none; color: #5d5a54; font: 700 .85rem Lato, sans-serif; min-height: 56px; }
   .tabbar a span { display: flex; justify-content: center; font-size: 1.4rem; line-height: 1.1; }
   .tabbar a.on { color: #0d2845; box-shadow: inset 0 3px 0 #9a5f2b; }
+
+  /* ---- Dark mode: follows the phone / Chrome setting ---- */
+  @media (prefers-color-scheme: dark) {
+    :root { --navy: #e9dfc9; --cream: #15181d; --accent: #e0a964; color-scheme: dark; }
+    body { background: #15181d; color: #f1ebe0; }
+    header { background: #1f242b; color: #f1ebe0; }
+    input, select, #preview { background: #262c34; color: #f1ebe0; border-color: #3a424d; }
+    button { background: #e0a964; color: #1a1208; }
+    #send { background: #6f9460; color: #fff; }
+    .hint { color: #a9a396; }
+    .tabbar { background: #1f242b; border-top-color: #333b46; }
+    .tabbar a { color: #a9a396; }
+    .tabbar a.on { color: #e0a964; box-shadow: inset 0 3px 0 #e0a964; }
+    a { color: #e0a964; }
+  }
 </style>
 </head>
 <body>

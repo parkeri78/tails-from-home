@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="manifest" href="family.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -364,13 +365,67 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .dow { color: #9a5f2b; }
   .tabbar a.on, nav.tabbar .on { color: #1b3357; }
   .picker { background: #f3e6d6; }
+
+  /* ---- Dark mode: follows the phone / Chrome setting. Warm charcoal + cream text, same brand. ---- */
+  @media (prefers-color-scheme: dark) {
+    :root { --navy: #e9dfc9; --cream: #15181d; --accent: #e0a964; --green: #8fb07a; --blue: #e9dfc9; color-scheme: dark; }
+    body { background: #15181d; color: #f1ebe0; }
+    header { background: #15181d; }
+    header h1, h2, h3, .calmonth, .mydate, .sum, .part h3, .dayhead strong, .dayhead .wish, .planhead, .plandate strong, .big strong { color: #f1ebe0; }
+    .small, .big span, .dow, .legend, .part .hrs, .planhint, .blk .btext span { color: #a9a396; }
+    .dow { color: #e0a964; }
+    .card, .part, .big, .daybox, .staybody, .cell, .dayrow, .wheels, .tabbar { background: #1f242b; border-color: #333b46; }
+    .tabbar { border-top: 1px solid #333b46; }
+    .tabbar a { color: #a9a396; }
+    .tabbar a.on, nav.tabbar .on { color: #e0a964; box-shadow: inset 0 3px 0 #e0a964; }
+    .card, .part, .big, .daybox, .staybody { box-shadow: none; }
+    .staybody { box-shadow: 0 0 0 2px #e9dfc933; }
+    .big.open { box-shadow: 0 0 0 2px #e0a964; }
+    .big::after { color: #6f6a5f; }
+    .big .ok, .approved { color: #8fb07a; }
+    .big .need, .waiting { color: #e0a964; }
+    button { background: #e0a964; color: #1a1208; }
+    button.plain { background: #2b323b; color: #f1ebe0; }
+    button.bigyes { background: #6f9460; color: #fff; }
+    button.linkish { color: #e0a964 !important; }
+    .tabs, .seg { background: #262c34; }
+    .tabs button, .seg button { background: transparent; color: #d9d2c4; }
+    .tabs button.on, .seg button:not(.plain) { background: #3a424d; color: #f1ebe0; box-shadow: none; }
+    input, select { background: #262c34; color: #f1ebe0; border: 1px solid #3a424d; }
+    ::placeholder { color: #7d776b; }
+    details.more > summary { background: #262c34; color: #f1ebe0; border: 0; }
+    .cell.mine { border-color: #e0a964; }
+    .cell.sel { outline-color: #e0a964; }
+    .cell.mine .n::after, .scell.omine .n::after { color: #e0a964; }
+    .cell.today .n { background: #e0a964; color: #1a1208; }
+    .cell { color: #f1ebe0; }
+    .scell.out { background: #181c21; opacity: .55; }
+    .cell.needs, .scell.needs { background: #3a3117; border: 1px dashed #d9a400; }
+    .scell.needs .pn, .alert { color: #ff8a80; }
+    .picker { background: #262c34; }
+    .picker .chip, .daychip { background: #262c34 !important; color: #f1ebe0 !important; border-color: #3a424d !important; }
+    .chip.on, .daychip.on { background: #e0a964 !important; color: #1a1208 !important; border-color: #e0a964 !important; }
+    .dayrow.on { background: #1f242b; box-shadow: inset 4px 0 0 #8fb07a; }
+    .dayrow .tick { color: #f1ebe0; }
+    .part.gone, .slot.taken { background: #181c21; }
+    .part.mine { border-color: #8fb07a; }
+    .day, .planrow, .whobox, .blk, .slot { border-color: #333b46; }
+    .band { border-color: #e0a964; background: rgba(224,169,100,.12); }
+    .wi { color: #f1ebe0; }
+    .srow .tval { color: #e0a964; }
+    .svc, .key svg { color: #f1ebe0; }
+    .savebar { background: linear-gradient(transparent, #15181d 30%); }
+    .blk .dot.waiting { background: #1f242b !important; border-color: #a9a396; }
+    #status { color: #f1ebe0; }
+    a { color: #e0a964; }
+  }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v39</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v40</div>
 </header>
 
 <main>
