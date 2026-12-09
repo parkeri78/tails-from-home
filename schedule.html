@@ -376,6 +376,18 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .big strong { font-size: 1.1rem; font-weight: 700; }
   select, input { font-size: 1rem; font-weight: 700; }
 
+  /* ---- Calmer yellow for 'needs someone' + matching legend swatch ---- */
+  .cell.needs, .scell.needs { background: #fdf4d9; border: 1px dashed #e0b84a; }
+  .cell.mine { border: 2px solid #1b3357; }
+  .legend b.nobody { background: #fdf4d9; border: 1px dashed #d9a400; }
+  /* ---- Type scale (same on Schedule + Cards) ---- */
+  body { font-size: 17px; }
+  header h1 { font-size: 2.2rem; }
+  h2, .calmonth { font-size: 1.6rem; }
+  label, .big, .part, .card { font-size: 1rem; }
+  .small, .hint, .legend, .planhint { font-size: .9rem; }
+  select, input { font-size: 1rem; font-weight: 600; }
+
   /* ---- Dark mode: follows the phone / Chrome setting. Warm charcoal + cream text, same brand. ---- */
   @media (prefers-color-scheme: dark) {
     :root { --navy: #e9dfc9; --cream: #15181d; --accent: #e0a964; --green: #8fb07a; --blue: #e9dfc9; color-scheme: dark; }
@@ -436,6 +448,10 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
     .big strong, .big.needsb strong, .big.okb strong { color: #f1ebe0; }
     .cell .n, .cell .pn { color: #f1ebe0; }
     header, header h1 { background: #15181d; color: #f1ebe0; }
+    .cell.needs, .scell.needs { background: #262218; border: 1px dashed #a07d2c; }
+    .cell.mine { border: 2px solid #c9b28f; }
+    .cell.mine .n::after, .scell.omine .n::after { color: #c9b28f; }
+    .legend b.nobody { background: #262218; border: 1px dashed #a07d2c; }
   }
 </style>
 </head>
@@ -443,7 +459,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v41</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v42</div>
 </header>
 
 <main>
@@ -999,7 +1015,7 @@ function drawCalView(root) {
     const item = make('span'); const dot = make('b'); dot.style.background = COLORS[name];
     item.append(dot, name); legend.append(item);
   }
-  const open = make('span'); const od = make('b'); od.style.border = '1px solid #b9ad99';
+  const open = make('span'); const od = make('b', '', 'nobody');
   open.append(od, 'Nobody yet'); legend.append(open);
   { const k = make('span', '', 'key'); k.innerHTML = ICON.moon + ' Overnight &nbsp; ' + ICON.paw + ' Walk &nbsp; ' + ICON.house + ' Visit'; legend.append(k); }
   card.append(nav, legend);
