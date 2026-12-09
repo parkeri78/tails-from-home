@@ -268,7 +268,8 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .seg button { border: 0; border-radius: 0; min-height: 40px; background: #fff; color: #6b665c; }
   .seg button:not(.plain) { background: var(--navy); color: #fff; }
   .cell { border-radius: 8px; border-color: #ece6da; }
-  .svc { display: block; font-size: .7rem; line-height: 1; margin-top: 3px; }
+  .svc { display: flex; gap: 3px; margin-top: 3px; color: #1b3357; opacity: .75; }
+  .key svg { vertical-align: -2px; color: #1b3357; }
   .legend { color: #6b665c; }
   .dayrow { border-radius: 10px; }
   .daybox { padding: 12px; }
@@ -369,7 +370,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v35</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v36</div>
 </header>
 
 <main>
@@ -440,12 +441,18 @@ let view = 'easy', monthStart = new Date(new Date().getFullYear(), new Date().ge
 // One color per person. Open = white. Waiting for OK = dashed outline.
 const COLORS = { Mimi: '#007aff', Hisa: '#a2845e', Grace: '#ff2d55', Griffin: '#ff9500', Parker: '#34c759' };   // Apple Calendar system colors (Mimi always blue; same in Google Calendar)
 const INITIAL = { Mimi: 'M', Hisa: 'H', Grace: 'Gr', Griffin: 'Gf', Parker: 'P' };   // letters inside the boxes so color is not the only clue
-// small signs for the kind of job (shown on the calendar days)
+// small line icons for the kind of job (fixed text only, nothing from the sheet goes in as code)
+const SVG = p => '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+const ICON = {
+  moon: SVG('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
+  paw: SVG('<circle cx="6" cy="11" r="1.7"/><circle cx="10" cy="6" r="1.7"/><circle cx="14" cy="6" r="1.7"/><circle cx="18" cy="11" r="1.7"/><path d="M12 12c-3 0-5.5 3-4.5 5.5 1 2 3 1.5 4.5 1.5s3.500.5 4.500-1.500C17.500 15 15 12 12 12z"/>'),
+  house: SVG('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>')
+};
 function svcIcons(job) {
   const t = String(job.services || '').toLowerCase(), out = [];
-  if (/overnight|stays? at|home sitting/.test(t)) out.push('🌙');
-  if (/walk/.test(t)) out.push('🦮');
-  if (/drop|visit|check/.test(t)) out.push('🏠');
+  if (/overnight|stays? at|home sitting/.test(t)) out.push(ICON.moon);
+  if (/walk/.test(t)) out.push(ICON.paw);
+  if (/drop|visit|check/.test(t)) out.push(ICON.house);
   return out.join('');
 }
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -927,7 +934,7 @@ function drawCalView(root) {
   }
   const open = make('span'); const od = make('b'); od.style.border = '1px solid #b9ad99';
   open.append(od, 'Nobody yet'); legend.append(open);
-  legend.append(make('span', '🌙 Overnight  🦮 Walk  🏠 Visit'));
+  { const k = make('span', '', 'key'); k.innerHTML = ICON.moon + ' Overnight &nbsp; ' + ICON.paw + ' Walk &nbsp; ' + ICON.house + ' Visit'; legend.append(k); }
   card.append(nav, legend);
 
   const me0 = $('sitter').value;
@@ -966,7 +973,7 @@ function drawCalView(root) {
     if ((byDate[date] || []).some(({ job }) => gapNotes(job, date).length)) cell.classList.add('warn');   // small red ! badge
     for (const { job, day } of byDate[date] || []) {
       const bar = make('div', '', 'bar');
-      const ic = svcIcons(job); if (ic) cell.append(make('span', ic, 'svc'));
+      const ic = svcIcons(job); if (ic) { const sv = make('span', '', 'svc'); sv.innerHTML = ic; cell.append(sv); }
       if (!day.blocks.length) cell.classList.add('needs');
       for (const b of day.blocks) {
         const box = make('i', '', b.status !== 'approved' ? 'waiting' : '');
