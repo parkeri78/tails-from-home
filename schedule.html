@@ -196,6 +196,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .dayrow .hrs { margin-top: 4px; }
   .dayrow .planhrs { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
   .dayrow .planhrs select { flex: 1; width: auto; margin: 0; min-width: 0; }
+  .helprow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; margin-bottom: 6px; border: 2px solid #eadfcd; }
   .xbtn { padding: 4px 10px; min-height: 40px; }
   .linkish { border: 0 !important; background: transparent !important; color: var(--accent) !important; padding: 4px 0; min-height: 36px; font-size: .85rem; }
   .sharedhrs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; font-size: .9rem; }
@@ -208,7 +209,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v26</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v27</div>
 </header>
 
 <main>
@@ -558,6 +559,7 @@ function planEditor(job, whoSelect) {
 }
 
 // A small calendar of ONE stay: who is on each day, red = needs someone, green = you
+let helpFor = '', helpPick = {};   // 'Ask the family for help': which stay, which days are ticked
 let stayDay = { key: '', date: '' };   // the day tapped on a stay's calendar
 function stayCal(job) {
   const me = $('sitter').value, card = make('section', '', 'card');
@@ -865,9 +867,30 @@ function drawStay(root, job) {
     }
     if (!job.cancelled) root.append(allBox);
     if (!job.cancelled && job.days.some(d => !d.blocks.some(b => b.status === 'approved'))) {   // anyone: days still open -> ask the family
-      const ask = make('button', '🙋 Ask the family for help with the open days', 'plain wide'); ask.disabled = busy;
-      ask.addEventListener('click', () => { if (confirm('Email the family that these days still need someone?\n\n' + job.days.filter(d => !d.blocks.some(b => b.status === 'approved')).map(d => niceDate(d.date)).join('\n') + '\n\nOK?')) send('help', { key: job.key }); });
+      const ask = make('button', '🙋 Ask the family for help', 'plain wide'); ask.disabled = busy;
+      ask.addEventListener('click', () => {
+        helpFor = helpFor === job.key ? '' : job.key;
+        helpPick = {}; job.days.forEach(d => { if (!d.blocks.some(b => b.status === 'approved')) helpPick[d.date] = true; });
+        draw();
+      });
       root.append(ask);
+      if (helpFor === job.key) {
+        const box = make('div', '', 'card');
+        box.append(make('h2', 'Which days do you need help with?'));
+        job.days.forEach(d => {
+          const on = helpPick[d.date], row = make('button', '', 'plain tick helprow');
+          row.append(make('b', on ? '☑' : '☐', 'cbx'), make('strong', niceDate(d.date) + (d.blocks.some(b => b.status === 'approved') ? '  (has someone)' : '')));
+          row.addEventListener('click', () => { if (helpPick[d.date]) delete helpPick[d.date]; else helpPick[d.date] = true; draw(); });
+          box.append(row);
+        });
+        const go2 = make('button', 'Email the family'); go2.disabled = busy;
+        go2.addEventListener('click', () => {
+          const dates = Object.keys(helpPick).sort();
+          if (!dates.length) { $('status').textContent = 'Tick at least one day.'; return; }
+          if (confirm('Email the family that you need help on:\n\n' + dates.map(niceDate).join('\n') + '\n\nOK?')) { helpFor = ''; send('help', { key: job.key, dates }); }
+        });
+        box.append(go2); root.append(box);
+      }
     }
     if (adminOn() && !job.cancelled) {   // Mimi: put someone else on this job (they get an email and must confirm)
       const aBox = make('div', '', 'card');

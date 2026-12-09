@@ -82,7 +82,8 @@ function changeSchedule_(d, admin) {
   }
   if (d.task === 'schedule-help') {   // "Ask the family for help": email everyone else the days that still need someone
     if (job.cancelled) return 'list changed';
-    const open = job.days.filter(day => !day.blocks.some(b => b.status === 'approved'));
+    const picked = Array.isArray(d.dates) ? d.dates : null;   // the days the sitter ticked (default: every open day)
+    const open = picked ? job.days.filter(day => picked.indexOf(day.date) !== -1) : job.days.filter(day => !day.blocks.some(b => b.status === 'approved'));
     if (!open.length) return 'nothing open';
     const cache = CacheService.getScriptCache(), ck = 'help-' + job.key;
     if (cache.get(ck)) return 'wait';   // one ask per 30 minutes per stay, so nobody gets spammed
