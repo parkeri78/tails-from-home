@@ -332,7 +332,7 @@ async function send(task, details = {}) {
       } catch (err) {}
       $('code-box').hidden = true;
       let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : task === 'cantdo' ? 'Client emailed ✓ The stay moved to Cancelled.' : task === 'confirm' ? 'Confirmed ✓' : task === 'dropall' ? 'You are off this job ✓ (the family was emailed if it was approved)' : task === 'drop' ? 'Removed ✓ (if it was approved, the family was emailed)' : (task === 'yes' || task === 'plan' || task === 'setday' || task === 'claim') ? 'Saved ✓' : '';
-      if (data.ok && task === 'claim' && data.overlap) done = '⚠ Saved, but it overlaps someone else. Mimi has to approve it.';
+      if (data.ok && task === 'claim' && data.overlap) done = 'Saved ✓ (someone else is on that time too)';
       $('status').textContent = data.ok ? done : PROBLEMS[data.error] || "That didn't work.";
       if (data.ok && data.driveNotes && data.driveNotes.length) $('status').textContent = ($('status').textContent + ' ' + data.driveNotes.join(' ')).trim();
       if (data.conflict) $('status').textContent = '⚠ ' + data.conflict + '. ' + (data.ok ? 'Other days were saved.' : 'Nothing was saved.');
@@ -439,7 +439,7 @@ function picker(job, day) {
   showClash = () => {
     const hit = day.blocks.some(b => b.sitter !== who() && from < b.to && b.from < to);
     clash.hidden = !hit;
-    clash.textContent = hit ? '⚠ This overlaps someone else. Mimi will need to approve it.' : '';
+    clash.textContent = hit ? 'Someone else is also on this time.' : '';
   };
   const who = () => isAdmin ? whoSel.value : '';
   if (isAdmin) {
@@ -739,7 +739,7 @@ function draw() {
     mineJobs.forEach(j => {
       const mine = j.days.filter(d => d.blocks.some(b => b.sitter === me));
       const ok = mine.every(d => d.blocks.some(b => b.sitter === me && b.status === 'approved'));
-      root.append(bigButton(j.pets + ' (' + j.client + ')', [[dateRange(j)], ['You: ' + mine.length + ' day' + (mine.length > 1 ? 's' : '') + (ok ? ' · approved ✓' : ' · waiting for OK'), ok ? 'ok' : 'need']], () => go('days', j.key)));
+      root.append(bigButton(j.pets + ' (' + j.client + ')', [[dateRange(j)], ['You: ' + mine.length + ' day' + (mine.length > 1 ? 's' : '') + (ok ? ' · you are on it ✓' : ' · waiting for OK'), ok ? 'ok' : 'need']], () => go('days', j.key)));
     });
     return;
   }
@@ -753,23 +753,6 @@ function draw() {
 
   if (screen === 'stays') {
     root.append(make('h2', 'Pick a stay'));
-    // Mom + Parker: anything waiting for a yes or no
-    const requests = [];
-    jobs.filter(j => !j.cancelled).forEach(j => j.days.forEach(d => d.blocks.forEach(b => { if (b.status !== 'approved' && b.status !== 'assigned' && (b.status !== 'overlap' || $('sitter').value === 'Mimi')) requests.push({ job: j, day: d, b }); })));
-    if (isAdmin && requests.length) {
-      const box = make('div', '', 'card');
-      const okList = more('⏳ Waiting for your OK (' + requests.length + ')');
-      okList.open = okOpen; okList.addEventListener('toggle', () => { okOpen = okList.open; });
-      box.append(okList);
-      for (const r of requests) {
-        const row = make('div', '', 'slot'), actions = make('div', '', 'actions');
-        const where = { key: r.job.key, date: r.day.date, half: r.b.id };
-        actions.append(button('Approve', 'approve', where), button('Decline', 'drop', where, true));
-        row.append(make('span', r.b.sitter + ' · ' + r.job.pets + ' · ' + niceDate(r.day.date) + ', ' + timeText(r.b)), actions);
-        okList.append(row);
-      }
-      root.append(box);
-    }
     const changes = jobs.filter(j => j.change && !j.cancelled);
     if (isAdmin && changes.length) {
       const box = make('div', '', 'card');

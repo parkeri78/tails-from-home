@@ -35,6 +35,11 @@ function schedule_(d) {
 
   let error = '';
   if (d.task !== 'schedule-list') error = changeSchedule_(d, admin);
+  try {   // sitters who just got OK'd on an already-confirmed booking: one email each with the details + calendar file
+    const groups = {};
+    AUTO_OK_.forEach(x => { const k = x.job.key + '|' + x.who; (groups[k] = groups[k] || { job: x.job, who: x.who, blocks: [] }).blocks.push(x.block); });
+    Object.keys(groups).forEach(k => mailSitterJob_(groups[k].job, groups[k].who, groups[k].blocks, 'Hi ' + groups[k].who + '! You are on this booking. Here are the details. 🐾'));
+  } catch (err) { console.error('sitter email: ' + err); }
   try { sendAssignedEmails_(); } catch (err) { console.error('assigned emails: ' + err); }
   // keep the Google Calendar copy up to date; if Calendar.gs is missing or fails, the schedule still works
   if (d.task !== 'schedule-list' && !error) { try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); } }
@@ -99,7 +104,6 @@ function changeSchedule_(d, admin) {
       const day = job.days.filter(x => x.date === date)[0];
       if (!day) continue;
       const mine = day.blocks.filter(b => b.sitter === who);
-      if (!admin && mine.some(b => b.status === 'approved')) continue;   // already OK'd: Mom changes those
       mine.forEach(b => { const r = findSlotRow_(sheet, job.key, { date: day.date, half: b.id }); if (r) sheet.deleteRow(r); });
       day.blocks = day.blocks.filter(b => b.sitter !== who);
       items.filter(it => it.date === date).forEach(it => {
@@ -118,7 +122,6 @@ function changeSchedule_(d, admin) {
     const day = job.days.filter(x => x.date === d.date)[0];
     if (!day) return 'list changed';
     const mine = day.blocks.filter(b => b.sitter === who);
-    if (!admin && mine.some(b => b.status === 'approved')) return 'admin only';   // already OK'd: ask Mom to change it
     mine.forEach(b => { const r = findSlotRow_(sheet, job.key, { date: day.date, half: b.id }); if (r) sheet.deleteRow(r); });
     day.blocks = day.blocks.filter(b => b.sitter !== who);
     return addBlock_(sheet, job, day, from, to, who, admin, d.sitter) ? '' : (CONFLICT_ ? 'busy' : 'taken');
@@ -190,9 +193,10 @@ function addBlock_(sheet, job, day, from, to, who, admin, actor) {
   const clash = day.blocks.some(b => b.sitter !== who && from < b.to && b.from < to);
   if (clash) OVERLAP_ = true;
   const assigned = admin && actor !== who;   // an admin put someone else on the job: that person must confirm
-  const status = clash ? (actor === 'Mimi' && admin ? 'approved' : 'overlap') : assigned ? 'assigned' : (admin ? 'approved' : 'waiting');
+  const status = assigned ? 'assigned' : 'approved';   // a sitter saying yes is OK right away (no waiting for Mimi); Mimi can still remove anyone
   if (status === 'assigned') noteAssigned_(job, actor, who, day.date, from, to);
   sheet.appendRow([job.key, day.date, id, who, status, clean_(job.client), clean_(job.pets), new Date(), from, to]);
+  if (status === 'approved' && job.accepted) AUTO_OK_.push({ job: job, who: who, block: { date: day.date, id: id, from: from, to: to } });   // client already told yes: sitter gets the details email
   try { driveNote_(job, who, day.date, from, to); } catch (err) { console.error('drive time: ' + err); }   // never blocks saving
   return true;
 }
@@ -216,6 +220,7 @@ function blockId_(from, to, who) { return 'T' + from + '-' + to + '-' + who; }
 let DRIVE_NOTES_ = [];   // "Parker has ... 20 minutes before; about a 25 minute drive" (shown to whoever is assigning)
 let CONFLICT_ = '';   // set when someone would be in two places at once
 let BUSY_ = null;     // everyone's times on every stay (built once per request)
+let AUTO_OK_ = [];   // times that just became OK after the client was already confirmed (sitter gets details)
 let OVERLAP_ = false;   // true when the time just added overlaps someone else's (needs Mimi)
 let SENT_TO_ = '';   // who the last confirm email went to, like "p***@gmail.com" (shown on the page so we can see it went to the right place)
 
