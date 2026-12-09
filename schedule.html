@@ -197,6 +197,12 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .dayrow .planhrs { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
   .dayrow .planhrs select { flex: 1; width: auto; margin: 0; min-width: 0; }
   .helprow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; margin-bottom: 6px; border: 2px solid #eadfcd; }
+  #viewbox { margin-bottom: 12px; }
+  #viewbar { padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: .9rem; color: #fff; margin-bottom: 8px; }
+  #viewbar.admin { background: #1d5fd1; }
+  #viewbar.family { background: #56662f; }
+  .seg { display: flex; gap: 6px; }
+  .seg button { flex: 1; min-height: 48px; }
   .xbtn { padding: 4px 10px; min-height: 40px; }
   .linkish { border: 0 !important; background: transparent !important; color: var(--accent) !important; padding: 4px 0; min-height: 36px; font-size: .85rem; }
   .sharedhrs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; font-size: .9rem; }
@@ -209,7 +215,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v27</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v28</div>
 </header>
 
 <main>
@@ -224,7 +230,10 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   </div>
   <p id="status" aria-live="polite"></p>
   <div id="app" hidden>
-  <button id="viewswitch" class="plain" hidden style="margin-bottom:10px"></button>
+  <div id="viewbox" hidden>
+    <div id="viewbar"></div>
+    <div class="seg"><button id="v-family" class="plain">👪 Family view</button><button id="v-admin" class="plain">🛠 Admin view</button></div>
+  </div>
   <label id="who-box">Who are you?
     <select id="sitter">
       <option value="">Pick your name...</option>
@@ -938,7 +947,10 @@ function draw() {
   $('app').hidden = !unlocked;   // nothing shows until the family passcode is accepted
   $('hi').textContent = me ? 'Hi, ' + me + '!' : '';
   $('reload').disabled = busy;
-  $('viewswitch').hidden = !isAdmin; $('viewswitch').textContent = adminView ? '🛠 Admin view (tap for My view)' : '🙂 My view (tap for Admin view)';
+  $('viewbox').hidden = !isAdmin;
+  $('v-admin').className = adminView ? '' : 'plain'; $('v-family').className = adminView ? 'plain' : '';
+  const vb = $('viewbar'); vb.className = adminView ? 'admin' : 'family';
+  vb.textContent = (me ? me + ' · ' : '') + (adminView ? '🛠 ADMIN VIEW: you can put people on jobs and remove them' : '👪 FAMILY VIEW: you see what a sitter sees');
   if (!me) { root.append(make('p', 'Pick your name above to see the stays.', 'hi')); return; }
   let job = jobs.find(j => j.key === curKey);
   if (screen !== 'stays' && (!job || job.cancelled)) screen = 'stays';
@@ -1045,7 +1057,9 @@ $('admin').addEventListener('change', () => {
   send('list');
 });
 $('reload').addEventListener('click', () => send('list'));
-$('viewswitch').addEventListener('click', () => { adminView = !adminView; try { localStorage.setItem('tfh-adminview', adminView ? '1' : '0'); } catch (err) {} picking = null; planning = ''; draw(); });
+const setView = on => { adminView = on; try { localStorage.setItem('tfh-adminview', on ? '1' : '0'); } catch (err) {} picking = null; planning = ''; draw(); };
+$('v-admin').addEventListener('click', () => setView(true));
+$('v-family').addEventListener('click', () => setView(false));
 $('gate-go').addEventListener('click', () => {
   if ($('admin').value && !hadAdmin) { $('sitter').value = 'Mimi'; try { localStorage.setItem(SITTER_KEY, 'Mimi'); } catch (err) {} }
   hadAdmin = Boolean($('admin').value);
