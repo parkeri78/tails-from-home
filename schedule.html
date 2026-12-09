@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="manifest" href="family.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -365,19 +364,13 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .dow { color: #9a5f2b; }
   .tabbar a.on, nav.tabbar .on { color: #1b3357; }
   .picker { background: #f3e6d6; }
-
-  /* Dark mode: follows the phone's setting. Flips the whole page, then un-flips photos/images. */
-  @media (prefers-color-scheme: dark) {
-    html { filter: invert(1) hue-rotate(180deg); background: #fff; }
-    img, video, canvas { filter: invert(1) hue-rotate(180deg); }
-  }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v38</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v39</div>
 </header>
 
 <main>
