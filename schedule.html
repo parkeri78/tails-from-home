@@ -58,6 +58,8 @@
           color: #2a2a2a; font-weight: 400; text-align: left; display: block; min-width: 0; overflow: hidden; }
   .cell.blank { background: transparent; border: 0; cursor: default; }
   .cell.sel { outline: 3px solid var(--navy); }
+  .cell.mine { background: #e3f0d4; border-color: var(--green); }
+  .daybox { background: #fff; border: 2px solid var(--navy); border-radius: 12px; padding: 12px; margin: 6px 0; }
   .cell.today { background: #fff4df; }
   .cell .n { font-size: .8rem; font-weight: 700; display: block; }
   .bar { display: flex; gap: 1px; margin-top: 2px; }
@@ -194,7 +196,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <header>
   <h1>Family Schedule</h1>
   <a href="card.html">Go to the Card Maker</a>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v14</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v15</div>
 </header>
 
 <main>
@@ -652,40 +654,10 @@ function drawCalView(root) {
   }
   const open = make('span'); const od = make('b'); od.style.border = '1px solid #b9ad99';
   open.append(od, 'Nobody yet'); legend.append(open);
-  card.append(nav, legend, make('p', 'Each little box is one person\'s time. Dashed = waiting for OK. Tap a day.', 'small'));
+  card.append(nav, legend, make('p', 'Green day = you are on it. Tap a day to open it, tap again to close.', 'small'));
 
-  const grid = make('div', '', 'grid');
-  ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(d => grid.append(make('div', d, 'dow')));
-  for (let i = 0; i < monthStart.getDay(); i++) grid.append(make('div', '', 'cell blank'));
-  const days = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
-  for (let n = 1; n <= days; n++) {
-    const date = iso(new Date(monthStart.getFullYear(), monthStart.getMonth(), n));
-    const cell = make('button', '', 'cell' + (date === calSel ? ' sel' : '') + (date === iso(new Date()) ? ' today' : ''));
-    cell.append(make('span', String(n), 'n'));
-    if ((byDate[date] || []).some(({ job }) => gapNotes(job, date).length)) { cell.classList.add('warn'); cell.append(make('span', '⚠', 'pn')); }
-    for (const { job, day } of byDate[date] || []) {
-      cell.append(make('span', job.pets, 'pn'));
-      const bar = make('div', '', 'bar');
-      if (!day.blocks.length) bar.append(make('i'));
-      for (const b of day.blocks) {
-        const box = make('i', '', b.status !== 'approved' ? 'waiting' : '');
-        box.style.background = COLORS[b.sitter] || '#888';
-        bar.append(box);
-      }
-      cell.append(bar);
-    }
-    cell.addEventListener('click', () => {
-      calSel = date; picking = null; draw();
-      const d = document.querySelector('#screen .daybox');
-      if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-    grid.append(cell);
-  }
-  card.append(grid);
-  root.append(card);
-
-  // The tapped day: the same day cards
-  if (calSel) {
+  const me0 = $('sitter').value;
+  const buildDayBox = () => {
     const box = make('div', '', 'daybox');
     box.append(make('h2', niceDate(calSel)));
     const here = byDate[calSel] || [];
@@ -706,8 +678,45 @@ function drawCalView(root) {
       wrap.append(whole);
       box.append(wrap);
     }
-    root.append(box);
+    box.style.gridColumn = '1 / -1';
+    return box;
+  };
+  const grid = make('div', '', 'grid');
+  ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(d => grid.append(make('div', d, 'dow')));
+  for (let i = 0; i < monthStart.getDay(); i++) grid.append(make('div', '', 'cell blank'));
+  const days = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
+  for (let n = 1; n <= days; n++) {
+    const date = iso(new Date(monthStart.getFullYear(), monthStart.getMonth(), n));
+    const imOn = (byDate[date] || []).some(({ day }) => day.blocks.some(b => b.sitter === me0));
+    const cell = make('button', '', 'cell' + (date === calSel ? ' sel' : '') + (imOn ? ' mine' : '') + (date === iso(new Date()) ? ' today' : ''));
+    cell.append(make('span', String(n), 'n'));
+    if ((byDate[date] || []).some(({ job }) => gapNotes(job, date).length)) { cell.classList.add('warn'); cell.append(make('span', '⚠', 'pn')); }
+    for (const { job, day } of byDate[date] || []) {
+      cell.append(make('span', job.pets, 'pn'));
+      const bar = make('div', '', 'bar');
+      if (!day.blocks.length) bar.append(make('i'));
+      for (const b of day.blocks) {
+        const box = make('i', '', b.status !== 'approved' ? 'waiting' : '');
+        box.style.background = COLORS[b.sitter] || '#888';
+        bar.append(box);
+      }
+      cell.append(bar);
+    }
+    cell.addEventListener('click', () => {
+      calSel = calSel === date ? '' : date; picking = null; draw();
+      const d = document.querySelector('#screen .daybox');
+      if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    grid.append(cell);
+    const pos = monthStart.getDay() + n;   // which box in the grid this is (1-based)
+    if (calSel && (pos % 7 === 0 || n === days)) {   // end of a week: the tapped day opens right under its week
+      const selN = Number(calSel.slice(8)), selOk = calSel.slice(0, 7) === date.slice(0, 7);
+      if (selOk && Math.floor((monthStart.getDay() + selN - 1) / 7) === Math.floor((pos - 1) / 7)) grid.append(buildDayBox());
+    }
   }
+  card.append(grid);
+  root.append(card);
+
 }
 
 function draw() {
