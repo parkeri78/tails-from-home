@@ -73,14 +73,18 @@ function changeSchedule_(d, admin) {
     if (!items.length) return 'list changed';
     for (const it of items) if (!goodMinutes_(Number(it.from), Number(it.to))) return 'bad time';
     let added = 0;
-    for (const it of items) {
-      const day = job.days.filter(x => x.date === it.date)[0];
+    const dates = [];
+    items.forEach(it => { if (dates.indexOf(it.date) === -1) dates.push(it.date); });
+    for (const date of dates) {   // a day can have several times: replace this person's times on that day once, then add them all
+      const day = job.days.filter(x => x.date === date)[0];
       if (!day) continue;
       const mine = day.blocks.filter(b => b.sitter === who);
       if (!admin && mine.some(b => b.status === 'approved')) continue;   // already OK'd: Mom changes those
       mine.forEach(b => { const r = findSlotRow_(sheet, job.key, { date: day.date, half: b.id }); if (r) sheet.deleteRow(r); });
       day.blocks = day.blocks.filter(b => b.sitter !== who);
-      if (addBlock_(sheet, job, day, Number(it.from), Number(it.to), who, admin, d.sitter)) added++;
+      items.filter(it => it.date === date).forEach(it => {
+        if (addBlock_(sheet, job, day, Number(it.from), Number(it.to), who, admin, d.sitter)) { added++; day.blocks.push({ id: blockId_(Number(it.from), Number(it.to), who), sitter: who, from: Number(it.from), to: Number(it.to) }); }
+      });
     }
     return added ? '' : 'taken';
   }

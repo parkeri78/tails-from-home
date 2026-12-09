@@ -112,6 +112,8 @@
   .planrow label { margin: 0 0 6px; }
   .planhrs { display: flex; align-items: center; gap: 8px; }
   .planhrs select { margin-top: 0; }
+  .planrow > button.plain { width: auto; margin-top: 4px; min-height: 40px; }
+  .planhrs button { width: auto; margin: 0; min-height: 40px; padding: 4px 12px; }
   .plan > button { width: 100%; margin-top: 10px; }
   .part .dayhead { margin-top: 0; font-size: 1rem; display: block; width: 100%; text-align: left; background: none; color: #2a2a2a; border: 0; padding: 0; margin: 0; min-height: 0; font: inherit; cursor: pointer; }
   .dayhead strong { display: block; font-size: 1.15rem; color: var(--navy); }
@@ -421,35 +423,48 @@ function gapNotes(job, date) {
 // "Yes, but only some days or hours": one list. Untick days you can't do, change hours on a day, one Save.
 function planEditor(job, whoSelect) {
   const box = make('div', '', 'plan');
-  box.append(make('p', 'Untick the days you can\u2019t do. Change the hours if you can only do part of a day.', 'small'));
+  box.append(make('p', 'Untick the days you can\u2019t do. Change the hours, or tap \u201c＋ another time\u201d if you can come twice in a day.', 'small'));
   const rows = [];
+  const timeSelect = (pick) => {
+    const s = make('select'); const times = new Set();
+    for (let m = 0; m < 1440; m += 15) times.add(m);
+    times.add(pick);
+    [...times].sort((a, b) => a - b).forEach(m => s.add(new Option(clock(m), String(m))));
+    s.value = String(pick);
+    return s;
+  };
   job.days.forEach(day => {
-    const dh = (() => { let f = 420, t = 1260;
-      if (day.date === job.start && job.arrive != null) f = job.arrive;
-      if (day.date === job.end && job.leave != null) t = job.leave;
-      if (t <= f) t = f + 180; return [f, t % 1440]; })();
+    let f0 = 420, t0 = 1260;
+    if (day.date === job.start && job.arrive != null) f0 = job.arrive;
+    if (day.date === job.end && job.leave != null) t0 = job.leave;
+    if (t0 <= f0) t0 = f0 + 180;
     const line = make('div', '', 'planrow');
     const cb = make('input'); cb.type = 'checkbox'; cb.checked = true;
-    const sel = () => {
-      const s = make('select'); const times = new Set();
-      for (let m = 0; m < 1440; m += 15) times.add(m);
-      times.add(dh[0]); times.add(dh[1]);
-      [...times].sort((a, b) => a - b).forEach(m => s.add(new Option(clock(m), String(m))));
-      return s;
-    };
-    const f = sel(), t = sel(); f.value = String(dh[0]); t.value = String(dh[1]);
     const lab = make('label'); lab.append(cb, niceDate(day.date));
-    const hrs = make('div', '', 'planhrs'); hrs.append(f, make('span', 'to'), t);
-    cb.addEventListener('change', () => { hrs.style.opacity = cb.checked ? '1' : '.35'; f.disabled = t.disabled = !cb.checked; });
-    line.append(lab, hrs); box.append(line);
-    rows.push({ day, cb, f, t });
+    line.append(lab);
+    // who already has this day (so everyone can see it)
+    if (day.blocks.length) { const who = make('div', '', 'whobox'); day.blocks.forEach(b => who.append(blockRow(job, day, b))); line.append(who); }
+    const pairs = [], pairBox = make('div');
+    const addPair = (f, t, removable) => {
+      const w = make('div', '', 'planhrs'), fs = timeSelect(f % 1440), ts = timeSelect(t % 1440);
+      const pr = { w, fs, ts }; w.append(fs, make('span', 'to'), ts);
+      if (removable) { const x = make('button', '✕', 'plain'); x.title = 'Remove this time'; x.addEventListener('click', () => { w.remove(); pairs.splice(pairs.indexOf(pr), 1); }); w.append(x); }
+      pairs.push(pr); pairBox.append(w);
+    };
+    addPair(f0, t0, false);
+    const more = make('button', '＋ another time', 'plain');
+    more.addEventListener('click', () => addPair(1080, 1380, true));
+    cb.addEventListener('change', () => { pairBox.style.opacity = cb.checked ? '1' : '.35'; pairs.forEach(p => p.fs.disabled = p.ts.disabled = !cb.checked); more.disabled = !cb.checked; });
+    line.append(pairBox, more); box.append(line);
+    rows.push({ day, cb, pairs });
   });
   const save = make('button', 'Save'); save.disabled = busy;
   save.addEventListener('click', () => {
-    const items = rows.filter(r => r.cb.checked).map(r => {
-      const from = Number(r.f.value); let to = Number(r.t.value); if (to <= from) to += 1440;
-      return { date: r.day.date, from, to: Math.min(to, from + 960, 2160) };
-    });
+    const items = [];
+    rows.filter(r => r.cb.checked).forEach(r => r.pairs.forEach(p => {
+      const from = Number(p.fs.value); let to = Number(p.ts.value); if (to <= from) to += 1440;
+      items.push({ date: r.day.date, from, to: Math.min(to, from + 960, 2160) });
+    }));
     if (!items.length) { $('status').textContent = 'Tick at least one day.'; return; }
     planning = '';
     send('plan', { key: job.key, items, who: whoSelect ? whoSelect.value : '' });
@@ -717,8 +732,6 @@ function draw() {
     allBox.append(yesAll, someBtn);
     if (planning === job.key) allBox.append(planEditor(job, isAdmin ? whoAll : null));
     if (!job.cancelled) root.append(allBox);
-    root.append(make('h2', 'Days'));
-    for (const d of job.days) root.append(dayCard(job, d, false));
   }
 }
 
