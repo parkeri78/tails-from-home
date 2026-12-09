@@ -61,7 +61,8 @@
   .cell.mine { background: #e3f0d4; border: 2px solid var(--green); }
   .scell { cursor: default; min-height: 70px; }
   .scell.out { opacity: .35; background: #f3efe8; }
-  .scell.needs { background: #fde8e6; border: 2px solid #d92d20; }
+  .scell.needs { background: #f7b8b2; border: 2px solid #d92d20; }
+  .scell.needs .n { color: #8a1c12; }
   .scell.needs .pn { color: #b00020; font-weight: 700; }
   .calmonth { margin: 12px 0 6px; font-size: 1.1rem; color: var(--navy); }
   .scell .pn { font-size: .62rem; }
@@ -202,7 +203,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <header>
   <h1>Family Schedule</h1>
   <a href="card.html">Go to the Card Maker</a>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v16</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v17</div>
 </header>
 
 <main>
@@ -564,7 +565,7 @@ function stayCal(job) {
       const cell = make('div', '', 'cell scell' + (day ? '' : ' out'));
       cell.append(make('span', String(k), 'n'));
       if (day) {
-        if (!day.blocks.length) { cell.classList.add('needs'); cell.append(make('span', 'Needs someone', 'pn')); }
+        if (!day.blocks.length) { cell.classList.add('needs'); }
         else {
           if (day.blocks.some(b => b.sitter === me)) cell.classList.add('mine');
           const bar = make('div', '', 'bar');
