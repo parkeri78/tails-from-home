@@ -208,7 +208,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v23</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v24</div>
 </header>
 
 <main>
@@ -540,6 +540,9 @@ function planEditor(job, whoSelect) {
       items.push({ date, from, to: Math.min(to, from + 960, 2160) });
     }));
     if (!items.length) { $('status').textContent = 'Tick at least one day you can do.'; return; }
+    const who = whoSelect ? whoSelect.value : $('sitter').value;
+    const lines = items.map(it => niceDate(it.date) + ':  ' + hoursText([it.from, it.to]));
+    if (!confirm('Say YES' + (who !== $('sitter').value ? ' for ' + who + ' (they get an email and must confirm)' : '') + ' to these days?\n\n' + job.pets + ' (' + job.client + ')\n' + lines.join('\n') + '\n\nOK?')) return;
     planning = '';
     send('plan', { key: job.key, items, who: whoSelect ? whoSelect.value : '' });
   });
@@ -619,6 +622,16 @@ function more(title, ...kids) {
   d.append(make('summary', title), ...kids);
   return d;
 }
+
+// The usual hours for "Yes": 5 AM to 11 PM; first day from the client's arrive time, last day until their leave time
+function usualHours(job, date) {
+  let f = 300, t = 1380;
+  if (date === job.start && job.arrive != null) f = job.arrive;
+  if (date === job.end && job.leave != null) t = job.leave;
+  if (t <= f) t = f + 180;
+  return [f, t % 1440];
+}
+const hoursText = ([f, t]) => clock(f).replace(':00', '') + ' – ' + clock(t % 1440).replace(':00', '');
 
 // Open / close a stay right under its button
 function toggleStay(key) {
@@ -751,7 +764,7 @@ function drawCalView(root) {
       if (day.blocks.some(x => x.sitter === me)) wrap.append(make('p', "✓ You're on this day. Tap the day above to change your hours.", 'small approved'));
       else {
         const yes = make('button', '✅ Yes, I can do this day', 'bigyes'); yes.disabled = busy;
-        yes.addEventListener('click', () => send('yes', { key: job.key, dates: [day.date], who: '' }));
+        yes.addEventListener('click', () => { if (confirm('Say YES, you can do this day?\n\n' + job.pets + ' (' + job.client + ')\n' + niceDate(day.date) + ':  ' + hoursText(usualHours(job, day.date)) + '\n\nOK?')) send('yes', { key: job.key, dates: [day.date], who: '' }); });
         wrap.append(yes);
       }
       const whole = make('button', 'Open the whole stay ›', 'plain wide');
@@ -833,7 +846,12 @@ function drawStay(root, job) {
       moreOpts.append(lab);
     }
     const yesAll = make('button', '✅ Yes, I can do it', 'bigyes'); yesAll.disabled = busy;
-    yesAll.addEventListener('click', () => send('yes', { key: job.key, who: isAdmin ? whoAll.value : '' }));
+    yesAll.addEventListener('click', () => {
+      const who = isAdmin ? whoAll.value : me, other = who !== me;
+      const lines = job.days.map(d => niceDate(d.date) + ':  ' + hoursText(usualHours(job, d.date)));
+      if (confirm((other ? 'Put ' + who + ' on this job? ' + who + ' gets an email and must confirm.' : 'Say YES, you can do this job?') + '\n\n' + job.pets + ' (' + job.client + ')\n' + lines.join('\n') + '\n\nOK?'))
+        send('yes', { key: job.key, who: isAdmin ? whoAll.value : '' });
+    });
     const someBtn = make('button', 'Only some days or hours', 'plain wide'); someBtn.disabled = busy;
     someBtn.addEventListener('click', () => { planning = planning === job.key ? '' : job.key; draw(); });
     allBox.append(yesAll, someBtn);
