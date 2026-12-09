@@ -114,6 +114,11 @@
   .daychip { width: auto !important; margin: 0 !important; min-height: 48px !important; padding: 6px 12px !important; background: #fff !important; color: var(--navy) !important; border: 2px solid #c9bba5 !important; border-radius: 12px; text-align: left; }
   .daychip strong { display: block; font-size: .95rem; }
   .daychip span { display: block; font-size: .78rem; font-weight: 400; }
+  .daychips { flex-direction: column; }
+  .daychip { display: flex !important; align-items: center; gap: 12px; width: 100% !important; min-height: 56px !important; }
+  .daychip .cbx { font-size: 1.8rem; line-height: 1; }
+  .daychip .ctxt strong { font-size: 1.05rem; }
+  .daychip .ctxt span { font-size: .9rem; }
   .daychip.on { background: var(--navy) !important; color: #fff !important; border-color: var(--navy) !important; }
   .daychip.active { outline: 3px solid var(--accent); }
   .daypanel { margin-bottom: 10px; }
@@ -474,8 +479,9 @@ function planEditor(job, whoSelect) {
     job.days.forEach(day => {
       const on = chosen[day.date];
       const c = make('button', '', 'daychip' + (on ? ' on' : '') + (active === day.date ? ' active' : ''));
-      c.append(make('strong', (on ? '✓ ' : '') + niceDate(day.date)));
-      if (on) c.append(make('span', on.map(short).join(', ')));
+      c.append(make('b', editOne ? '✏' : (on ? '☑' : '☐'), 'cbx'));
+      const txt = make('div', '', 'ctxt'); txt.append(make('strong', niceDate(day.date)), make('span', on ? on.map(short).join(', ') : 'Not me'));
+      c.append(txt);
       c.addEventListener('click', () => {
         if (!editOne) { if (chosen[day.date]) delete chosen[day.date]; else chosen[day.date] = [startHours(day.date)]; drawChips(); return; }
         if (!chosen[day.date]) chosen[day.date] = [startHours(day.date)];
