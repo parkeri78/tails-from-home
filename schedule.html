@@ -281,7 +281,7 @@ async function send(task, details = {}) {
         localStorage.setItem(ADMIN_KEY, isAdmin ? adminCode : '');
       } catch (err) {}
       $('code-box').hidden = true;
-      let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : '';
+      let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : (task === 'yes' || task === 'setday' || task === 'claim') ? 'Saved ✓' : '';
       if (data.ok && task === 'claim' && data.overlap) done = '⚠ Saved, but it overlaps someone else. Mimi has to approve it.';
       $('status').textContent = data.ok ? done : PROBLEMS[data.error] || "That didn't work.";
     } else {
@@ -310,11 +310,9 @@ async function send(task, details = {}) {
 function picker(job, day) {
   const box = make('div', '', 'picker');
   // Start from the client's wish: first day = the time they want us to arrive, last day = the time they want us to leave
-  let from = 540, to = 720, toTod = 720;
+  let from = 540, to = 1080, toTod = 1080;
   if (job.arrive != null && day.date === job.start) from = job.arrive;
   if (job.leave != null && day.date === job.end) toTod = job.leave;
-  const every = make('input'); every.type = 'checkbox';
-  const pickedDates = () => every.checked ? job.days.map(dd => dd.date) : [day.date];
   let showClash = () => {};   // filled in below
   const warn = make('div'), buttons = make('div', '', 'actions');
   const ITEM = 40;
@@ -358,7 +356,7 @@ function picker(job, day) {
   };
   const check = () => {
     warn.replaceChildren();
-    const gaps = aloneGaps(job, { dates: pickedDates(), from, to }).filter(g => g.involvesExtra);
+    const gaps = aloneGaps(job, { dates: [day.date], from, to }).filter(g => g.involvesExtra);
     gaps.forEach(g => warn.append(make('p', g.text, 'alert')));
     if (gaps.length) warn.append(make('p', 'You can still save. Maybe ask someone to cover the gap.', 'small'));
     showClash();
@@ -367,54 +365,45 @@ function picker(job, day) {
   const tw = clockWheels(toTod, t => { toTod = t; figure(); check(); });
   figure(); check();
 
-  const chips = make('div', '', 'chips');
   const sum = make('p', '', 'sum');
-  const showSum = () => { sum.textContent = 'Your time: ' + clock(from) + ' to ' + clock(to); };
-  const row = make('div', '', 'row'); row.hidden = true;
-  const mark = on => [...chips.children].forEach(c => c.classList.toggle('on', c === on));
-  PRESETS.forEach(([name, a, b]) => {
-    const c = make('button', name, 'plain chip');
-    c.addEventListener('click', () => { from = a; toTod = b % 1440; fw.set(a); tw.set(toTod); figure(); check(); showSum(); mark(c); });
-    chips.append(c);
-  });
-  const own = make('button', 'Pick my own', 'plain chip');
-  own.addEventListener('click', () => { row.hidden = !row.hidden; mark(row.hidden ? null : own); });
-  chips.append(own);
+  const showSum = () => { sum.textContent = 'Your hours: ' + clock(from) + ' to ' + clock(to); };
   const fwrap = make('div', '', 'srow'), twrap = make('div', '', 'srow');
   fwrap.append(make('span', 'From'), fromVal, fw); twrap.append(make('span', 'To'), toVal, tw);
-  row.append(fwrap, twrap);
+  const row = make('div', '', 'row'); row.append(fwrap, twrap);
   const baseFigure = figure;
   figure = () => { baseFigure(); showSum(); };
   figure();
 
-  box.append(make('strong', 'When can you be there?'), chips, row, sum, warn);
   const clash = make('p', '', 'alert'); clash.hidden = true;
-  // Which days get these hours? Tap days to switch them on or off.
   showClash = () => {
-    const hit = job.days.filter(dd => pickedDates().indexOf(dd.date) !== -1 && dd.blocks.some(b => b.sitter !== $('sitter').value && from < b.to && b.from < to));
-    clash.hidden = !hit.length;
-    clash.textContent = hit.length ? '⚠ This overlaps someone else on ' + hit.map(dd => niceDate(dd.date)).join(', ') + '. Mimi will need to approve it.' : '';
+    const hit = day.blocks.some(b => b.sitter !== who() && from < b.to && b.from < to);
+    clash.hidden = !hit;
+    clash.textContent = hit ? '⚠ This overlaps someone else. Mimi will need to approve it.' : '';
   };
-  if (job.days.length > 1) {
-    const lab = make('label'); every.addEventListener('change', check);
-    lab.append(every, 'Do the same on all days');
-    box.append(lab);
-  }
-  box.append(clash); check();
+  const who = () => isAdmin ? whoSel.value : '';
   if (isAdmin) {
     SITTERS.forEach(n => whoSel.add(new Option(n === $('sitter').value ? n + ' (me)' : n, n)));
     whoSel.value = $('sitter').value;
+    whoSel.addEventListener('change', showClash);
     const lab = make('label', 'Who is it for?'); lab.append(whoSel); box.append(lab);
   }
-  const save = make('button', 'Save my time'); save.disabled = busy;
-  save.addEventListener('click', () => {
-    picking = null;
-    send('claim', { key: job.key, dates: pickedDates(), from, to, who: isAdmin ? whoSel.value : '' });
-  });
-  const back = make('button', 'Back', 'plain');
-  back.addEventListener('click', () => { picking = null; draw(); });
-  buttons.append(save, back);
-  box.append(buttons);
+
+  // Step 1: the easy answer, like telling Mom "yes"
+  const yes = make('button', '✅ I can do this day'); yes.disabled = busy;
+  yes.addEventListener('click', () => { picking = null; send('yes', { key: job.key, dates: [day.date], who: who() }); });
+  const iAmOn = day.blocks.some(b => b.sitter === (isAdmin ? whoSel.value : $('sitter').value));
+  if (!iAmOn) box.append(yes);
+
+  // Step 2: "...but only these hours"
+  const panel = make('div'); panel.hidden = true;
+  const save = make('button', 'Save these hours'); save.disabled = busy;
+  save.addEventListener('click', () => { picking = null; send('setday', { key: job.key, date: day.date, from, to, who: who() }); });
+  panel.append(row, sum, warn, clash, save);
+  const some = make('button', iAmOn ? 'Change my hours' : 'Only some hours', 'plain');
+  some.addEventListener('click', () => { panel.hidden = !panel.hidden; check(); });
+  buttons.append(some);
+  box.append(buttons, panel);
+  check();
   return box;
 }
 
@@ -661,6 +650,24 @@ function draw() {
       });
       root.append(c);
     }
+    // "Can you do Dec 13-20?"  ->  "Yes!"
+    const me = $('sitter').value;
+    const allBox = make('div', '', 'card');
+    allBox.append(make('h2', 'Can you do ' + dateRange(job) + '?'));
+    const wishes = [];
+    if (job.arrive != null) wishes.push('First day: from ' + clock(job.arrive));
+    if (job.leave != null) wishes.push('last day: until ' + clock(job.leave));
+    allBox.append(make('p', (wishes.length ? wishes.join(', ') + '. ' : '') + 'Other days: 7 AM to 9 PM.', 'small'));
+    const whoAll = make('select');
+    if (isAdmin) {
+      SITTERS.forEach(n => whoAll.add(new Option(n === me ? n + ' (me)' : n, n)));
+      whoAll.value = me;
+      const lab = make('label', 'Who is it for?'); lab.append(whoAll); allBox.append(lab);
+    }
+    const yesAll = make('button', '✅ Yes, I can do all of it'); yesAll.disabled = busy;
+    yesAll.addEventListener('click', () => send('yes', { key: job.key, who: isAdmin ? whoAll.value : '' }));
+    allBox.append(yesAll, make('p', 'Only some days, or only some hours? Tap that day below.', 'small'));
+    if (!job.cancelled) root.append(allBox);
     root.append(make('h2', 'Days'));
     for (const d of job.days) root.append(dayCard(job, d, false));
   }

@@ -50,27 +50,47 @@ function changeSchedule_(d, admin) {
   if (job.cancelled) return 'list changed';   // nothing else can change on a cancelled stay
   const sheet = sheet_('Schedule', SCHEDULE_HEADERS);
 
+  // "Yes, I can do it": every day (or the days listed) gets the usual hours. First day starts when the client wants us there, last day ends when they want us to leave.
+  if (d.task === 'schedule-yes') {
+    const who = admin && d.who ? String(d.who) : d.sitter;
+    if (SITTERS.indexOf(who) === -1) return 'list changed';
+    const picked = Array.isArray(d.dates) ? d.dates : null;
+    const days = picked ? job.days.filter(x => picked.indexOf(x.date) !== -1) : job.days;
+    let added = 0;
+    days.forEach(day => {
+      if (day.blocks.some(b => b.sitter === who)) return;   // already on this day
+      const h = defaultHours_(job, day.date);
+      if (goodMinutes_(h[0], h[1]) && addBlock_(sheet, job, day, h[0], h[1], who, admin, d.sitter)) added++;
+    });
+    return added ? '' : 'taken';
+  }
+
+  // "But on the 17th I can only do 3-8": replaces this person's time on that one day.
+  if (d.task === 'schedule-setday') {
+    const from = Number(d.from), to = Number(d.to);
+    if (!goodMinutes_(from, to)) return 'bad time';
+    const who = admin && d.who ? String(d.who) : d.sitter;
+    if (SITTERS.indexOf(who) === -1) return 'list changed';
+    const day = job.days.filter(x => x.date === d.date)[0];
+    if (!day) return 'list changed';
+    const mine = day.blocks.filter(b => b.sitter === who);
+    if (!admin && mine.some(b => b.status === 'approved')) return 'admin only';   // already OK'd: ask Mom to change it
+    mine.forEach(b => { const r = findSlotRow_(sheet, job.key, { date: day.date, half: b.id }); if (r) sheet.deleteRow(r); });
+    day.blocks = day.blocks.filter(b => b.sitter !== who);
+    return addBlock_(sheet, job, day, from, to, who, admin, d.sitter) ? '' : 'taken';
+  }
+
   // Add a time. A blank date = the same hours on every day of the stay. Several people (and several times) per day are fine.
   if (d.task === 'schedule-claim') {
     const from = Number(d.from), to = Number(d.to);
     if (!goodMinutes_(from, to)) return 'bad time';
     const who = admin && d.who ? String(d.who) : d.sitter;   // an admin can add a time for someone else
     if (SITTERS.indexOf(who) === -1) return 'list changed';
-    // d.dates = the days picked (a list). Older pages send d.date, or blank = every day.
     const picked = Array.isArray(d.dates) ? d.dates : (d.date ? [d.date] : null);
     const days = picked ? job.days.filter(x => picked.indexOf(x.date) !== -1) : job.days;
     if (!days.length) return 'list changed';
     let added = 0;
-    days.forEach(day => {
-      const id = blockId_(from, to, who);
-      if (day.blocks.some(b => b.id === id)) return;   // same person, same hours: already there
-      // overlaps someone else's time? Then it waits for Mimi specifically.
-      const clash = day.blocks.some(b => b.sitter !== who && from < b.to && b.from < to);
-      if (clash) OVERLAP_ = true;
-      const status = clash ? (d.sitter === 'Mimi' && admin ? 'approved' : 'overlap') : (admin ? 'approved' : 'waiting');
-      sheet.appendRow([job.key, day.date, id, who, status, clean_(job.client), clean_(job.pets), new Date(), from, to]);
-      added++;
-    });
+    days.forEach(day => { if (addBlock_(sheet, job, day, from, to, who, admin, d.sitter)) added++; });
     return added ? '' : 'taken';
   }
 
@@ -94,6 +114,26 @@ function changeSchedule_(d, admin) {
     return '';
   }
   return 'list changed';
+}
+
+/** Adds one time on one day. Overlapping someone else's time = status 'overlap' (only Mimi can OK it). Returns false if it was already there. */
+function addBlock_(sheet, job, day, from, to, who, admin, actor) {
+  const id = blockId_(from, to, who);
+  if (day.blocks.some(b => b.id === id)) return false;
+  const clash = day.blocks.some(b => b.sitter !== who && from < b.to && b.from < to);
+  if (clash) OVERLAP_ = true;
+  const status = clash ? (actor === 'Mimi' && admin ? 'approved' : 'overlap') : (admin ? 'approved' : 'waiting');
+  sheet.appendRow([job.key, day.date, id, who, status, clean_(job.client), clean_(job.pets), new Date(), from, to]);
+  return true;
+}
+
+/** The usual hours for "Yes, I can do it": 7 AM to 9 PM. First day starts at the client's arrive time, last day ends at their leave time. */
+function defaultHours_(job, date) {
+  let from = 420, to = 1260;
+  if (date === job.start && job.arrive != null) from = job.arrive;
+  if (date === job.end && job.leave != null) to = job.leave;
+  if (to <= from) { if (date === job.end && job.leave != null && !(date === job.start && job.arrive != null)) from = Math.max(0, to - 180); else to = from + 180; }
+  return [from, to];
 }
 
 /** Hours are minutes after midnight, in 5-minute steps, up to 16 hours long, and may end up to noon the next day. */
