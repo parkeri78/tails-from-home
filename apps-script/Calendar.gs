@@ -74,7 +74,7 @@ function syncCalendar_() {
   });
 
   // same colors as the schedule page: Mimi is always blue
-  const EC = CalendarApp.EventColor, colorOf = n => ({ Mimi: EC.BLUE, Hisa: EC.GRAY, Grace: EC.MAUVE, Griffin: EC.ORANGE, Parker: EC.GREEN })[n];
+  const EC = CalendarApp.EventColor, colorOf = n => ({ Mimi: EC.BLUE, Hisa: EC.GRAY, Grace: EC.RED, Griffin: EC.ORANGE, Parker: EC.GREEN })[n];
   Object.keys(want).forEach(tag => {
     if (have[tag]) {
       const col = colorOf(want[tag].sitter);

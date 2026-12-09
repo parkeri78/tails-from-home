@@ -14,7 +14,7 @@
 <title>Family Schedule | Tails From Home</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  :root { --navy: #0d2845; --cream: #fdf6ee; --accent: #a8662b; --green: #3b8a4f; --blue: #1d5fd1; }
+  :root { --navy: #0d2845; --cream: #f2f2f7; --accent: #0d2845; --green: #34c759; --blue: #007aff; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; background: var(--cream); color: #2a2a2a; font: 16px/1.5 Lato, 'Segoe UI', sans-serif; }
@@ -272,13 +272,66 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .legend { color: #6b665c; }
   .dayrow { border-radius: 10px; }
   .daybox { padding: 12px; }
+  /* ---- iOS look (the family uses iPhones) ---- */
+  body { background: #f2f2f7; font: 17px/1.4 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif; color: #1c1c1e; }
+  h1, h2, h3, button, input, select, label { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif; }
+  header { background: #f2f2f7; border: 0; padding: 20px 16px 4px; }
+  header h1 { font-size: 2.1rem; font-weight: 800; letter-spacing: -.5px; }
+  h2 { font-size: 1.2rem; font-weight: 700; letter-spacing: -.2px; }
+  main { max-width: 640px; }
+  .card, .part, .big, .daybox, .staybody { border: 0; border-radius: 12px; background: #fff; box-shadow: none; }
+  .staybody { border: 0; box-shadow: 0 0 0 2px #007aff22; margin-top: -4px; }
+  /* stays = iOS list rows with a chevron */
+  .big { position: relative; border-left: 0; padding: 14px 40px 14px 16px; margin-bottom: 8px; border-radius: 12px; }
+  .big::after { content: '›'; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 1.8rem; color: #c7c7cc; }
+  .big.open::after { transform: translateY(-50%) rotate(90deg); }
+  .big.needsb, .big.okb, .big.open { border-left: 0; }
+  .big.open { box-shadow: 0 0 0 2px #007aff; border-radius: 12px 12px 0 0; margin-bottom: 0; }
+  .big strong { font-size: 1.05rem; color: #1c1c1e; font-weight: 600; }
+  .big span { color: #8e8e93; }
+  .big .ok { color: #34c759; font-weight: 600; }
+  .big .need { color: #ff9500; font-weight: 600; }
+  /* buttons */
+  button { border-radius: 12px; font-weight: 600; background: #007aff; color: #fff; }
+  button.plain { background: #e9e9ee; color: #007aff; border: 0; }
+  button.bigyes { background: #34c759; border-radius: 14px; min-height: 56px; font-size: 1.1rem; }
+  button.linkish { background: transparent !important; color: #007aff !important; }
+  /* tabs = segmented control */
+  .tabs { background: #f2f2f7; border: 0; padding: 8px 0 12px; gap: 0; }
+  .tabs button { background: #e3e3e8; color: #1c1c1e; border: 0; border-bottom: 0; border-radius: 0; min-height: 36px; font-size: .9rem; font-weight: 600; }
+  .tabs button:first-child { border-radius: 9px 0 0 9px; }
+  .tabs button:last-child { border-radius: 0 9px 9px 0; }
+  .tabs button.on { background: #fff; color: #1c1c1e; box-shadow: 0 1px 4px #0003; border-radius: 8px; border: 0; position: relative; z-index: 1; }
+  .tabs { background: #e3e3e8; border-radius: 10px; padding: 2px; margin: 8px 0 14px; position: sticky; }
+  .tabs button { background: transparent; }
+  .tabs button.on { background: #fff; }
+  .seg { border: 0; background: #e3e3e8; padding: 2px; border-radius: 10px; }
+  .seg button { background: transparent; color: #1c1c1e; border-radius: 8px; min-height: 34px; }
+  .seg button:not(.plain) { background: #fff; color: #1c1c1e; box-shadow: 0 1px 4px #0003; }
+  .tabbar a.on, nav.tabbar .on { color: #007aff; }
+  /* inputs */
+  input, select { border: 0; background: #e9e9ee; border-radius: 10px; }
+  .dayrow { border: 0; background: #fff; border-radius: 12px; }
+  .dayrow.on { background: #fff; box-shadow: inset 4px 0 0 #34c759; }
+  details.more > summary { border: 0; background: #e9e9ee; color: #007aff; border-radius: 12px; }
+  /* calendar like Apple Calendar */
+  .cell { background: #fff; border: 0; border-radius: 10px; }
+  .cell.today .n { background: #ff3b30; color: #fff; border-radius: 50%; width: 22px; height: 22px; line-height: 22px; text-align: center; padding: 0; }
+  .cell.sel { outline: 2px solid #007aff; }
+  .cell.needs { background: #fff8db; border: 1px dashed #ffcc00; }
+  .cell.mine .n::after, .scell.omine .n::after { color: #007aff; }
+  .cell.mine { border: 2px solid #007aff; }
+  .scell.needs { background: #fff8db; border: 1px dashed #ffcc00; }
+  .bar i { border: 0; border-radius: 4px; }
+  .dow { color: #8e8e93; }
+  .badge { background: #ff3b30; }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v33</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v34</div>
 </header>
 
 <main>
@@ -347,7 +400,7 @@ let planning = '';   // the stay whose 'only some days or hours' list is open
 let picking = null;   // the part someone is choosing hours for: { key, date, half }
 let view = 'easy', monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 // One color per person. Open = white. Waiting for OK = dashed outline.
-const COLORS = { Mimi: '#1d5fd1', Hisa: '#7a4a21', Grace: '#d61f99', Griffin: '#f97316', Parker: '#16a34a' };   // 5 very different colors (Mimi always blue). Google Calendar uses the same ones
+const COLORS = { Mimi: '#007aff', Hisa: '#a2845e', Grace: '#ff2d55', Griffin: '#ff9500', Parker: '#34c759' };   // Apple Calendar system colors (Mimi always blue; same in Google Calendar)
 const INITIAL = { Mimi: 'M', Hisa: 'H', Grace: 'Gr', Griffin: 'Gf', Parker: 'P' };   // letters inside the boxes so color is not the only clue
 // small signs for the kind of job (shown on the calendar days)
 function svcIcons(job) {
