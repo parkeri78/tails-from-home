@@ -80,6 +80,20 @@ function changeSchedule_(d, admin) {
     }
     return '';
   }
+  if (d.task === 'schedule-help') {   // "Ask the family for help": email everyone else the days that still need someone
+    if (job.cancelled) return 'list changed';
+    const open = job.days.filter(day => !day.blocks.some(b => b.status === 'approved'));
+    if (!open.length) return 'nothing open';
+    const cache = CacheService.getScriptCache(), ck = 'help-' + job.key;
+    if (cache.get(ck)) return 'wait';   // one ask per 30 minutes per stay, so nobody gets spammed
+    cache.put(ck, '1', 1800);
+    const emails = familyEmails_();
+    const body = [d.sitter + ' asks for help with ' + job.pets + ' (' + job.client + ').', '', 'These days still need someone:']
+      .concat(open.map(day => '- ' + longDate_(day.date)))
+      .concat(['', 'Open the schedule, tap the stay, and say Yes:', SCHEDULE_URL]).join('\n');
+    SITTERS.filter(n => n !== d.sitter && emails[n]).forEach(n => { try { MailApp.sendEmail({ to: emails[n], name: 'Tails From Home', subject: 'Help needed: ' + job.pets + ' (' + job.client + ')', body: body }); } catch (err) { console.error('help mail: ' + err); } });
+    return '';
+  }
   if (d.task === 'schedule-restore') return admin ? restoreStay_(job) : 'admin only';   // bring a cancelled stay back
   if (job.cancelled) return 'list changed';   // nothing else can change on a cancelled stay
   const sheet = sheet_('Schedule', SCHEDULE_HEADERS);

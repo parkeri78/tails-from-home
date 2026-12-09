@@ -208,7 +208,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v25</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v26</div>
 </header>
 
 <main>
@@ -248,6 +248,8 @@ const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter', ADMIN_KEY = 't
 const PROBLEMS = {
   'bad code': 'Wrong passcode. Check it and try again.',
   'bad time': 'Those hours are not allowed. Try again.',
+  'wait': 'The family was already asked a few minutes ago. Try again later.',
+  'nothing open': 'Every day already has someone.',
   'bad admin code': 'Wrong admin passcode.',
   'locked': 'Too many wrong passcodes. Try again in an hour.',
   'not set up': "The family passcode isn't set up in Apps Script yet.",
@@ -350,7 +352,7 @@ async function send(task, details = {}) {
         localStorage.setItem(ADMIN_KEY, isAdmin ? adminCode : '');
       } catch (err) {}
       $('code-box').hidden = true;
-      let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : task === 'cantdo' ? 'Client emailed ✓ The stay moved to Cancelled.' : task === 'confirm' ? 'Confirmed ✓' : task === 'dropall' ? 'You are off this job ✓ (the family was emailed if it was approved)' : task === 'drop' ? 'Removed ✓ (if it was approved, the family was emailed)' : (task === 'yes' || task === 'plan' || task === 'setday' || task === 'claim') ? 'Saved ✓' : '';
+      let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : task === 'cantdo' ? 'Client emailed ✓ The stay moved to Cancelled.' : task === 'confirm' ? 'Confirmed ✓' : task === 'help' ? 'Family emailed ✓ They will see the open days.' : task === 'dropall' ? 'You are off this job ✓ (the family was emailed if it was approved)' : task === 'drop' ? 'Removed ✓ (if it was approved, the family was emailed)' : (task === 'yes' || task === 'plan' || task === 'setday' || task === 'claim') ? 'Saved ✓' : '';
       if (data.ok && data.auto) done = 'Every day has someone, so the client was emailed "Yes, we can do it!" ✓';
       if (data.ok && task === 'claim' && data.overlap) done = 'Saved ✓ (someone else is on that time too)';
       $('status').textContent = data.ok ? done : PROBLEMS[data.error] || "That didn't work.";
@@ -862,6 +864,11 @@ function drawStay(root, job) {
       allBox.append(moreOpts);
     }
     if (!job.cancelled) root.append(allBox);
+    if (!job.cancelled && job.days.some(d => !d.blocks.some(b => b.status === 'approved'))) {   // anyone: days still open -> ask the family
+      const ask = make('button', '🙋 Ask the family for help with the open days', 'plain wide'); ask.disabled = busy;
+      ask.addEventListener('click', () => { if (confirm('Email the family that these days still need someone?\n\n' + job.days.filter(d => !d.blocks.some(b => b.status === 'approved')).map(d => niceDate(d.date)).join('\n') + '\n\nOK?')) send('help', { key: job.key }); });
+      root.append(ask);
+    }
     if (adminOn() && !job.cancelled) {   // Mimi: put someone else on this job (they get an email and must confirm)
       const aBox = make('div', '', 'card');
       aBox.append(make('h2', '👥 Put someone on this job'), make('p', 'They get an email and tap Confirm.', 'small'));
