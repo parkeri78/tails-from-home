@@ -308,6 +308,7 @@ async function send(task, details = {}) {
       let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : task === 'cantdo' ? 'Client emailed ✓ The stay moved to Cancelled.' : task === 'confirm' ? 'Confirmed ✓' : task === 'dropall' ? 'You are off this job ✓ (the family was emailed if it was approved)' : task === 'drop' ? 'Removed ✓ (if it was approved, the family was emailed)' : (task === 'yes' || task === 'plan' || task === 'setday' || task === 'claim') ? 'Saved ✓' : '';
       if (data.ok && task === 'claim' && data.overlap) done = '⚠ Saved, but it overlaps someone else. Mimi has to approve it.';
       $('status').textContent = data.ok ? done : PROBLEMS[data.error] || "That didn't work.";
+      if (data.ok && data.driveNotes && data.driveNotes.length) $('status').textContent = ($('status').textContent + ' ' + data.driveNotes.join(' ')).trim();
       if (data.conflict) $('status').textContent = '⚠ ' + data.conflict + '. ' + (data.ok ? 'Other days were saved.' : 'Nothing was saved.');
     } else {
       jobs = []; isAdmin = false;

@@ -38,7 +38,7 @@ function schedule_(d) {
   try { sendAssignedEmails_(); } catch (err) { console.error('assigned emails: ' + err); }
   // keep the Google Calendar copy up to date; if Calendar.gs is missing or fails, the schedule still works
   if (d.task !== 'schedule-list' && !error) { try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); } }
-  return json_({ ok: !error, error: error, admin: admin, jobs: listJobs_(), sentTo: SENT_TO_, overlap: OVERLAP_, conflict: CONFLICT_ });
+  return json_({ ok: !error, error: error, admin: admin, jobs: listJobs_(), sentTo: SENT_TO_, overlap: OVERLAP_, conflict: CONFLICT_, driveNotes: DRIVE_NOTES_ });
 }
 
 /** Claim, cancel, approve or assign. Returns '' if it worked, or what went wrong. */
@@ -193,6 +193,7 @@ function addBlock_(sheet, job, day, from, to, who, admin, actor) {
   const status = clash ? (actor === 'Mimi' && admin ? 'approved' : 'overlap') : assigned ? 'assigned' : (admin ? 'approved' : 'waiting');
   if (status === 'assigned') noteAssigned_(job, actor, who, day.date, from, to);
   sheet.appendRow([job.key, day.date, id, who, status, clean_(job.client), clean_(job.pets), new Date(), from, to]);
+  try { driveNote_(job, who, day.date, from, to); } catch (err) { console.error('drive time: ' + err); }   // never blocks saving
   return true;
 }
 
@@ -212,6 +213,7 @@ function goodMinutes_(from, to) {
 /** A time slot's name, like "T420-600-Hisa" (7:00 AM to 10:00 AM, Hisa). Old rows used "Morning" etc. */
 function blockId_(from, to, who) { return 'T' + from + '-' + to + '-' + who; }
 
+let DRIVE_NOTES_ = [];   // "Parker has ... 20 minutes before; about a 25 minute drive" (shown to whoever is assigning)
 let CONFLICT_ = '';   // set when someone would be in two places at once
 let BUSY_ = null;     // everyone's times on every stay (built once per request)
 let OVERLAP_ = false;   // true when the time just added overlaps someone else's (needs Mimi)
@@ -380,8 +382,44 @@ function busyList_() {
       const st = stays[v[0]];
       if (!v[0] || !v[3] || !st || st.cancelled) return;
       const hrs = rowMinutes_(v), p = day_(v[1]).split('-').map(Number), base = Date.UTC(p[0], p[1] - 1, p[2]) / 60000;
-      BUSY_.push({ key: v[0], who: String(v[3]), s: base + hrs[0], e: base + hrs[1], label: st.pets + ' (' + st.client + ')' });
+      BUSY_.push({ key: v[0], who: String(v[3]), s: base + hrs[0], e: base + hrs[1], label: st.pets + ' (' + st.client + ')', st: st });
     });
   }
   return BUSY_;
+}
+
+/** The client's address for a stay (column F of the Bookings tab). */
+function addressOf_(stay) {
+  return stay ? String(bookings_().getRange(stay.row, 6).getValue() || '').trim() : '';
+}
+
+/** Minutes to drive between two addresses (Google Maps), or null if it can't be worked out. */
+function driveMinutes_(from, to) {
+  if (!from || !to) return null;
+  try {
+    const r = Maps.newDirectionFinder().setOrigin(from).setDestination(to).setMode(Maps.DirectionFinder.Mode.DRIVING).getDirections();
+    if (r.status === 'OK' && r.routes.length) return Math.round(r.routes[0].legs[0].duration.value / 60);
+  } catch (err) { console.error('maps: ' + err); }
+  return null;
+}
+
+/** If this person has another job within 4 hours before or after, say how far apart the two houses are by car. */
+function driveNote_(job, who, date, from, to) {
+  const p = date.split('-').map(Number), base = Date.UTC(p[0], p[1] - 1, p[2]) / 60000, st = base + from, en = base + to;
+  const mine = busyList_().filter(x => x.who === who && x.key !== job.key);
+  const prev = mine.filter(x => x.e <= st && st - x.e <= 240).sort((a, b) => b.e - a.e)[0];
+  const next = mine.filter(x => x.s >= en && x.s - en <= 240).sort((a, b) => a.s - b.s)[0];
+  const here = addressOf_(readStays_().filter(x => x.key === job.key)[0]);
+  [[prev, prev && st - prev.e, 'before'], [next, next && next.s - en, 'after']].forEach(([o, gap, when]) => {
+    if (!o) return;
+    const mins = driveMinutes_(when === 'before' ? addressOf_(o.st) : here, when === 'before' ? here : addressOf_(o.st));
+    if (mins === null) { DRIVE_NOTES_.push(who + ' has ' + o.label + ' ' + gap + ' min ' + when + ' (drive time unknown, no address?)'); return; }
+    DRIVE_NOTES_.push((gap < mins + 10 ? '⚠ TIGHT: ' : '') + who + ' has ' + o.label + ' ' + gap + ' min ' + when + '. Drive between the houses: about ' + mins + ' min.');
+  });
+}
+
+/** Run this ONCE in the editor (Run button) and click Allow, so the schedule may use Google Maps for drive times. */
+function authorizeMaps() {
+  const r = Maps.newDirectionFinder().setOrigin('Atlanta, GA').setDestination('Suwanee, GA').getDirections();
+  console.log('Maps works: ' + r.status);
 }
