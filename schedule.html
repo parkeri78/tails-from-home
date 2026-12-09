@@ -194,7 +194,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <header>
   <h1>Family Schedule</h1>
   <a href="card.html">Go to the Card Maker</a>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v13</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v14</div>
 </header>
 
 <main>
@@ -690,7 +690,22 @@ function drawCalView(root) {
     box.append(make('h2', niceDate(calSel)));
     const here = byDate[calSel] || [];
     if (!here.length) box.append(make('p', 'No stays on this day.', 'small'));
-    for (const { job, day } of here) box.append(dayCard(job, day, true));
+    const me = $('sitter').value;
+    for (const { job, day } of here) {
+      const wrap = make('div', '', 'calstay');
+      wrap.append(make('p', dateRange(job) + (job.accepted ? ' · confirmed ✓' : ' · not confirmed yet'), 'small'));
+      wrap.append(dayCard(job, day, true));
+      if (day.blocks.some(x => x.sitter === me)) wrap.append(make('p', "✓ You're on this day. Tap the day above to change your hours.", 'small approved'));
+      else {
+        const yes = make('button', '✅ Yes, I can do this day', 'bigyes'); yes.disabled = busy;
+        yes.addEventListener('click', () => send('yes', { key: job.key, dates: [day.date], who: '' }));
+        wrap.append(yes);
+      }
+      const whole = make('button', 'Open the whole stay ›', 'plain wide');
+      whole.addEventListener('click', () => { view = 'easy'; go('days', job.key); });
+      wrap.append(whole);
+      box.append(wrap);
+    }
     root.append(box);
   }
 }
