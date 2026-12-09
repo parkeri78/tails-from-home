@@ -46,6 +46,8 @@
   .waiting { color: var(--accent); }
   .tabs { display: flex; gap: 6px; margin: 8px 0 14px; position: sticky; top: 0; z-index: 20; background: var(--cream); padding: 8px 0; }
   .tabs button { flex: 1; padding: 8px 4px; font-size: .8rem; line-height: 1.15; min-height: 48px; }
+  .tabs button { position: relative; }
+  .badge { position: absolute; top: 2px; right: 6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #d92d20; color: #fff; font-size: .72rem; line-height: 20px; text-align: center; }
   .tabs button.on { background: var(--navy); color: #fff; }
   .calnav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
   .calnav h2 { margin: 0; }
@@ -625,10 +627,21 @@ function draw() {
 
   if (view !== 'easy' || screen === 'stays') {
     // Top tabs, like a phone app
-    const need = needDays().length, mineN = myDays(me).length;
+    const need = needDays().length;
+    // "New for me": jobs of mine that got approved since I last opened My jobs (like an Instagram red dot)
+    const mineIds = [];
+    jobs.filter(j => !j.cancelled).forEach(j => j.days.forEach(d => d.blocks.forEach(b => { if (b.sitter === me && b.status === 'approved') mineIds.push(j.key + '|' + d.date + '|' + b.id); })));
+    let seen = null; const SEEN = 'tfh-seen-' + me;
+    try { seen = JSON.parse(localStorage.getItem(SEEN)); } catch (err) {}
+    if (!Array.isArray(seen)) seen = mineIds;   // first visit: nothing is "new"
+    const news = me ? mineIds.filter(x => seen.indexOf(x) === -1).length : 0;
+    if (view === 'mine' || !localStorage.getItem(SEEN)) { try { localStorage.setItem(SEEN, JSON.stringify(mineIds)); } catch (err) {} }
+    // the number on the app's home-screen icon (works when the app is installed)
+    try { if (navigator.setAppBadge) (need + news) ? navigator.setAppBadge(need + news) : navigator.clearAppBadge(); } catch (err) {}
     const tabs = make('div', '', 'tabs');
-    [['easy', 'Stays' + (need ? ' (' + need + ')' : '')], ['mine', 'My jobs' + (mineN ? ' (' + mineN + ')' : '')], ['cal', 'Calendar']].forEach(([id, label]) => {
+    [['easy', 'Stays', need], ['mine', 'My jobs', news], ['cal', 'Calendar', 0]].forEach(([id, label, n]) => {
       const t = make('button', label, view === id ? 'on' : 'plain');
+      if (n) t.append(make('b', n > 9 ? '9+' : String(n), 'badge'));
       t.addEventListener('click', () => { view = id; picking = null; screen = 'stays'; draw(); window.scrollTo(0, 0); });
       tabs.append(t);
     });
