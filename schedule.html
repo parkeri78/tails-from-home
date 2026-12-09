@@ -58,7 +58,13 @@
           color: #2a2a2a; font-weight: 400; text-align: left; display: block; min-width: 0; overflow: hidden; }
   .cell.blank { background: transparent; border: 0; cursor: default; }
   .cell.sel { outline: 3px solid var(--navy); }
-  .cell.mine { background: #e3f0d4; border-color: var(--green); }
+  .cell.mine { background: #e3f0d4; border: 2px solid var(--green); }
+  .scell { cursor: default; min-height: 70px; }
+  .scell.out { opacity: .35; background: #f3efe8; }
+  .scell.needs { background: #fde8e6; border: 2px solid #d92d20; }
+  .scell.needs .pn { color: #b00020; font-weight: 700; }
+  .calmonth { margin: 12px 0 6px; font-size: 1.1rem; color: var(--navy); }
+  .scell .pn { font-size: .62rem; }
   .daybox { background: #fff; border: 2px solid var(--navy); border-radius: 12px; padding: 12px; margin: 6px 0; }
   .cell.today { background: #fff4df; }
   .cell .n { font-size: .8rem; font-weight: 700; display: block; }
@@ -196,7 +202,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <header>
   <h1>Family Schedule</h1>
   <a href="card.html">Go to the Card Maker</a>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v15</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v16</div>
 </header>
 
 <main>
@@ -257,7 +263,7 @@ let planning = '';   // the stay whose 'only some days or hours' list is open
 let picking = null;   // the part someone is choosing hours for: { key, date, half }
 let view = 'easy', monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 // One color per person. Open = white. Waiting for OK = dashed outline.
-const COLORS = { Mimi: '#9a5f2b', Hisa: '#56662f', Grace: '#7b4a8c', Griffin: '#2a6f97', Parker: '#c0392b' };
+const COLORS = { Mimi: '#1d5fd1', Hisa: '#9a5f2b', Grace: '#7b4a8c', Griffin: '#d6447f', Parker: '#e08a00' };   // Mimi blue. Red = needs someone, green = you (never used for a person)
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
 // Make a piece of the page. Text goes in as plain text, so nothing from the sheet can run as code.
@@ -533,6 +539,46 @@ function planEditor(job, whoSelect) {
   const saveBar = make('div', '', 'savebar'); saveBar.append(save);
   box.append(make('p', "Untick the days you can't do. Set your hours on the right.", 'small'), list, sharedBox, saveBar);
   return box;
+}
+
+// A small calendar of ONE stay: who is on each day, red = needs someone, green = you
+function stayCal(job) {
+  const me = $('sitter').value, card = make('section', '', 'card');
+  card.append(make('h2', 'Calendar'));
+  const legend = make('div', '', 'legend');
+  SITTERS.forEach(name => { const it = make('span'), dot = make('b'); dot.style.background = COLORS[name]; it.append(dot, name); legend.append(it); });
+  const need = make('span'), nd = make('b'); nd.style.background = '#d92d20'; need.append(nd, 'Needs someone');
+  const mineL = make('span'), md = make('b'); md.style.background = '#e3f0d4'; md.style.border = '2px solid #56662f'; mineL.append(md, 'You');
+  legend.append(need, mineL); card.append(legend);
+  const byDate = {}; job.days.forEach(d => { byDate[d.date] = d; });
+  const p = job.start.split('-').map(Number), q = job.end.split('-').map(Number);
+  let m = new Date(p[0], p[1] - 1, 1); const last = new Date(q[0], q[1] - 1, 1);
+  while (m <= last) {
+    card.append(make('h3', m.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), 'calmonth'));
+    const grid = make('div', '', 'grid');
+    ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(x => grid.append(make('div', x, 'dow')));
+    for (let i = 0; i < m.getDay(); i++) grid.append(make('div', '', 'cell blank'));
+    const n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+    for (let k = 1; k <= n; k++) {
+      const date = iso(new Date(m.getFullYear(), m.getMonth(), k)), day = byDate[date];
+      const cell = make('div', '', 'cell scell' + (day ? '' : ' out'));
+      cell.append(make('span', String(k), 'n'));
+      if (day) {
+        if (!day.blocks.length) { cell.classList.add('needs'); cell.append(make('span', 'Needs someone', 'pn')); }
+        else {
+          if (day.blocks.some(b => b.sitter === me)) cell.classList.add('mine');
+          const bar = make('div', '', 'bar');
+          day.blocks.forEach(b => { const i = make('i', '', b.status !== 'approved' ? 'waiting' : ''); i.style.background = COLORS[b.sitter] || '#888'; bar.append(i); });
+          cell.append(bar);
+          [...new Set(day.blocks.map(b => b.sitter))].forEach(nm => cell.append(make('span', nm, 'pn')));
+        }
+      }
+      grid.append(cell);
+    }
+    card.append(grid);
+    m = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+  }
+  return card;
 }
 
 // ---------- Screens: 1) pick a stay  2) see its days ----------
@@ -860,6 +906,7 @@ function draw() {
     }
     if (isAdmin) allBox.append(moreOpts);
     if (!job.cancelled) root.append(allBox);
+    if (!job.cancelled) root.append(stayCal(job));
     // Admin: every day of the stay, who is on it, approve people, or put someone on a day
     if (isAdmin && !job.cancelled) {
       const adminBox = make('div', '', 'card');
