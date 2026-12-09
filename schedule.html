@@ -211,6 +211,7 @@ const PROBLEMS = {
   'not set up': "The family passcode isn't set up in Apps Script yet.",
   'admin not set up': "The admin passcode isn't set up in Apps Script yet.",
   'taken': 'Someone else just took that time.',
+  'busy': 'That person is already on another job at that time.',
   'only mimi': 'Times that overlap need Mimi to approve them.',
   'mimi needs admin code': 'Mimi is for the admin only. Pick your own name above.',
   'pick your name': 'Pick your name above.',
@@ -307,6 +308,7 @@ async function send(task, details = {}) {
       let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : task === 'cantdo' ? 'Client emailed ✓ The stay moved to Cancelled.' : task === 'confirm' ? 'Confirmed ✓' : task === 'dropall' ? 'You are off this job ✓ (the family was emailed if it was approved)' : task === 'drop' ? 'Removed ✓ (if it was approved, the family was emailed)' : (task === 'yes' || task === 'plan' || task === 'setday' || task === 'claim') ? 'Saved ✓' : '';
       if (data.ok && task === 'claim' && data.overlap) done = '⚠ Saved, but it overlaps someone else. Mimi has to approve it.';
       $('status').textContent = data.ok ? done : PROBLEMS[data.error] || "That didn't work.";
+      if (data.conflict) $('status').textContent = '⚠ ' + data.conflict + '. ' + (data.ok ? 'Other days were saved.' : 'Nothing was saved.');
     } else {
       jobs = []; isAdmin = false;
       // These two answers still mean "the family passcode was right"
@@ -555,7 +557,7 @@ function blockRow(job, day, b) {
 }
 
 // One day of a stay: a simple row (date, client's times, who is there). Tap it to open and add your time.
-function dayCard(job, day, withPets) {
+function dayCard(job, day, withPets, adminDays) {
   const open = Boolean(picking && picking.key === job.key && picking.date === day.date);
   const card = make('div', '', 'part');
   const head = make('button', '', 'dayhead');
@@ -564,13 +566,20 @@ function dayCard(job, day, withPets) {
   if (job.arrive != null && day.date === job.start) head.append(make('span', '🕘 Client wants us there at ' + clock(job.arrive), 'wish'));
   if (job.leave != null && day.date === job.end) head.append(make('span', '🕘 Client wants us to leave at ' + clock(job.leave), 'wish'));
   if (!day.blocks.length) head.append(make('span', 'Nobody yet', 'need'));
-  else day.blocks.forEach(b => head.append(make('span', (b.status === 'approved' ? '✓ ' : '⏳ ') + b.sitter + ' · ' + timeText(b), 'who ' + (b.status === 'approved' ? 'approved' : 'waiting'))));
+  else if (!adminDays) day.blocks.forEach(b => head.append(make('span', (b.status === 'approved' ? '✓ ' : '⏳ ') + b.sitter + ' · ' + timeText(b), 'who ' + (b.status === 'approved' ? 'approved' : 'waiting'))));
   gapNotes(job, day.date).forEach(n => head.append(n));
   head.addEventListener('click', () => {
     picking = open ? null : { key: job.key, date: day.date }; draw();
     if (!open) { const pk = document.querySelector('#screen .picker'); if (pk) pk.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
   });
   card.append(head);
+  if (adminDays && !open) {
+    // everything on this day, with Approve / Remove for admins
+    if (day.blocks.length) { const who = make('div', '', 'whobox'); day.blocks.forEach(b => who.append(blockRow(job, day, b))); card.append(who); }
+    const put = make('button', '＋ Put someone on this day', 'plain'); put.disabled = busy;
+    put.addEventListener('click', () => head.click());
+    card.append(put);
+  }
   if (open) {
     if (day.blocks.length) { const who = make('div', '', 'whobox'); day.blocks.forEach(b => who.append(blockRow(job, day, b))); card.append(who); }
     card.append(picker(job, day));
@@ -809,6 +818,13 @@ function draw() {
       allBox.append(cant);
     }
     if (!job.cancelled) root.append(allBox);
+    // Admin: every day of the stay, who is on it, approve people, or put someone on a day
+    if (isAdmin && !job.cancelled) {
+      const adminBox = make('div', '', 'card');
+      adminBox.append(make('h2', 'All days: who is on each'));
+      job.days.forEach(d => adminBox.append(dayCard(job, d, false, true)));
+      root.append(adminBox);
+    }
     // My times on this job: change or drop one day, or the whole booking
     const myDaysHere = job.days.filter(d => d.blocks.some(b => b.sitter === me));
     if (me && myDaysHere.length && !job.cancelled) {

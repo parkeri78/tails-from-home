@@ -38,7 +38,7 @@ function schedule_(d) {
   try { sendAssignedEmails_(); } catch (err) { console.error('assigned emails: ' + err); }
   // keep the Google Calendar copy up to date; if Calendar.gs is missing or fails, the schedule still works
   if (d.task !== 'schedule-list' && !error) { try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); } }
-  return json_({ ok: !error, error: error, admin: admin, jobs: listJobs_(), sentTo: SENT_TO_, overlap: OVERLAP_ });
+  return json_({ ok: !error, error: error, admin: admin, jobs: listJobs_(), sentTo: SENT_TO_, overlap: OVERLAP_, conflict: CONFLICT_ });
 }
 
 /** Claim, cancel, approve or assign. Returns '' if it worked, or what went wrong. */
@@ -82,7 +82,7 @@ function changeSchedule_(d, admin) {
       const h = defaultHours_(job, day.date);
       if (goodMinutes_(h[0], h[1]) && addBlock_(sheet, job, day, h[0], h[1], who, admin, d.sitter)) added++;
     });
-    return added ? '' : 'taken';
+    return added ? '' : (CONFLICT_ ? 'busy' : 'taken');
   }
 
   // "Yes, but only these days / hours": a list of {date, from, to}. Each listed day replaces this person's time on that day.
@@ -106,7 +106,7 @@ function changeSchedule_(d, admin) {
         if (addBlock_(sheet, job, day, Number(it.from), Number(it.to), who, admin, d.sitter)) { added++; day.blocks.push({ id: blockId_(Number(it.from), Number(it.to), who), sitter: who, from: Number(it.from), to: Number(it.to) }); }
       });
     }
-    return added ? '' : 'taken';
+    return added ? '' : (CONFLICT_ ? 'busy' : 'taken');
   }
 
   // "But on the 17th I can only do 3-8": replaces this person's time on that one day.
@@ -121,7 +121,7 @@ function changeSchedule_(d, admin) {
     if (!admin && mine.some(b => b.status === 'approved')) return 'admin only';   // already OK'd: ask Mom to change it
     mine.forEach(b => { const r = findSlotRow_(sheet, job.key, { date: day.date, half: b.id }); if (r) sheet.deleteRow(r); });
     day.blocks = day.blocks.filter(b => b.sitter !== who);
-    return addBlock_(sheet, job, day, from, to, who, admin, d.sitter) ? '' : 'taken';
+    return addBlock_(sheet, job, day, from, to, who, admin, d.sitter) ? '' : (CONFLICT_ ? 'busy' : 'taken');
   }
 
   // Add a time. A blank date = the same hours on every day of the stay. Several people (and several times) per day are fine.
@@ -135,7 +135,7 @@ function changeSchedule_(d, admin) {
     if (!days.length) return 'list changed';
     let added = 0;
     days.forEach(day => { if (addBlock_(sheet, job, day, from, to, who, admin, d.sitter)) added++; });
-    return added ? '' : 'taken';
+    return added ? '' : (CONFLICT_ ? 'busy' : 'taken');
   }
 
   // Everything below is about one time on one day
@@ -183,6 +183,10 @@ function changeSchedule_(d, admin) {
 function addBlock_(sheet, job, day, from, to, who, admin, actor) {
   const id = blockId_(from, to, who);
   if (day.blocks.some(b => b.id === id)) return false;
+  // one person can't be in two places: already on ANOTHER stay at that time? Then no.
+  const p = day.date.split('-').map(Number), base = Date.UTC(p[0], p[1] - 1, p[2]) / 60000;
+  const hit = busyList_().filter(x => x.who === who && x.key !== job.key && base + from < x.e && x.s < base + to)[0];
+  if (hit) { CONFLICT_ = who + ' is already on ' + hit.label + ' at that time'; return false; }
   const clash = day.blocks.some(b => b.sitter !== who && from < b.to && b.from < to);
   if (clash) OVERLAP_ = true;
   const assigned = admin && actor !== who;   // an admin put someone else on the job: that person must confirm
@@ -208,6 +212,8 @@ function goodMinutes_(from, to) {
 /** A time slot's name, like "T420-600-Hisa" (7:00 AM to 10:00 AM, Hisa). Old rows used "Morning" etc. */
 function blockId_(from, to, who) { return 'T' + from + '-' + to + '-' + who; }
 
+let CONFLICT_ = '';   // set when someone would be in two places at once
+let BUSY_ = null;     // everyone's times on every stay (built once per request)
 let OVERLAP_ = false;   // true when the time just added overlaps someone else's (needs Mimi)
 let SENT_TO_ = '';   // who the last confirm email went to, like "p***@gmail.com" (shown on the page so we can see it went to the right place)
 
@@ -363,4 +369,19 @@ function cantDoStay_(job) {
   sheet.getRange(stay.row, CANCELLED_COL).setValue(new Date());
   try { notifySittersOfCancel_(job, 'We told the client we can no longer do this booking.'); } catch (err) { console.error('sitter note: ' + err); }
   return '';
+}
+
+/** Everyone's booked times on every live stay, as absolute minutes: [{key, who, s, e, label}] */
+function busyList_() {
+  if (!BUSY_) {
+    BUSY_ = [];
+    const stays = {}; readStays_().forEach(st => { stays[st.key] = st; });
+    sheet_('Schedule', SCHEDULE_HEADERS).getDataRange().getValues().slice(1).forEach(v => {
+      const st = stays[v[0]];
+      if (!v[0] || !v[3] || !st || st.cancelled) return;
+      const hrs = rowMinutes_(v), p = day_(v[1]).split('-').map(Number), base = Date.UTC(p[0], p[1] - 1, p[2]) / 60000;
+      BUSY_.push({ key: v[0], who: String(v[3]), s: base + hrs[0], e: base + hrs[1], label: st.pets + ' (' + st.client + ')' });
+    });
+  }
+  return BUSY_;
 }
