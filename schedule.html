@@ -202,7 +202,7 @@ const PROBLEMS = {
 const $ = id => document.getElementById(id);
 let jobs = [], isAdmin = false, busy = false, unlocked = false;
 let picking = null;   // the part someone is choosing hours for: { key, date, half }
-let view = 'grabs', monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let view = 'easy', monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 // One color per person. Open = white. Waiting for OK = dashed outline.
 const COLORS = { Mimi: '#9a5f2b', Hisa: '#56662f', Grace: '#7b4a8c', Griffin: '#2a6f97', Parker: '#c0392b' };
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -558,8 +558,7 @@ function draw() {
     // Top tabs, like a phone app
     const need = needDays().length, mineN = myDays(me).length;
     const tabs = make('div', '', 'tabs');
-    [['mine', 'My jobs' + (mineN ? ' (' + mineN + ')' : '')], ['grabs', 'For grabs' + (need ? ' (' + need + ')' : '')],
-     ['easy', 'All stays'], ['cal', 'Calendar']].forEach(([id, label]) => {
+    [['easy', 'Stays' + (need ? ' (' + need + ')' : '')], ['mine', 'My jobs' + (mineN ? ' (' + mineN + ')' : '')], ['cal', 'Calendar']].forEach(([id, label]) => {
       const t = make('button', label, view === id ? 'on' : 'plain');
       t.addEventListener('click', () => { view = id; picking = null; screen = 'stays'; draw(); window.scrollTo(0, 0); });
       tabs.append(t);
@@ -567,7 +566,7 @@ function draw() {
     root.append(tabs);
   }
   if (view === 'grabs') { drawDays(root, needDays(), 'Every day has someone ✓'); return; }
-  if (view === 'mine') { drawDays(root, myDays(me), "You haven't added a time yet. Tap For grabs."); return; }
+  if (view === 'mine') { drawDays(root, myDays(me), "You haven't added a time yet. Tap Stays, then Add my time."); return; }
   if (view === 'cal') { drawCalView(root); return; }
 
   if (screen !== 'stays') {
@@ -606,7 +605,8 @@ function draw() {
       }
       root.append(box);
     }
-    for (const j of jobs.filter(x => !x.cancelled)) {
+    // stays that still need someone come first
+    for (const j of jobs.filter(x => !x.cancelled).sort((a, b) => (emptyDays(b) > 0) - (emptyDays(a) > 0))) {
       const n = emptyDays(j);
       root.append(bigButton(j.pets + ' (' + j.client + ')', [
         [dateRange(j)],
