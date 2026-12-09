@@ -224,10 +224,8 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .big .ok { color: var(--green); }
   .big .need { color: var(--accent); }
   /* ---- Polish ---- */
-  body { background: linear-gradient(#fdf6ee, #f8ecda); min-height: 100vh; }
   main { padding-bottom: 90px; }
   header { box-shadow: 0 3px 10px #0d284533; }
-  header h1::before { content: '🐾 '; }
   .card, .part, .big, .daybox, .staybody { border-radius: 16px; }
   .card, .big { box-shadow: 0 2px 8px #0d28450f; }
   .big { transition: transform .1s; }
@@ -248,13 +246,39 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .calstay .dayhead { border: 0; }
   .legend { font-size: .8rem; }
   h2 { font-weight: 700; }
+  /* ---- Minimal ---- */
+  body { background: #faf8f4; font-family: Lato, 'Segoe UI', system-ui, sans-serif; }
+  header { background: #fff; color: var(--navy); border-bottom: 1px solid #e6e0d4; box-shadow: none; padding: 16px; text-align: left; }
+  header h1 { color: var(--navy); font: 700 1.25rem Lato, sans-serif; letter-spacing: 0; }
+  h2 { font: 700 1.1rem Lato, sans-serif; color: var(--navy); margin: 0 0 8px; }
+  .card, .part, .big, .daybox, .staybody { border-radius: 12px; box-shadow: none; border: 1px solid #e6e0d4; background: #fff; }
+  .big { border-left: 4px solid #cfc7b8; }
+  .big.needsb { border-left-color: #e8b923; background: #fff; }
+  .big.okb { border-left-color: var(--green); }
+  .big.open { border-color: var(--navy); border-left-color: var(--navy); }
+  .big strong { font-size: 1.05rem; }
+  .staybody { background: #fff; border-color: var(--navy); }
+  button { border-radius: 10px; box-shadow: none; font-weight: 600; }
+  button.plain { border: 1px solid #cfc7b8; color: var(--navy); background: #fff; font-weight: 600; }
+  button.bigyes { border-radius: 12px; min-height: 60px; font-size: 1.15rem; background: var(--green); }
+  .tabs { border-bottom: 1px solid #e6e0d4; gap: 0; padding: 4px 0 0; background: #faf8f4; }
+  .tabs button { background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; color: #6b665c; font-size: 1rem; min-height: 44px; }
+  .tabs button.on { background: transparent; color: var(--navy); border-bottom-color: var(--navy); }
+  .seg { gap: 0; border: 1px solid #cfc7b8; border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
+  .seg button { border: 0; border-radius: 0; min-height: 40px; background: #fff; color: #6b665c; }
+  .seg button:not(.plain) { background: var(--navy); color: #fff; }
+  .cell { border-radius: 8px; border-color: #ece6da; }
+  .svc { display: block; font-size: .7rem; line-height: 1; margin-top: 3px; }
+  .legend { color: #6b665c; }
+  .dayrow { border-radius: 10px; }
+  .daybox { padding: 12px; }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v32</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v33</div>
 </header>
 
 <main>
@@ -276,7 +300,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
     </select>
   </label>
   <div id="viewbox" hidden>
-    <div class="seg"><button id="v-family" class="plain">👪 Family view</button><button id="v-admin" class="plain">🛠 Admin view</button></div>
+    <div class="seg"><button id="v-family" class="plain">Family</button><button id="v-admin" class="plain">Admin</button></div>
   </div>
   <div id="screen"></div>
   <details class="settings" id="settings">
@@ -325,6 +349,14 @@ let view = 'easy', monthStart = new Date(new Date().getFullYear(), new Date().ge
 // One color per person. Open = white. Waiting for OK = dashed outline.
 const COLORS = { Mimi: '#1d5fd1', Hisa: '#7a4a21', Grace: '#d61f99', Griffin: '#f97316', Parker: '#16a34a' };   // 5 very different colors (Mimi always blue). Google Calendar uses the same ones
 const INITIAL = { Mimi: 'M', Hisa: 'H', Grace: 'Gr', Griffin: 'Gf', Parker: 'P' };   // letters inside the boxes so color is not the only clue
+// small signs for the kind of job (shown on the calendar days)
+function svcIcons(job) {
+  const t = String(job.services || '').toLowerCase(), out = [];
+  if (/overnight|stays? at|home sitting/.test(t)) out.push('🌙');
+  if (/walk/.test(t)) out.push('🦮');
+  if (/drop|visit|check/.test(t)) out.push('🏠');
+  return out.join('');
+}
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
 // Make a piece of the page. Text goes in as plain text, so nothing from the sheet can run as code.
@@ -379,7 +411,7 @@ function aloneGaps(job, extra) {
     const day = job.days[Math.min(job.days.length - 1, Math.floor((a.end - 1) / 1440))];
     const hrs = Math.round((b.start - a.end) / 6) / 10;
     gaps.push({ date: day.date, involvesExtra: a.extra || b.extra,
-      text: '⚠ Pet alone about ' + hrs + ' hours (' + clock(a.end % 1440) + ' to ' + clock(b.start % 1440) + ')' });
+      text: 'Pet alone about ' + hrs + ' hours (' + clock(a.end % 1440) + ' to ' + clock(b.start % 1440) + ')' });
   }
   return gaps;
 }
@@ -718,7 +750,7 @@ function blockRow(job, day, b) {
   const dot = make('i', '', 'dot' + (b.status !== 'approved' ? ' waiting' : '')); dot.style.background = COLORS[b.sitter] || '#888';
   const text = make('div', '', 'btext');
   text.append(make('strong', b.sitter + (mine ? ' (you)' : '')), make('span', timeText(b)),
-    make('span', b.status === 'approved' ? '✓ covered' : b.status === 'overlap' ? '⚠ overlaps someone · needs Mimi to OK' : b.status === 'assigned' ? (mine ? '👉 You were put on this job. Please confirm.' : '⏳ waiting for ' + b.sitter + ' to confirm') : 'waiting for OK', 'who ' + (b.status === 'approved' ? 'approved' : 'waiting')));
+    make('span', b.status === 'approved' ? '✓ covered' : b.status === 'overlap' ? '⚠ overlaps someone · needs Mimi to OK' : b.status === 'assigned' ? (mine ? 'You were put on this job. Please confirm.' : 'waiting for ' + b.sitter + ' to confirm') : 'waiting for OK', 'who ' + (b.status === 'approved' ? 'approved' : 'waiting')));
   row.append(dot, text);
   const where = { key: job.key, date: day.date, half: b.id };
   const actions = make('div', '', 'actions');
@@ -744,10 +776,10 @@ function dayCard(job, day, withPets, adminDays) {
   const head = make('button', '', 'dayhead');
   head.append(make('strong', niceDate(day.date)));
   if (withPets) head.append(make('span', job.pets + ' (' + job.client + ')' + (job.accepted ? '' : ' · not confirmed yet')));
-  if (job.arrive != null && day.date === job.start) head.append(make('span', '🕘 Client wants us there at ' + clock(job.arrive), 'wish'));
-  if (job.leave != null && day.date === job.end) head.append(make('span', '🕘 Client wants us to leave at ' + clock(job.leave), 'wish'));
+  if (job.arrive != null && day.date === job.start) head.append(make('span', 'Client wants us there at ' + clock(job.arrive), 'wish'));
+  if (job.leave != null && day.date === job.end) head.append(make('span', 'Client wants us to leave at ' + clock(job.leave), 'wish'));
   if (!day.blocks.length) head.append(make('span', 'Nobody yet', 'need'));
-  else if (!adminDays) day.blocks.forEach(b => head.append(make('span', (b.status === 'approved' ? '✓ ' : '⏳ ') + b.sitter + ' · ' + timeText(b), 'who ' + (b.status === 'approved' ? 'approved' : 'waiting'))));
+  else if (!adminDays) day.blocks.forEach(b => head.append(make('span', (b.status === 'approved' ? '✓ ' : '… ') + b.sitter + ' · ' + timeText(b), 'who ' + (b.status === 'approved' ? 'approved' : 'waiting'))));
   gapNotes(job, day.date).forEach(n => head.append(n));
   head.addEventListener('click', () => {
     picking = open ? null : { key: job.key, date: day.date }; draw();
@@ -804,7 +836,8 @@ function drawCalView(root) {
   }
   const open = make('span'); const od = make('b'); od.style.border = '1px solid #b9ad99';
   open.append(od, 'Nobody yet'); legend.append(open);
-  card.append(nav, legend, make('p', '★ day = you are on it. Tap a day to open it, tap again to close.', 'small'));
+  legend.append(make('span', '🌙 Overnight  🦮 Walk  🏠 Visit'));
+  card.append(nav, legend);
 
   const me0 = $('sitter').value;
   const buildDayBox = () => {
@@ -818,7 +851,7 @@ function drawCalView(root) {
       wrap.append(dayCard(job, day, true));
       if (day.blocks.some(x => x.sitter === me)) wrap.append(make('p', "✓ You're on this day. Tap the day above to change your hours.", 'small approved'));
       else {
-        const yes = make('button', '✅ Yes, I can do this day', 'bigyes'); yes.disabled = busy;
+        const yes = make('button', 'Yes, I can do this day', 'bigyes'); yes.disabled = busy;
         yes.addEventListener('click', () => { if (confirm('Say YES, you can do this day?\n\n' + job.pets + ' (' + job.client + ')\n' + niceDate(day.date) + ':  ' + hoursText(usualHours(job, day.date)) + '\n\nOK?')) send('yes', { key: job.key, dates: [day.date], who: '' }); });
         wrap.append(yes);
       }
@@ -842,6 +875,7 @@ function drawCalView(root) {
     if ((byDate[date] || []).some(({ job }) => gapNotes(job, date).length)) cell.classList.add('warn');   // small red ! badge
     for (const { job, day } of byDate[date] || []) {
       const bar = make('div', '', 'bar');
+      const ic = svcIcons(job); if (ic) cell.append(make('span', ic, 'svc'));
       if (!day.blocks.length) cell.classList.add('needs');
       for (const b of day.blocks) {
         const box = make('i', '', b.status !== 'approved' ? 'waiting' : '');
@@ -877,7 +911,7 @@ function drawStay(root, job) {
     if (adminOn() && !job.accepted) {
       manualBtn = make('button', 'Send the yes email to the client now', 'plain wide'); manualBtn.disabled = busy;
       manualBtn.addEventListener('click', () => {
-        const lines = job.days.map(d => niceDate(d.date) + ':  ' + (d.blocks.length ? [...new Set(d.blocks.map(b => b.sitter + (b.status === 'approved' ? '' : ' (not OK yet)')))].join(', ') : '⚠ NOBODY YET'));
+        const lines = job.days.map(d => niceDate(d.date) + ':  ' + (d.blocks.length ? [...new Set(d.blocks.map(b => b.sitter + (b.status === 'approved' ? '' : ' (not OK yet)')))].join(', ') : 'NOBODY YET'));
         if (confirm('Email ' + job.client + ' "Yes, we can do it!"?\n\nWho is on each day:\n' + lines.join('\n') + '\n\nSend the email?'))
           send('accept', { key: job.key, start: job.start, end: job.end });
       });
@@ -892,7 +926,7 @@ function drawStay(root, job) {
     if (job.leave != null) wishes.push('last day: until ' + clock(job.leave));
     allBox.append(make('p', (wishes.length ? wishes.join(', ') + '. ' : '') + 'Full days unless you change it.', 'small'));
     const moreOpts = more('More options');
-    const yesAll = make('button', '✅ Yes, I can do it', 'bigyes'); yesAll.disabled = busy;
+    const yesAll = make('button', 'Yes, I can do it', 'bigyes'); yesAll.disabled = busy;
     yesAll.addEventListener('click', () => {
       const lines = job.days.map(d => niceDate(d.date) + ':  ' + hoursText(usualHours(job, d.date)));
       if (confirm('Say YES, you can do this job?\n\n' + job.pets + ' (' + job.client + ')\n' + lines.join('\n') + '\n\nOK?'))
@@ -903,7 +937,7 @@ function drawStay(root, job) {
     allBox.append(yesAll, someBtn);
     if (planning === job.key) allBox.append(planEditor(job, null));
     if (adminOn()) {
-      const cant = make('button', "✉ We can't do this job. Email the client", 'plain'); cant.disabled = busy;
+      const cant = make('button', "We can't do this job. Email the client", 'plain'); cant.disabled = busy;
       cant.addEventListener('click', () => {
         if (confirm('Email ' + job.client + ' that we are NOT able to do ' + dateRange(job) + ' anymore, and move the stay to Cancelled?')) send('cantdo', { key: job.key });
       });
@@ -913,7 +947,7 @@ function drawStay(root, job) {
     }
     if (!job.cancelled) root.append(allBox);
     if (!job.cancelled && job.days.some(d => !d.blocks.some(b => b.status === 'approved'))) {   // anyone: days still open -> ask the family
-      const ask = make('button', '🙋 Ask the family for help', 'plain wide'); ask.disabled = busy;
+      const ask = make('button', 'Ask the family for help', 'plain wide'); ask.disabled = busy;
       ask.addEventListener('click', () => {
         helpFor = helpFor === job.key ? '' : job.key;
         helpPick = {}; job.days.forEach(d => { if (!d.blocks.some(b => b.status === 'approved')) helpPick[d.date] = true; });
@@ -940,7 +974,7 @@ function drawStay(root, job) {
     }
     if (adminOn() && !job.cancelled) {   // Mimi: put someone else on this job (they get an email and must confirm)
       const aBox = make('div', '', 'card');
-      aBox.append(make('h2', '👥 Put someone on this job'), make('p', 'They get an email and tap Confirm.', 'small'));
+      aBox.append(make('h2', 'Put someone on this job'), make('p', 'They get an email and tap Confirm.', 'small'));
       const whoA = make('select');
       SITTERS.filter(n => n !== me).forEach(n => whoA.add(new Option(n, n)));
       aBox.append(whoA);
@@ -982,7 +1016,6 @@ function draw() {
   const mimiOpt = [...$('sitter').options].find(o => o.text === 'Mimi');
   mimiOpt.hidden = mimiOpt.disabled = !isAdmin;   // only an admin can pick Mimi
   $('app').hidden = !unlocked;   // nothing shows until the family passcode is accepted
-  $('hi').textContent = me ? 'Hi, ' + me + '!' : '';
   $('reload').disabled = busy;
   $('viewbox').hidden = !isAdmin;
   $('v-admin').className = adminView ? '' : 'plain'; $('v-family').className = adminView ? 'plain' : '';
