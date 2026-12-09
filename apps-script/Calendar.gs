@@ -73,8 +73,14 @@ function syncCalendar_() {
     else ev.deleteEvent();                 // no longer approved, or changed sitter, or a duplicate
   });
 
+  // same colors as the schedule page: Mimi is always blue
+  const EC = CalendarApp.EventColor, colorOf = n => ({ Mimi: EC.BLUE, Hisa: EC.GRAY, Grace: EC.MAUVE, Griffin: EC.ORANGE, Parker: EC.GREEN })[n];
   Object.keys(want).forEach(tag => {
-    if (have[tag]) return;
+    if (have[tag]) {
+      const col = colorOf(want[tag].sitter);
+      try { if (col && String(have[tag].getColor()) !== String(col)) have[tag].setColor(col); } catch (err) { console.error('color: ' + err); }
+      return;
+    }
     const w = want[tag], stay = stayByKey[w.key];
     if (!stay) return;
     const p = w.date.split('-').map(Number);
@@ -89,6 +95,7 @@ function syncCalendar_() {
     if (emails[w.sitter]) { options.guests = emails[w.sitter]; options.sendInvites = true; }
     const ev = cal.createEvent('🐾 ' + stay.pets + ' – ' + blockText_(w.part) + ' (' + w.sitter + ')', start, end, options);
     ev.addPopupReminder(60);
+    const col = colorOf(w.sitter); if (col) ev.setColor(col);
   });
 }
 

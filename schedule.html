@@ -73,7 +73,7 @@
   .cell.today { background: #fff4df; }
   .cell .n { font-size: .8rem; font-weight: 700; display: block; }
   .bar { display: flex; gap: 1px; margin-top: 2px; }
-  .bar i { flex: 1; height: 9px; border-radius: 2px; border: 1px solid #b9ad99; background: #fff; }
+  .bar i { flex: 1; height: 15px; border-radius: 3px; border: 1px solid #0003; background: #fff; color: #fff; font: 700 .58rem/13px Lato, sans-serif; text-align: center; overflow: hidden; font-style: normal; }
   .bar i.waiting { border-style: dashed; }
   .pn { display: block; font-size: .62rem; line-height: 1.1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .85rem; margin: 10px 0; }
@@ -236,7 +236,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v29</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v30</div>
 </header>
 
 <main>
@@ -306,7 +306,8 @@ let planning = '';   // the stay whose 'only some days or hours' list is open
 let picking = null;   // the part someone is choosing hours for: { key, date, half }
 let view = 'easy', monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 // One color per person. Open = white. Waiting for OK = dashed outline.
-const COLORS = { Mimi: '#2563eb', Hisa: '#0d9488', Grace: '#8b5cf6', Griffin: '#ec4899', Parker: '#16a34a' };   // one fresh color per person. Soft yellow = needs someone, navy outline + star = you
+const COLORS = { Mimi: '#1d5fd1', Hisa: '#1f2937', Grace: '#d61f99', Griffin: '#f97316', Parker: '#16a34a' };   // 5 very different colors (Mimi always blue). Google Calendar uses the same ones
+const INITIAL = { Mimi: 'M', Hisa: 'H', Grace: 'Gr', Griffin: 'Gf', Parker: 'P' };   // letters inside the boxes so color is not the only clue
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
 // Make a piece of the page. Text goes in as plain text, so nothing from the sheet can run as code.
@@ -620,7 +621,7 @@ function stayCal(job) {
         else {
           if (day.blocks.some(b => b.sitter === me)) cell.classList.add('mine');
           const bar = make('div', '', 'bar');
-          day.blocks.forEach(b => { const i = make('i', '', b.status !== 'approved' ? 'waiting' : ''); i.style.background = COLORS[b.sitter] || '#888'; bar.append(i); });
+          day.blocks.forEach(b => { const i = make('i', '', b.status !== 'approved' ? 'waiting' : ''); i.style.background = COLORS[b.sitter] || '#888'; i.textContent = INITIAL[b.sitter] || ''; bar.append(i); });
           cell.append(bar);
           [...new Set(day.blocks.map(b => b.sitter))].forEach(nm => cell.append(make('span', nm, 'pn')));
         }
@@ -829,7 +830,7 @@ function drawCalView(root) {
       if (!day.blocks.length) bar.append(make('i'));
       for (const b of day.blocks) {
         const box = make('i', '', b.status !== 'approved' ? 'waiting' : '');
-        box.style.background = COLORS[b.sitter] || '#888';
+        box.style.background = COLORS[b.sitter] || '#888'; box.textContent = INITIAL[b.sitter] || '';
         bar.append(box);
       }
       cell.append(bar);
@@ -971,7 +972,7 @@ function draw() {
   $('viewbox').hidden = !isAdmin;
   $('v-admin').className = adminView ? '' : 'plain'; $('v-family').className = adminView ? 'plain' : '';
   const vb = $('viewbar'); vb.className = adminView ? 'admin' : 'family';
-  vb.textContent = (me ? me + ' · ' : '') + (adminView ? '🛠 ADMIN VIEW: you can put people on jobs and remove them' : '👪 FAMILY VIEW: you see what a sitter sees');
+  vb.textContent = (adminView ? '🛠 Admin view' : '👪 Family view') + (me ? ' · ' + me : '');
   if (!me) { root.append(make('p', 'Pick your name above to see the stays.', 'hi')); return; }
   let job = jobs.find(j => j.key === curKey);
   if (screen !== 'stays' && (!job || job.cancelled)) screen = 'stays';
