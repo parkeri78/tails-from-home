@@ -345,7 +345,16 @@ function picker(job, day) {
     wrap.set = tt => { [hw.i, mw.i, pw.i] = idx(tt % 1440); show(); };
     return wrap;
   };
-  const fromVal = make('strong', '', 'tval'), toVal = make('strong', '', 'tval');
+  // A drop-down list of times of day (every 15 minutes), like "9:00 AM"
+  const clockSelect = (start, onChange) => {
+    const sel = make('select');
+    const times = new Set(); for (let m = 0; m < 1440; m += 15) times.add(m); times.add(start % 1440);
+    [...times].sort((a, b) => a - b).forEach(m => sel.add(new Option(clock(m), String(m))));
+    sel.value = String(start % 1440);
+    sel.addEventListener('change', () => onChange(Number(sel.value)));
+    return sel;
+  };
+  const fromVal = { textContent: '' }, toVal = { textContent: '' };
   const whoSel = make('select');
   // The end time is always after the start. It may roll into the next morning.
   let figure = () => {
@@ -361,14 +370,14 @@ function picker(job, day) {
     if (gaps.length) warn.append(make('p', 'You can still save. Maybe ask someone to cover the gap.', 'small'));
     showClash();
   };
-  const fw = clockWheels(from, t => { from = t; figure(); check(); });
-  const tw = clockWheels(toTod, t => { toTod = t; figure(); check(); });
+  const fw = clockSelect(from, t => { from = t; figure(); check(); });
+  const tw = clockSelect(toTod, t => { toTod = t; figure(); check(); });
   figure(); check();
 
   const sum = make('p', '', 'sum');
   const showSum = () => { sum.textContent = 'Your hours: ' + clock(from) + ' to ' + clock(to); };
   const fwrap = make('div', '', 'srow'), twrap = make('div', '', 'srow');
-  fwrap.append(make('span', 'From'), fromVal, fw); twrap.append(make('span', 'To'), toVal, tw);
+  const fl = make('label', 'From'), tl = make('label', 'To'); fl.append(fw); tl.append(tw); fwrap.append(fl); twrap.append(tl);
   const row = make('div', '', 'row'); row.append(fwrap, twrap);
   const baseFigure = figure;
   figure = () => { baseFigure(); showSum(); };
