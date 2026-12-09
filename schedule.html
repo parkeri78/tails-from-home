@@ -108,6 +108,13 @@
   .part { background: #fff; border: 2px solid #eadfcd; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
   .part.mine { border-color: var(--green); }
   .part.gone { background: #f3efe8; }
+  .part .dayhead { margin-top: 0; font-size: 1rem; display: block; width: 100%; text-align: left; background: none; color: #2a2a2a; border: 0; padding: 0; margin: 0; min-height: 0; font: inherit; cursor: pointer; }
+  .dayhead strong { display: block; font-size: 1.15rem; color: var(--navy); }
+  .dayhead span { display: block; font-size: .95rem; margin-top: 2px; }
+  .dayhead .wish { color: var(--navy); font-weight: 700; }
+  .dayhead .tapme { color: var(--accent); font-weight: 700; margin-top: 6px; }
+  .whobox { margin-top: 10px; border-top: 1px solid #eadfcd; padding-top: 8px; }
+  .sum { font-weight: 700; color: var(--navy); margin: 6px 0; }
   .part h3 { margin: 0; font-size: 1.15rem; color: var(--navy); }
   .part .hrs { margin: 2px 0 10px; color: #5d5a54; }
   .part button { width: 100%; margin-top: 8px; min-height: 52px; font-size: 1rem; }
@@ -222,7 +229,7 @@ const niceDate = iso => {
 
 // ---------- Hours ----------
 // Quick fill buttons in the time picker (minutes after midnight). A sitter can still pick any hours.
-const PRESETS = [['Morning', 420, 600], ['Afternoon', 720, 900], ['Night', 1080, 1260], ['Overnight', 1260, 1860]];
+const PRESETS = [['Morning', 420, 600], ['Afternoon', 720, 900], ['Evening', 1080, 1260], ['Overnight', 1260, 1860]];
 const MAX_ALONE = 300;   // more than 5 hours alone gets a red warning
 const clock = m => {
   const t = m % 1440, h = Math.floor(t / 60), min = t % 60;
@@ -306,7 +313,8 @@ function picker(job, day) {
   let from = 540, to = 720, toTod = 720;
   if (job.arrive != null && day.date === job.start) from = job.arrive;
   if (job.leave != null && day.date === job.end) toTod = job.leave;
-  const picked = new Set([day.date]);
+  const every = make('input'); every.type = 'checkbox';
+  const pickedDates = () => every.checked ? job.days.map(dd => dd.date) : [day.date];
   let showClash = () => {};   // filled in below
   const warn = make('div'), buttons = make('div', '', 'actions');
   const ITEM = 40;
@@ -342,7 +350,7 @@ function picker(job, day) {
   const fromVal = make('strong', '', 'tval'), toVal = make('strong', '', 'tval');
   const whoSel = make('select');
   // The end time is always after the start. It may roll into the next morning.
-  const figure = () => {
+  let figure = () => {
     let t = toTod;
     if (t <= from) t += 1440;
     to = Math.min(t, from + 960, 2160);
@@ -350,7 +358,7 @@ function picker(job, day) {
   };
   const check = () => {
     warn.replaceChildren();
-    const gaps = aloneGaps(job, { dates: [...picked], from, to }).filter(g => g.involvesExtra);
+    const gaps = aloneGaps(job, { dates: pickedDates(), from, to }).filter(g => g.involvesExtra);
     gaps.forEach(g => warn.append(make('p', g.text, 'alert')));
     if (gaps.length) warn.append(make('p', 'You can still save. Maybe ask someone to cover the gap.', 'small'));
     showClash();
@@ -360,37 +368,37 @@ function picker(job, day) {
   figure(); check();
 
   const chips = make('div', '', 'chips');
+  const sum = make('p', '', 'sum');
+  const showSum = () => { sum.textContent = 'Your time: ' + clock(from) + ' to ' + clock(to); };
+  const row = make('div', '', 'row'); row.hidden = true;
+  const mark = on => [...chips.children].forEach(c => c.classList.toggle('on', c === on));
   PRESETS.forEach(([name, a, b]) => {
     const c = make('button', name, 'plain chip');
-    c.addEventListener('click', () => { from = a; toTod = b % 1440; fw.set(a); tw.set(toTod); figure(); check(); });
+    c.addEventListener('click', () => { from = a; toTod = b % 1440; fw.set(a); tw.set(toTod); figure(); check(); showSum(); mark(c); });
     chips.append(c);
   });
+  const own = make('button', 'Pick my own', 'plain chip');
+  own.addEventListener('click', () => { row.hidden = !row.hidden; mark(row.hidden ? null : own); });
+  chips.append(own);
   const fwrap = make('div', '', 'srow'), twrap = make('div', '', 'srow');
   fwrap.append(make('span', 'From'), fromVal, fw); twrap.append(make('span', 'To'), toVal, tw);
-  const row = make('div', '', 'row'); row.append(fwrap, twrap);
+  row.append(fwrap, twrap);
+  const baseFigure = figure;
+  figure = () => { baseFigure(); showSum(); };
+  figure();
 
-  box.append(make('strong', 'When can you be there?'), make('p', 'Tap a quick time, or roll the wheels.', 'small'), chips, row, warn);
+  box.append(make('strong', 'When can you be there?'), chips, row, sum, warn);
   const clash = make('p', '', 'alert'); clash.hidden = true;
   // Which days get these hours? Tap days to switch them on or off.
   showClash = () => {
-    const hit = job.days.filter(dd => picked.has(dd.date) && dd.blocks.some(b => b.sitter !== $('sitter').value && from < b.to && b.from < to));
+    const hit = job.days.filter(dd => pickedDates().indexOf(dd.date) !== -1 && dd.blocks.some(b => b.sitter !== $('sitter').value && from < b.to && b.from < to));
     clash.hidden = !hit.length;
     clash.textContent = hit.length ? '⚠ This overlaps someone else on ' + hit.map(dd => niceDate(dd.date)).join(', ') + '. Mimi will need to approve it.' : '';
   };
   if (job.days.length > 1) {
-    box.append(make('strong', 'Which days?'), make('p', 'Tap days to pick or un-pick them. Hours below go on every picked day.', 'small'));
-    const dayChips = make('div', '', 'chips');
-    const paint = () => { [...dayChips.children].forEach(c => { if (c.dataset.d) c.classList.toggle('on', picked.has(c.dataset.d)); }); check(); };
-    const allBtn = make('button', 'All days', 'plain chip');
-    allBtn.addEventListener('click', () => { job.days.forEach(dd => picked.add(dd.date)); paint(); });
-    dayChips.append(allBtn);
-    job.days.forEach(dd => {
-      const c = make('button', niceDate(dd.date), 'plain chip'); c.dataset.d = dd.date;
-      c.addEventListener('click', () => { if (picked.has(dd.date)) { if (picked.size > 1) picked.delete(dd.date); } else picked.add(dd.date); paint(); });
-      dayChips.append(c);
-    });
-    box.append(dayChips);
-    paint();
+    const lab = make('label'); every.addEventListener('change', check);
+    lab.append(every, 'Do the same on all days');
+    box.append(lab);
   }
   box.append(clash); check();
   if (isAdmin) {
@@ -401,7 +409,7 @@ function picker(job, day) {
   const save = make('button', 'Save my time'); save.disabled = busy;
   save.addEventListener('click', () => {
     picking = null;
-    send('claim', { key: job.key, dates: [...picked], from, to, who: isAdmin ? whoSel.value : '' });
+    send('claim', { key: job.key, dates: pickedDates(), from, to, who: isAdmin ? whoSel.value : '' });
   });
   const back = make('button', 'Back', 'plain');
   back.addEventListener('click', () => { picking = null; draw(); });
@@ -449,25 +457,28 @@ function blockRow(job, day, b) {
   return row;
 }
 
-// One day of a stay: who is there, red warnings, and an "Add my time" button
+// One day of a stay: a simple row (date, client's times, who is there). Tap it to open and add your time.
 function dayCard(job, day, withPets) {
+  const open = Boolean(picking && picking.key === job.key && picking.date === day.date);
   const card = make('div', '', 'part');
-  card.append(make('h3', niceDate(day.date)));
-  if (withPets) card.append(make('p', job.pets + ' (' + job.client + ')' + (job.accepted ? '' : ' · not confirmed yet'), 'hrs'));
-  if (job.arrive != null && day.date === job.start) card.append(make('p', '🕘 Client wants us there at ' + clock(job.arrive), 'hrs'));
-  if (job.leave != null && day.date === job.end) card.append(make('p', '🕘 Client wants us to leave at ' + clock(job.leave), 'hrs'));
-  if (!day.blocks.length) card.append(make('p', 'Nobody yet', 'need'));
-  day.blocks.forEach(b => card.append(blockRow(job, day, b)));
-  gapNotes(job, day.date).forEach(n => card.append(n));
-  const isPicking = picking && picking.key === job.key && picking.date === day.date;
-  if (isPicking) { card.append(picker(job, day)); return card; }
-  const add = make('button', '＋ Add my time'); add.disabled = busy;
-  add.addEventListener('click', () => {
-    picking = { key: job.key, date: day.date }; draw();
-    const pk = document.querySelector('#screen .picker');
-    if (pk) pk.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const head = make('button', '', 'dayhead');
+  head.append(make('strong', niceDate(day.date)));
+  if (withPets) head.append(make('span', job.pets + ' (' + job.client + ')' + (job.accepted ? '' : ' · not confirmed yet')));
+  if (job.arrive != null && day.date === job.start) head.append(make('span', '🕘 Client wants us there at ' + clock(job.arrive), 'wish'));
+  if (job.leave != null && day.date === job.end) head.append(make('span', '🕘 Client wants us to leave at ' + clock(job.leave), 'wish'));
+  if (!day.blocks.length) head.append(make('span', 'Nobody yet', 'need'));
+  else day.blocks.forEach(b => head.append(make('span', (b.status === 'approved' ? '✓ ' : '⏳ ') + b.sitter + ' · ' + timeText(b), 'who ' + (b.status === 'approved' ? 'approved' : 'waiting'))));
+  gapNotes(job, day.date).forEach(n => head.append(n));
+  head.append(make('span', open ? '▲ close' : '＋ Tap to add your time', 'tapme'));
+  head.addEventListener('click', () => {
+    picking = open ? null : { key: job.key, date: day.date }; draw();
+    if (!open) { const pk = document.querySelector('#screen .picker'); if (pk) pk.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
   });
-  card.append(add);
+  card.append(head);
+  if (open) {
+    if (day.blocks.length) { const who = make('div', '', 'whobox'); day.blocks.forEach(b => who.append(blockRow(job, day, b))); card.append(who); }
+    card.append(picker(job, day));
+  }
   return card;
 }
 
