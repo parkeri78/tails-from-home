@@ -112,6 +112,11 @@
   .part.gone { background: #f3efe8; }
   .mydate { font-weight: 700; color: var(--navy); margin: 10px 0 2px; }
   .planrow { padding: 8px 0; border-top: 1px solid #eadfcd; }
+  .plandate { display: flex; align-items: center; gap: 10px; }
+  .plandate input { width: 24px; height: 24px; margin: 0; flex: none; }
+  .plandate button { flex: 1; text-align: left; min-height: 48px; width: auto; }
+  .plandate strong { display: block; color: var(--navy); }
+  .planhint { display: block; font-weight: 400; font-size: .85rem; color: #5d5a54; }
   .planrow label { margin: 0 0 6px; }
   .planhrs { display: flex; align-items: center; gap: 8px; }
   .planhrs select { margin-top: 0; }
@@ -442,6 +447,7 @@ function planEditor(job, whoSelect) {
   allRow.append(make('strong', 'Same time every day'), allHrs, make('p', 'Change this and every day below changes. (The first and last day keep the time the client asked for.) Then fix only the days that are different.', 'small'));
   box.append(allRow);
   const setAll = () => rows.forEach(r => {
+    setTimeout(() => r.pairs[0] && r.pairs[0].fs.dispatchEvent(new Event('change')), 0);
     const p0 = r.pairs[0]; if (!p0 || !r.cb.checked) return;
     if (r.day.date !== job.start || job.arrive == null) p0.fs.value = allFrom.value;
     if (r.day.date !== job.end || job.leave == null) p0.ts.value = allTo.value;
@@ -454,7 +460,11 @@ function planEditor(job, whoSelect) {
     if (t0 <= f0) t0 = f0 + 180;
     const line = make('div', '', 'planrow');
     const cb = make('input'); cb.type = 'checkbox'; cb.checked = true;
-    const lab = make('label'); lab.append(cb, niceDate(day.date));
+    // the date is a button: tap it to open the time drop-downs for that day
+    const lab = make('div', '', 'plandate');
+    const dateBtn = make('button', '', 'plain'); dateBtn.append(make('strong', niceDate(day.date)));
+    const hint = make('span', '', 'planhint'); dateBtn.append(hint);
+    lab.append(cb, dateBtn);
     line.append(lab);
     // who already has this day (so everyone can see it)
     if (day.blocks.length) { const who = make('div', '', 'whobox'); day.blocks.forEach(b => who.append(blockRow(job, day, b))); line.append(who); }
@@ -462,13 +472,19 @@ function planEditor(job, whoSelect) {
     const addPair = (f, t, removable) => {
       const w = make('div', '', 'planhrs'), fs = timeSelect(f % 1440), ts = timeSelect(t % 1440);
       const pr = { w, fs, ts }; w.append(fs, make('span', 'to'), ts);
-      if (removable) { const x = make('button', '✕', 'plain'); x.title = 'Remove this time'; x.addEventListener('click', () => { w.remove(); pairs.splice(pairs.indexOf(pr), 1); }); w.append(x); }
-      pairs.push(pr); pairBox.append(w);
+      if (removable) { const x = make('button', '✕', 'plain'); x.title = 'Remove this time'; x.addEventListener('click', () => { w.remove(); pairs.splice(pairs.indexOf(pr), 1); showHint(); }); w.append(x); }
+      fs.addEventListener('change', () => showHint()); ts.addEventListener('change', () => showHint());
+      pairs.push(pr); pairBox.append(w); showHint();
+    };
+    const showHint = () => {
+      hint.textContent = !cb.checked ? "can't do this day" : pairs.map(p => clock(Number(p.fs.value)).replace(':00', '') + ' – ' + clock(Number(p.ts.value)).replace(':00', '')).join(' and ') + '  ▾ tap to change';
     };
     addPair(f0, t0, false);
     const more = make('button', '＋ another time', 'plain');
     more.addEventListener('click', () => addPair(1080, 1380, true));
-    cb.addEventListener('change', () => { pairBox.style.opacity = cb.checked ? '1' : '.35'; pairs.forEach(p => p.fs.disabled = p.ts.disabled = !cb.checked); more.disabled = !cb.checked; });
+    pairBox.hidden = true; more.hidden = true;
+    dateBtn.addEventListener('click', () => { pairBox.hidden = !pairBox.hidden; more.hidden = pairBox.hidden; });
+    cb.addEventListener('change', () => { showHint(); pairBox.style.opacity = cb.checked ? '1' : '.35'; pairs.forEach(p => p.fs.disabled = p.ts.disabled = !cb.checked); more.disabled = !cb.checked; });
     line.append(pairBox, more); box.append(line);
     rows.push({ day, cb, pairs });
   });
