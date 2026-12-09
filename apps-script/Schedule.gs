@@ -220,10 +220,12 @@ function acceptBooking_(job, d) {
       'Help needed: ' + stay.services,
       'Dates: ' + longDate_(stay.start) + ' to ' + longDate_(stay.end),
       '',
+      teamTextForClient_(job),
+      '',
       'Need to change the dates or cancel? Tap here (no password needed):',
       manageLink_(stay.key),
       '',
-      'Anything else? Just reply to this email.',
+      'Anything else? Just text us, or reply to this email.',
       '',
       'With love,',
       'The Tails From Home Family'

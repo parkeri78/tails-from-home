@@ -62,7 +62,8 @@ function mailSitterJob_(job, sitter, blocks, intro) {
   const times = blocks.map(b => '- ' + longDate_(b.date) + ', ' + minText_(b.from) + ' to ' + minText_(b.to) + (b.to > 1440 ? ' (next day)' : '')).join('\n');
   MailApp.sendEmail({
     to: to, name: 'Tails From Home', subject: 'Your job: ' + job.pets + ' (' + job.client + ')',
-    body: [intro, '', 'YOUR TIMES:', times, '', 'THE JOB:', clientInfoText_(job), '', 'The calendar file attached adds your times to your calendar (tap it).',
+    body: [intro, '', 'YOUR TIMES:', times, '', 'THE JOB:', clientInfoText_(job), '', 'Please TEXT the client soon (say hi, settle the final details). The client has been told you will text them.',
+      'The calendar file attached adds your times to your calendar (tap it).',
       'Schedule: ' + SCHEDULE_URL].join('\n'),
     attachments: [Utilities.newBlob(icsFor_(job, blocks), 'text/calendar', 'tails-from-home-job.ics')]
   });
@@ -111,4 +112,30 @@ function sendReminders() {
           mine.map(b => '- ' + minText_(b.from) + ' to ' + minText_(b.to)).join('\n'), '', clientInfoText_(job), '', 'Schedule: ' + SCHEDULE_URL].join('\n') });
     });
   });
+}
+
+/** Family phone numbers for the client emails. Script property FAMILY_PHONES, like: Mimi=555-111-2222,Grace=555-333-4444 (never put numbers in the code: GitHub is public). */
+function familyPhones_() {
+  const out = {};
+  String(PropertiesService.getScriptProperties().getProperty('FAMILY_PHONES') || '').split(',').forEach(pair => {
+    const i = pair.indexOf('=');
+    if (i > 0 && pair.slice(i + 1).trim()) out[pair.slice(0, i).trim()] = pair.slice(i + 1).trim();
+  });
+  return out;
+}
+
+/** The sitters on this stay (approved), with Mimi always included as the main contact. */
+function teamNames_(job) {
+  const names = SITTERS.filter(s => s !== 'Mimi' && approvedBlocks_(job, s).length);
+  names.push('Mimi');
+  return names;
+}
+
+/** For the client email: who will text them, and how to text them. */
+function teamTextForClient_(job) {
+  const names = teamNames_(job), phones = familyPhones_();
+  const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+  const out = ['Your Tails From Home team: ' + list + '.', list + ' will text you very soon to work out the final details. You can also text them any time:'];
+  names.forEach(n => out.push('  ' + n + (phones[n] ? ': ' + phones[n] : '')));
+  return out.join('\n');
 }
