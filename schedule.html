@@ -207,7 +207,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v20</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v21</div>
 </header>
 
 <main>
@@ -346,6 +346,7 @@ async function send(task, details = {}) {
       } catch (err) {}
       $('code-box').hidden = true;
       let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : task === 'cantdo' ? 'Client emailed ✓ The stay moved to Cancelled.' : task === 'confirm' ? 'Confirmed ✓' : task === 'dropall' ? 'You are off this job ✓ (the family was emailed if it was approved)' : task === 'drop' ? 'Removed ✓ (if it was approved, the family was emailed)' : (task === 'yes' || task === 'plan' || task === 'setday' || task === 'claim') ? 'Saved ✓' : '';
+      if (data.ok && data.auto) done = 'Every day has someone, so the client was emailed "Yes, we can do it!" ✓';
       if (data.ok && task === 'claim' && data.overlap) done = 'Saved ✓ (someone else is on that time too)';
       $('status').textContent = data.ok ? done : PROBLEMS[data.error] || "That didn't work.";
       if (data.ok && data.driveNotes && data.driveNotes.length) $('status').textContent = ($('status').textContent + ' ' + data.driveNotes.join(' ')).trim();
@@ -790,16 +791,16 @@ function drawCalView(root) {
 function drawStay(root, job) {
   const holder = make('div', '', 'staybody'); const realRoot = root; root = holder;
     if (job.change) root.append(make('p', 'Client asked to change to ' + niceDate(job.change.start) + ' to ' + niceDate(job.change.end) + (isAdmin ? '. Approve or decline on the first screen.' : '. Mom or Parker will decide.'), 'small waiting'));
-    if (job.accepted) root.append(make('p', 'Booking confirmed ✓', 'small approved'));
-    else if (!isAdmin) root.append(make('p', 'Not confirmed yet. Mom gives the final OK.', 'small waiting'));
-    else {
-      const c = make('button', 'Confirm booking + email client'); c.disabled = busy;
-      c.addEventListener('click', () => {
+    if (job.accepted) root.append(make('p', 'Booking confirmed ✓ The client got the yes email.', 'small approved'));
+    else root.append(make('p', 'Not confirmed yet. The client gets the yes email by itself when every day has someone.', 'small waiting'));
+    let manualBtn = null;   // Mimi only: send the yes email now, even if a day is still empty
+    if (isAdmin && !job.accepted) {
+      manualBtn = make('button', 'Send the yes email to the client now', 'plain wide'); manualBtn.disabled = busy;
+      manualBtn.addEventListener('click', () => {
         const lines = job.days.map(d => niceDate(d.date) + ':  ' + (d.blocks.length ? [...new Set(d.blocks.map(b => b.sitter + (b.status === 'approved' ? '' : ' (not OK yet)')))].join(', ') : '⚠ NOBODY YET'));
         if (confirm('Email ' + job.client + ' "Yes, we can do it!"?\n\nWho is on each day:\n' + lines.join('\n') + '\n\nSend the email?'))
           send('accept', { key: job.key, start: job.start, end: job.end });
       });
-      root.append(c);
     }
     // "Can you do Dec 13-20?"  ->  "Yes!"
     const me = $('sitter').value;
@@ -830,6 +831,7 @@ function drawStay(root, job) {
       });
       moreOpts.append(cant);
     }
+    if (manualBtn) moreOpts.append(manualBtn);
     if (isAdmin) allBox.append(moreOpts);
     if (!job.cancelled) root.append(allBox);
     if (!job.cancelled) root.append(stayCal(job));

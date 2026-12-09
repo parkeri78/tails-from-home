@@ -35,6 +35,15 @@ function schedule_(d) {
 
   let error = '';
   if (d.task !== 'schedule-list') error = changeSchedule_(d, admin);
+  // Every day of THIS stay now has an approved person? Then the client gets "Yes, we can do it!" by itself (no button).
+  if (d.task !== 'schedule-list' && !error && d.key) {
+    try {
+      const j = listJobs_().filter(x => x.key === d.key)[0];
+      if (j && !j.cancelled && !j.accepted && j.days.length && j.days.every(day => day.blocks.some(b => b.status === 'approved'))) {
+        if (!acceptBooking_(j, { start: j.start, end: j.end, sitter: d.sitter })) AUTO_SENT_ = true;
+      }
+    } catch (err) { console.error('auto confirm: ' + err); }
+  }
   try {   // sitters who just got OK'd on an already-confirmed booking: one email each with the details + calendar file
     const groups = {};
     AUTO_OK_.forEach(x => { const k = x.job.key + '|' + x.who; (groups[k] = groups[k] || { job: x.job, who: x.who, blocks: [] }).blocks.push(x.block); });
@@ -43,7 +52,7 @@ function schedule_(d) {
   try { sendAssignedEmails_(); } catch (err) { console.error('assigned emails: ' + err); }
   // keep the Google Calendar copy up to date; if Calendar.gs is missing or fails, the schedule still works
   if (d.task !== 'schedule-list' && !error) { try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); } }
-  return json_({ ok: !error, error: error, admin: admin, jobs: listJobs_(), sentTo: SENT_TO_, overlap: OVERLAP_, conflict: CONFLICT_, driveNotes: DRIVE_NOTES_ });
+  return json_({ ok: !error, error: error, admin: admin, jobs: listJobs_(), sentTo: SENT_TO_, auto: AUTO_SENT_, overlap: OVERLAP_, conflict: CONFLICT_, driveNotes: DRIVE_NOTES_ });
 }
 
 /** Claim, cancel, approve or assign. Returns '' if it worked, or what went wrong. */
@@ -220,6 +229,7 @@ function blockId_(from, to, who) { return 'T' + from + '-' + to + '-' + who; }
 let DRIVE_NOTES_ = [];   // "Parker has ... 20 minutes before; about a 25 minute drive" (shown to whoever is assigning)
 let CONFLICT_ = '';   // set when someone would be in two places at once
 let BUSY_ = null;     // everyone's times on every stay (built once per request)
+let AUTO_SENT_ = false;   // true when the client's yes email just went out by itself
 let AUTO_OK_ = [];   // times that just became OK after the client was already confirmed (sitter gets details)
 let OVERLAP_ = false;   // true when the time just added overlaps someone else's (needs Mimi)
 let SENT_TO_ = '';   // who the last confirm email went to, like "p***@gmail.com" (shown on the page so we can see it went to the right place)
