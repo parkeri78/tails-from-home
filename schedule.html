@@ -108,6 +108,11 @@
   .part { background: #fff; border: 2px solid #eadfcd; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
   .part.mine { border-color: var(--green); }
   .part.gone { background: #f3efe8; }
+  .planrow { padding: 8px 0; border-top: 1px solid #eadfcd; }
+  .planrow label { margin: 0 0 6px; }
+  .planhrs { display: flex; align-items: center; gap: 8px; }
+  .planhrs select { margin-top: 0; }
+  .plan > button { width: 100%; margin-top: 10px; }
   .part .dayhead { margin-top: 0; font-size: 1rem; display: block; width: 100%; text-align: left; background: none; color: #2a2a2a; border: 0; padding: 0; margin: 0; min-height: 0; font: inherit; cursor: pointer; }
   .dayhead strong { display: block; font-size: 1.15rem; color: var(--navy); }
   .dayhead span { display: block; font-size: .95rem; margin-top: 2px; }
@@ -201,6 +206,7 @@ const PROBLEMS = {
 
 const $ = id => document.getElementById(id);
 let jobs = [], isAdmin = false, busy = false, unlocked = false;
+let planning = '';   // the stay whose 'only some days or hours' list is open
 let picking = null;   // the part someone is choosing hours for: { key, date, half }
 let view = 'easy', monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 // One color per person. Open = white. Waiting for OK = dashed outline.
@@ -281,7 +287,7 @@ async function send(task, details = {}) {
         localStorage.setItem(ADMIN_KEY, isAdmin ? adminCode : '');
       } catch (err) {}
       $('code-box').hidden = true;
-      let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : (task === 'yes' || task === 'setday' || task === 'claim') ? 'Saved ✓' : '';
+      let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : (task === 'yes' || task === 'plan' || task === 'setday' || task === 'claim') ? 'Saved ✓' : '';
       if (data.ok && task === 'claim' && data.overlap) done = '⚠ Saved, but it overlaps someone else. Mimi has to approve it.';
       $('status').textContent = data.ok ? done : PROBLEMS[data.error] || "That didn't work.";
     } else {
@@ -412,6 +418,46 @@ function gapNotes(job, date) {
   return aloneGaps(job).filter(g => g.date === date).map(g => make('p', g.text, 'alert'));
 }
 
+// "Yes, but only some days or hours": one list. Untick days you can't do, change hours on a day, one Save.
+function planEditor(job, whoSelect) {
+  const box = make('div', '', 'plan');
+  box.append(make('p', 'Untick the days you can\u2019t do. Change the hours if you can only do part of a day.', 'small'));
+  const rows = [];
+  job.days.forEach(day => {
+    const dh = (() => { let f = 420, t = 1260;
+      if (day.date === job.start && job.arrive != null) f = job.arrive;
+      if (day.date === job.end && job.leave != null) t = job.leave;
+      if (t <= f) t = f + 180; return [f, t % 1440]; })();
+    const line = make('div', '', 'planrow');
+    const cb = make('input'); cb.type = 'checkbox'; cb.checked = true;
+    const sel = () => {
+      const s = make('select'); const times = new Set();
+      for (let m = 0; m < 1440; m += 15) times.add(m);
+      times.add(dh[0]); times.add(dh[1]);
+      [...times].sort((a, b) => a - b).forEach(m => s.add(new Option(clock(m), String(m))));
+      return s;
+    };
+    const f = sel(), t = sel(); f.value = String(dh[0]); t.value = String(dh[1]);
+    const lab = make('label'); lab.append(cb, niceDate(day.date));
+    const hrs = make('div', '', 'planhrs'); hrs.append(f, make('span', 'to'), t);
+    cb.addEventListener('change', () => { hrs.style.opacity = cb.checked ? '1' : '.35'; f.disabled = t.disabled = !cb.checked; });
+    line.append(lab, hrs); box.append(line);
+    rows.push({ day, cb, f, t });
+  });
+  const save = make('button', 'Save'); save.disabled = busy;
+  save.addEventListener('click', () => {
+    const items = rows.filter(r => r.cb.checked).map(r => {
+      const from = Number(r.f.value); let to = Number(r.t.value); if (to <= from) to += 1440;
+      return { date: r.day.date, from, to: Math.min(to, from + 960, 2160) };
+    });
+    if (!items.length) { $('status').textContent = 'Tick at least one day.'; return; }
+    planning = '';
+    send('plan', { key: job.key, items, who: whoSelect ? whoSelect.value : '' });
+  });
+  box.append(save);
+  return box;
+}
+
 // ---------- Screens: 1) pick a stay  2) see its days ----------
 let screen = 'stays', curKey = '', curDate = '';
 let calSel = '';
@@ -464,11 +510,6 @@ function dayCard(job, day, withPets) {
     if (!open) { const pk = document.querySelector('#screen .picker'); if (pk) pk.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
   });
   card.append(head);
-  if (!open) {
-    const add = make('button', '＋ Add the time you can be there'); add.disabled = busy;
-    add.addEventListener('click', () => head.click());
-    card.append(add);
-  }
   if (open) {
     if (day.blocks.length) { const who = make('div', '', 'whobox'); day.blocks.forEach(b => who.append(blockRow(job, day, b))); card.append(who); }
     card.append(picker(job, day));
@@ -671,7 +712,10 @@ function draw() {
     }
     const yesAll = make('button', '✅ Yes, I can do all of it'); yesAll.disabled = busy;
     yesAll.addEventListener('click', () => send('yes', { key: job.key, who: isAdmin ? whoAll.value : '' }));
-    allBox.append(yesAll, make('p', 'Only some days, or different hours? Tap \u201cAdd the time you can be there\u201d on that day.', 'small'));
+    const someBtn = make('button', '🕒 Yes, but only some days or hours', 'plain'); someBtn.disabled = busy;
+    someBtn.addEventListener('click', () => { planning = planning === job.key ? '' : job.key; draw(); });
+    allBox.append(yesAll, someBtn);
+    if (planning === job.key) allBox.append(planEditor(job, isAdmin ? whoAll : null));
     if (!job.cancelled) root.append(allBox);
     root.append(make('h2', 'Days'));
     for (const d of job.days) root.append(dayCard(job, d, false));

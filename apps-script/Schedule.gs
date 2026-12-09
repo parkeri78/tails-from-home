@@ -65,6 +65,26 @@ function changeSchedule_(d, admin) {
     return added ? '' : 'taken';
   }
 
+  // "Yes, but only these days / hours": a list of {date, from, to}. Each listed day replaces this person's time on that day.
+  if (d.task === 'schedule-plan') {
+    const who = admin && d.who ? String(d.who) : d.sitter;
+    if (SITTERS.indexOf(who) === -1) return 'list changed';
+    const items = Array.isArray(d.items) ? d.items : [];
+    if (!items.length) return 'list changed';
+    for (const it of items) if (!goodMinutes_(Number(it.from), Number(it.to))) return 'bad time';
+    let added = 0;
+    for (const it of items) {
+      const day = job.days.filter(x => x.date === it.date)[0];
+      if (!day) continue;
+      const mine = day.blocks.filter(b => b.sitter === who);
+      if (!admin && mine.some(b => b.status === 'approved')) continue;   // already OK'd: Mom changes those
+      mine.forEach(b => { const r = findSlotRow_(sheet, job.key, { date: day.date, half: b.id }); if (r) sheet.deleteRow(r); });
+      day.blocks = day.blocks.filter(b => b.sitter !== who);
+      if (addBlock_(sheet, job, day, Number(it.from), Number(it.to), who, admin, d.sitter)) added++;
+    }
+    return added ? '' : 'taken';
+  }
+
   // "But on the 17th I can only do 3-8": replaces this person's time on that one day.
   if (d.task === 'schedule-setday') {
     const from = Number(d.from), to = Number(d.to);
