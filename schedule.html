@@ -366,6 +366,16 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .tabbar a.on, nav.tabbar .on { color: #1b3357; }
   .picker { background: #f3e6d6; }
 
+  /* ---- One font system (same as booking site): Lato for text, Cormorant Garamond for big titles ---- */
+  body, input, select, button, textarea, label, summary, p, span, strong, b, small, .big, .big strong, .part, .dayhead, .tabbar a, .cell, .legend { font-family: Lato, 'Segoe UI', sans-serif; }
+  h1, h2, .calmonth { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; letter-spacing: 0; }
+  h3 { font-family: Lato, 'Segoe UI', sans-serif; font-weight: 700; }
+  h2 { font-size: 1.7rem; margin: 6px 0 10px; }
+  .calmonth { font-size: 1.5rem; }
+  header h1 { font-size: 2.4rem; }
+  .big strong { font-size: 1.1rem; font-weight: 700; }
+  select, input { font-size: 1rem; font-weight: 700; }
+
   /* ---- Dark mode: follows the phone / Chrome setting. Warm charcoal + cream text, same brand. ---- */
   @media (prefers-color-scheme: dark) {
     :root { --navy: #e9dfc9; --cream: #15181d; --accent: #e0a964; --green: #8fb07a; --blue: #e9dfc9; color-scheme: dark; }
@@ -418,6 +428,14 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
     .blk .dot.waiting { background: #1f242b !important; border-color: #a9a396; }
     #status { color: #f1ebe0; }
     a { color: #e0a964; }
+    .big.needsb, .big.okb, .big.open, .cell.mine, .cell.sel, .cell.warn, .daybox, .staybody, .part.mine { background: #1f242b; }
+    .cell.today { background: #2a2f38; }
+    .cell.mine { border: 2px solid #e0a964; }
+    .big.needsb { border-left-color: #e0a964; }
+    .big.okb { border-left-color: #8fb07a; }
+    .big strong, .big.needsb strong, .big.okb strong { color: #f1ebe0; }
+    .cell .n, .cell .pn { color: #f1ebe0; }
+    header, header h1 { background: #15181d; color: #f1ebe0; }
   }
 </style>
 </head>
@@ -425,7 +443,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v40</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v41</div>
 </header>
 
 <main>
