@@ -174,7 +174,9 @@ function sendClient_(o) {
   MailApp.sendEmail({
     to: o.to, name: 'Tails From Home', replyTo: Session.getEffectiveUser().getEmail(),
     subject: String(o.subject).replace(/[^\x20-\x7E]/g, '').trim(), body: o.body,
-    htmlBody: '<div style="font:16px/1.5 Arial,sans-serif;color:#222;max-width:520px">' + html + '</div>'
+    htmlBody: '<div style="background:#f7f0e3;padding:16px"><div style="max-width:520px;margin:0 auto;background:#fffdf9;border-radius:12px;padding:20px;font:16px/1.5 Lato,Arial,sans-serif;color:#2a2a2a">' +
+      '<div style="font:700 24px Georgia,serif;color:#1b3357;margin-bottom:12px">Tails From Home</div>' + html +
+      '<div style="margin-top:16px;padding-top:10px;border-top:1px solid #e6e0d4;font-size:13px;color:#6b665c">Every tail deserves to feel at home.</div></div></div>'
   });
 }
 
