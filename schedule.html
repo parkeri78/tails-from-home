@@ -208,7 +208,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v24</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v25</div>
 </header>
 
 <main>
@@ -223,6 +223,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   </div>
   <p id="status" aria-live="polite"></p>
   <div id="app" hidden>
+  <button id="viewswitch" class="plain" hidden style="margin-bottom:10px"></button>
   <label id="who-box">Who are you?
     <select id="sitter">
       <option value="">Pick your name...</option>
@@ -265,6 +266,9 @@ const PROBLEMS = {
 
 const $ = id => document.getElementById(id);
 let jobs = [], isAdmin = false, busy = false, unlocked = false;
+let adminView = true;   // Mimi can switch to 'My view' to see the app like a sitter
+try { adminView = localStorage.getItem('tfh-adminview') !== '0'; } catch (err) {}
+const adminOn = () => isAdmin && adminView;
 let planning = '';   // the stay whose 'only some days or hours' list is open
 let picking = null;   // the part someone is choosing hours for: { key, date, half }
 let view = 'easy', monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -457,12 +461,12 @@ function picker(job, day) {
     clash.hidden = !hit;
     clash.textContent = hit ? 'Someone else is also on this time.' : '';
   };
-  const who = () => isAdmin ? whoSel.value : '';
-  if (isAdmin) {
+  const who = () => adminOn() ? whoSel.value : '';
+  if (adminOn()) {
     SITTERS.forEach(n => whoSel.add(new Option(n === $('sitter').value ? n + ' (me)' : n, n)));
     whoSel.value = $('sitter').value;
     whoSel.addEventListener('change', showClash);
-    const lab = make('label', 'Who is it for?'); lab.append(whoSel); box.append(lab);
+    const lab = make('label', 'Put this person on the day:'); lab.append(whoSel); box.append(lab);
   }
 
   // The wheels are open right away: set the time you can be there, then save
@@ -561,7 +565,7 @@ function stayCal(job) {
   const need = make('span'), nd = make('b'); nd.style.background = '#fff3c4'; nd.style.border = '2px dashed #e0a100'; need.append(nd, 'Needs someone');
   const mineL = make('span'), md = make('b'); md.style.background = '#fff'; md.style.border = '3px solid #0d2845'; mineL.append(md, '★ You');
   legend.append(need, mineL); card.append(legend);
-  card.append(make('p', 'Tap a day to see who is on it' + (isAdmin ? ', remove someone, or put someone on it.' : ' or change your hours.'), 'small'));
+  card.append(make('p', 'Tap a day to see who is on it' + (adminOn() ? ', remove someone, or put someone on it.' : ' or change your hours.'), 'small'));
   const byDate = {}; job.days.forEach(d => { byDate[d.date] = d; });
   const others = {};   // other stays on the greyed days (faint hint only)
   jobs.filter(j => !j.cancelled && j.key !== job.key).forEach(j => j.days.forEach(d => { (others[d.date] = others[d.date] || []).push({ j, d }); }));
@@ -601,7 +605,7 @@ function stayCal(job) {
         const sel = byDate[stayDay.date];
         if (sel && stayDay.date.slice(0, 7) === date.slice(0, 7) && Math.floor((m.getDay() + Number(stayDay.date.slice(8)) - 1) / 7) === Math.floor((pos - 1) / 7)) {
           const box = make('div', '', 'daybox'); box.style.gridColumn = '1 / -1';
-          box.append(dayCard(job, sel, false, isAdmin));
+          box.append(dayCard(job, sel, false, adminOn()));
           grid.append(box);
         }
       }
@@ -666,7 +670,7 @@ function blockRow(job, day, b) {
   row.append(dot, text);
   const where = { key: job.key, date: day.date, half: b.id };
   const actions = make('div', '', 'actions');
-  if (isAdmin && b.status !== 'approved' && b.status !== 'assigned' && (b.status !== 'overlap' || $('sitter').value === 'Mimi')) actions.append(button('Approve', 'approve', where));
+  if (adminOn() && b.status !== 'approved' && b.status !== 'assigned' && (b.status !== 'overlap' || $('sitter').value === 'Mimi')) actions.append(button('Approve', 'approve', where));
   if (mine && b.status === 'assigned') {
     // someone (Mimi) put me on this job: say yes or no
     const yes = button('Confirm', 'confirm', where);
@@ -676,7 +680,7 @@ function blockRow(job, day, b) {
     const out = make('button', "I can't do this anymore", 'plain'); out.disabled = busy;
     out.addEventListener('click', () => { if (confirm('Take yourself off ' + niceDate(day.date) + ', ' + timeText(b) + '? The family will be emailed so someone else can pick it up.')) send('drop', where); });
     actions.append(out);
-  } else if (isAdmin || mine) actions.append(button('Remove', 'drop', where, true));
+  } else if (adminOn() || mine) actions.append(button('Remove', 'drop', where, true));
   if (actions.children.length) row.append(actions);
   return row;
 }
@@ -816,11 +820,11 @@ function drawCalView(root) {
 // The inside of one stay (opens right under the stay in the list)
 function drawStay(root, job) {
   const holder = make('div', '', 'staybody'); const realRoot = root; root = holder;
-    if (job.change) root.append(make('p', 'Client asked to change to ' + niceDate(job.change.start) + ' to ' + niceDate(job.change.end) + (isAdmin ? '. Approve or decline on the first screen.' : '. Mom or Parker will decide.'), 'small waiting'));
+    if (job.change) root.append(make('p', 'Client asked to change to ' + niceDate(job.change.start) + ' to ' + niceDate(job.change.end) + (adminOn() ? '. Approve or decline on the first screen.' : '. Mom or Parker will decide.'), 'small waiting'));
     if (job.accepted) root.append(make('p', 'Booking confirmed ✓ The client got the yes email.', 'small approved'));
     else root.append(make('p', 'Not confirmed yet. The client gets the yes email by itself when every day has someone.', 'small waiting'));
     let manualBtn = null;   // Mimi only: send the yes email now, even if a day is still empty
-    if (isAdmin && !job.accepted) {
+    if (adminOn() && !job.accepted) {
       manualBtn = make('button', 'Send the yes email to the client now', 'plain wide'); manualBtn.disabled = busy;
       manualBtn.addEventListener('click', () => {
         const lines = job.days.map(d => niceDate(d.date) + ':  ' + (d.blocks.length ? [...new Set(d.blocks.map(b => b.sitter + (b.status === 'approved' ? '' : ' (not OK yet)')))].join(', ') : '⚠ NOBODY YET'));
@@ -837,35 +841,45 @@ function drawStay(root, job) {
     if (job.arrive != null) wishes.push('First day: from ' + clock(job.arrive));
     if (job.leave != null) wishes.push('last day: until ' + clock(job.leave));
     allBox.append(make('p', (wishes.length ? wishes.join(', ') + '. ' : '') + 'Full days unless you change it.', 'small'));
-    const whoAll = make('select');
     const moreOpts = more('More options');
-    if (isAdmin) {
-      SITTERS.forEach(n => whoAll.add(new Option(n === me ? n + ' (me)' : n, n)));
-      whoAll.value = me;
-      const lab = make('label', 'Who is it for? (someone else gets an email and must confirm)'); lab.append(whoAll);
-      moreOpts.append(lab);
-    }
     const yesAll = make('button', '✅ Yes, I can do it', 'bigyes'); yesAll.disabled = busy;
     yesAll.addEventListener('click', () => {
-      const who = isAdmin ? whoAll.value : me, other = who !== me;
       const lines = job.days.map(d => niceDate(d.date) + ':  ' + hoursText(usualHours(job, d.date)));
-      if (confirm((other ? 'Put ' + who + ' on this job? ' + who + ' gets an email and must confirm.' : 'Say YES, you can do this job?') + '\n\n' + job.pets + ' (' + job.client + ')\n' + lines.join('\n') + '\n\nOK?'))
-        send('yes', { key: job.key, who: isAdmin ? whoAll.value : '' });
+      if (confirm('Say YES, you can do this job?\n\n' + job.pets + ' (' + job.client + ')\n' + lines.join('\n') + '\n\nOK?'))
+        send('yes', { key: job.key, who: '' });
     });
     const someBtn = make('button', 'Only some days or hours', 'plain wide'); someBtn.disabled = busy;
     someBtn.addEventListener('click', () => { planning = planning === job.key ? '' : job.key; draw(); });
     allBox.append(yesAll, someBtn);
-    if (planning === job.key) allBox.append(planEditor(job, isAdmin ? whoAll : null));
-    if (isAdmin) {
+    if (planning === job.key) allBox.append(planEditor(job, null));
+    if (adminOn()) {
       const cant = make('button', "✉ We can't do this job. Email the client", 'plain'); cant.disabled = busy;
       cant.addEventListener('click', () => {
         if (confirm('Email ' + job.client + ' that we are NOT able to do ' + dateRange(job) + ' anymore, and move the stay to Cancelled?')) send('cantdo', { key: job.key });
       });
       moreOpts.append(cant);
+      if (manualBtn) moreOpts.append(manualBtn);
+      allBox.append(moreOpts);
     }
-    if (manualBtn) moreOpts.append(manualBtn);
-    if (isAdmin) allBox.append(moreOpts);
     if (!job.cancelled) root.append(allBox);
+    if (adminOn() && !job.cancelled) {   // Mimi: put someone else on this job (they get an email and must confirm)
+      const aBox = make('div', '', 'card');
+      aBox.append(make('h2', '👥 Put someone on this job'), make('p', 'They get an email and tap Confirm.', 'small'));
+      const whoA = make('select');
+      SITTERS.filter(n => n !== me).forEach(n => whoA.add(new Option(n, n)));
+      aBox.append(whoA);
+      const allA = make('button', 'Put them on all days'); allA.disabled = busy;
+      allA.addEventListener('click', () => {
+        const lines = job.days.map(d => niceDate(d.date) + ':  ' + hoursText(usualHours(job, d.date)));
+        if (confirm('Put ' + whoA.value + ' on this job? ' + whoA.value + ' gets an email and must confirm.\n\n' + job.pets + ' (' + job.client + ')\n' + lines.join('\n') + '\n\nOK?'))
+          send('yes', { key: job.key, who: whoA.value });
+      });
+      const someA = make('button', 'Pick days or hours for them', 'plain wide'); someA.disabled = busy;
+      someA.addEventListener('click', () => { planning = planning === job.key + '|a' ? '' : job.key + '|a'; draw(); });
+      aBox.append(allA, someA);
+      if (planning === job.key + '|a') aBox.append(planEditor(job, whoA));
+      root.append(aBox);
+    }
     // My times on this job: change or drop one day, or the whole booking
     const myDaysHere = job.days.filter(d => d.blocks.some(b => b.sitter === me));
     if (me && myDaysHere.length && !job.cancelled) {
@@ -894,6 +908,7 @@ function draw() {
   $('app').hidden = !unlocked;   // nothing shows until the family passcode is accepted
   $('hi').textContent = me ? 'Hi, ' + me + '!' : '';
   $('reload').disabled = busy;
+  $('viewswitch').hidden = !isAdmin; $('viewswitch').textContent = adminView ? '🛠 Admin view (tap for My view)' : '🙂 My view (tap for Admin view)';
   if (!me) { root.append(make('p', 'Pick your name above to see the stays.', 'hi')); return; }
   let job = jobs.find(j => j.key === curKey);
   if (screen !== 'stays' && (!job || job.cancelled)) screen = 'stays';
@@ -942,7 +957,7 @@ function draw() {
   {
     root.append(make('h2', 'Pick a stay'));
     const changes = jobs.filter(j => j.change && !j.cancelled);
-    if (isAdmin && changes.length) {
+    if (adminOn() && changes.length) {
       const box = make('div', '', 'card');
       box.append(make('h2', 'Date change requests (' + changes.length + ')'));
       for (const j of changes) {
@@ -972,7 +987,7 @@ function draw() {
       for (const j of gone) {
         const row = make('div', '', 'slot'), actions = make('div', '', 'actions');
         row.append(make('span', '✕ ' + j.pets + ' (' + j.client + ') · ' + dateRange(j) + ' · cancelled'));
-        if (isAdmin) actions.append(button('Bring back', 'restore', { key: j.key }, true));
+        if (adminOn()) actions.append(button('Bring back', 'restore', { key: j.key }, true));
         row.append(actions); box.append(row);
       }
       root.append(box);
@@ -1000,6 +1015,7 @@ $('admin').addEventListener('change', () => {
   send('list');
 });
 $('reload').addEventListener('click', () => send('list'));
+$('viewswitch').addEventListener('click', () => { adminView = !adminView; try { localStorage.setItem('tfh-adminview', adminView ? '1' : '0'); } catch (err) {} picking = null; planning = ''; draw(); });
 $('gate-go').addEventListener('click', () => {
   if ($('admin').value && !hadAdmin) { $('sitter').value = 'Mimi'; try { localStorage.setItem(SITTER_KEY, 'Mimi'); } catch (err) {} }
   hadAdmin = Boolean($('admin').value);
