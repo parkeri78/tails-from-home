@@ -223,13 +223,38 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .seg button:not(.plain) { background: var(--navy); }
   .big .ok { color: var(--green); }
   .big .need { color: var(--accent); }
+  /* ---- Polish ---- */
+  body { background: linear-gradient(#fdf6ee, #f8ecda); min-height: 100vh; }
+  main { padding-bottom: 90px; }
+  header { box-shadow: 0 3px 10px #0d284533; }
+  header h1::before { content: '🐾 '; }
+  .card, .part, .big, .daybox, .staybody { border-radius: 16px; }
+  .card, .big { box-shadow: 0 2px 8px #0d28450f; }
+  .big { transition: transform .1s; }
+  .big:active { transform: scale(.99); }
+  .tabs { gap: 8px; padding: 10px 0; }
+  .tabs button { min-height: 46px; padding: 6px 4px; font-size: .95rem; border-radius: 12px; border: 1px solid #d9c9ad; background: #fff; color: var(--navy); box-shadow: none; }
+  .tabs button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .cell { position: relative; border-radius: 10px; border: 1px solid #ecdfc8; min-height: 64px; }
+  .cell.needs { background: #fff3c4; border-style: dashed; border-color: #e0a100; }
+  .cell.warn { border-color: #ecdfc8; }
+  .cell.warn::after { content: '!'; position: absolute; top: 3px; right: 3px; width: 16px; height: 16px; border-radius: 50%; background: #d92d20; color: #fff; font: 700 .7rem/16px Lato, sans-serif; text-align: center; }
+  .cell.today .n { background: var(--navy); color: #fff; border-radius: 10px; padding: 0 6px; display: inline-block; }
+  .cell.sel { outline: 3px solid var(--accent); }
+  .daybox { background: #fff; padding: 14px; box-shadow: 0 4px 14px #0d284522; }
+  .daybox > h2 { margin-bottom: 8px; }
+  .calstay .dayhead > strong:first-child { display: none; }
+  .calstay .part { border: 0; padding: 0; background: transparent; }
+  .calstay .dayhead { border: 0; }
+  .legend { font-size: .8rem; }
+  h2 { font-weight: 700; }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v31</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v32</div>
 </header>
 
 <main>
@@ -790,7 +815,6 @@ function drawCalView(root) {
     const me = $('sitter').value;
     for (const { job, day } of here) {
       const wrap = make('div', '', 'calstay');
-      wrap.append(make('p', dateRange(job) + (job.accepted ? ' · confirmed ✓' : ' · not confirmed yet'), 'small'));
       wrap.append(dayCard(job, day, true));
       if (day.blocks.some(x => x.sitter === me)) wrap.append(make('p', "✓ You're on this day. Tap the day above to change your hours.", 'small approved'));
       else {
@@ -815,11 +839,10 @@ function drawCalView(root) {
     const imOn = (byDate[date] || []).some(({ day }) => day.blocks.some(b => b.sitter === me0));
     const cell = make('button', '', 'cell' + (date === calSel ? ' sel' : '') + (imOn ? ' mine' : '') + (date === iso(new Date()) ? ' today' : ''));
     cell.append(make('span', String(n), 'n'));
-    if ((byDate[date] || []).some(({ job }) => gapNotes(job, date).length)) { cell.classList.add('warn'); cell.append(make('span', '⚠', 'pn')); }
+    if ((byDate[date] || []).some(({ job }) => gapNotes(job, date).length)) cell.classList.add('warn');   // small red ! badge
     for (const { job, day } of byDate[date] || []) {
-      cell.append(make('span', job.pets, 'pn'));
       const bar = make('div', '', 'bar');
-      if (!day.blocks.length) bar.append(make('i'));
+      if (!day.blocks.length) cell.classList.add('needs');
       for (const b of day.blocks) {
         const box = make('i', '', b.status !== 'approved' ? 'waiting' : '');
         box.style.background = COLORS[b.sitter] || '#888'; box.textContent = INITIAL[b.sitter] || '';
