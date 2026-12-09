@@ -14,7 +14,7 @@
 <title>Family Schedule | Tails From Home</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  :root { --navy: #0d2845; --cream: #fdf6ee; --accent: #f26b1d; --green: #14a44d; --blue: #1d5fd1; }
+  :root { --navy: #0d2845; --cream: #fdf6ee; --accent: #a8662b; --green: #3b8a4f; --blue: #1d5fd1; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; background: var(--cream); color: #2a2a2a; font: 16px/1.5 Lato, 'Segoe UI', sans-serif; }
@@ -198,45 +198,38 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .dayrow .planhrs select { flex: 1; width: auto; margin: 0; min-width: 0; }
   .helprow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; margin-bottom: 6px; border: 2px solid #eadfcd; }
   #viewbox { margin-bottom: 12px; }
-  #viewbar { padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: .9rem; color: #fff; margin-bottom: 8px; }
-  #viewbar.admin { background: #1d5fd1; }
-  #viewbar.family { background: #56662f; }
   .seg { display: flex; gap: 6px; }
-  .seg button { flex: 1; min-height: 48px; }
+  .seg button { flex: 1; min-height: 44px; font-size: .85rem; }
   .xbtn { padding: 4px 10px; min-height: 40px; }
   .linkish { border: 0 !important; background: transparent !important; color: var(--accent) !important; padding: 4px 0; min-height: 36px; font-size: .85rem; }
   .sharedhrs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; font-size: .9rem; }
   .sharedhrs select { width: auto; margin: 0; }
   .savebar { position: sticky; bottom: 78px; z-index: 15; padding: 8px 0; background: linear-gradient(transparent, var(--cream) 30%); }
   .savebar button { width: 100%; min-height: 56px; font-size: 1.15rem; }
-  /* ---- Bold + colorful look ---- */
-  header { background: linear-gradient(120deg, #0d2845 0%, #1d5fd1 100%); border-bottom: 5px solid var(--accent); padding: 20px 16px; }
-  header h1 { font-size: 2.1rem; letter-spacing: .5px; }
-  h2 { color: #0d2845; }
-  button { box-shadow: 0 2px 0 #0003; }
-  button.plain { border-width: 2px; font-weight: 800; }
-  .tabs button.on { background: var(--blue); }
-  button.bigyes { background: linear-gradient(180deg, #1fc25a, #0e9a45); box-shadow: 0 4px 0 #0a6e30; }
-  .card { border: 2px solid #e6d7bd; }
-  .big { border-left: 10px solid #d6c9b0; }
-  .big.needsb { border-left-color: #f5b800; background: #fffaf0; }
+  /* ---- Look that matches the public site: navy, cream, caramel ---- */
+  header { background: var(--navy); border-bottom: 4px solid var(--accent); padding: 18px 16px; }
+  header h1 { font-size: 2rem; }
+  button.plain { border-width: 2px; font-weight: 700; }
+  .tabs button.on { background: var(--navy); }
+  button.bigyes { background: var(--green); box-shadow: none; }
+  .card { border: 1px solid #eadfcd; }
+  .big { border-left: 8px solid #d6c9b0; }
+  .big.needsb { border-left-color: #e8b923; }
   .big.okb { border-left-color: var(--green); }
-  .big.open { border-color: var(--blue); border-left-color: var(--blue); }
-  .staybody { border-color: var(--blue); }
-  .daybox { border-color: var(--blue); }
-  .dayrow.on { border-color: var(--green); background: #f1fbf4; }
-  #viewbar.admin { background: var(--blue); }
-  #viewbar.family { background: var(--green); }
-  .seg button:not(.plain) { background: var(--blue); }
-  .big .ok { color: #0e8a40; }
-  .big .need { color: #c25a00; }
+  .big.open { border-color: var(--navy); border-left-color: var(--navy); }
+  .staybody { border-color: var(--navy); }
+  .daybox { border-color: var(--navy); }
+  .dayrow.on { border-color: var(--green); background: #f4faf5; }
+  .seg button:not(.plain) { background: var(--navy); }
+  .big .ok { color: var(--green); }
+  .big .need { color: var(--accent); }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v30</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v31</div>
 </header>
 
 <main>
@@ -251,16 +244,15 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   </div>
   <p id="status" aria-live="polite"></p>
   <div id="app" hidden>
-  <div id="viewbox" hidden>
-    <div id="viewbar"></div>
-    <div class="seg"><button id="v-family" class="plain">👪 Family view</button><button id="v-admin" class="plain">🛠 Admin view</button></div>
-  </div>
   <label id="who-box">Who are you?
     <select id="sitter">
       <option value="">Pick your name...</option>
       <option>Mimi</option><option>Hisa</option><option>Grace</option><option>Griffin</option><option>Parker</option>
     </select>
   </label>
+  <div id="viewbox" hidden>
+    <div class="seg"><button id="v-family" class="plain">👪 Family view</button><button id="v-admin" class="plain">🛠 Admin view</button></div>
+  </div>
   <div id="screen"></div>
   <details class="settings" id="settings">
     <summary>Settings</summary>
@@ -306,7 +298,7 @@ let planning = '';   // the stay whose 'only some days or hours' list is open
 let picking = null;   // the part someone is choosing hours for: { key, date, half }
 let view = 'easy', monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 // One color per person. Open = white. Waiting for OK = dashed outline.
-const COLORS = { Mimi: '#1d5fd1', Hisa: '#1f2937', Grace: '#d61f99', Griffin: '#f97316', Parker: '#16a34a' };   // 5 very different colors (Mimi always blue). Google Calendar uses the same ones
+const COLORS = { Mimi: '#1d5fd1', Hisa: '#7a4a21', Grace: '#d61f99', Griffin: '#f97316', Parker: '#16a34a' };   // 5 very different colors (Mimi always blue). Google Calendar uses the same ones
 const INITIAL = { Mimi: 'M', Hisa: 'H', Grace: 'Gr', Griffin: 'Gf', Parker: 'P' };   // letters inside the boxes so color is not the only clue
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
@@ -971,8 +963,6 @@ function draw() {
   $('reload').disabled = busy;
   $('viewbox').hidden = !isAdmin;
   $('v-admin').className = adminView ? '' : 'plain'; $('v-family').className = adminView ? 'plain' : '';
-  const vb = $('viewbar'); vb.className = adminView ? 'admin' : 'family';
-  vb.textContent = (adminView ? '🛠 Admin view' : '👪 Family view') + (me ? ' · ' + me : '');
   if (!me) { root.append(make('p', 'Pick your name above to see the stays.', 'hi')); return; }
   let job = jobs.find(j => j.key === curKey);
   if (screen !== 'stays' && (!job || job.cancelled)) screen = 'stays';
