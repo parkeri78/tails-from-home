@@ -161,6 +161,14 @@
   .tabbar a { flex: 1; text-align: center; padding: 10px 4px 8px; text-decoration: none; color: #5d5a54; font: 700 .85rem Lato, sans-serif; min-height: 56px; }
   .tabbar a span { display: block; font-size: 1.4rem; line-height: 1.1; }
   .tabbar a.on { color: #0d2845; box-shadow: inset 0 3px 0 #9a5f2b; }
+details.more { margin-top: 10px; }
+details.more > summary { cursor: pointer; font-weight: 600; padding: 10px 12px; border: 1px solid #ccc; border-radius: 10px; list-style: none; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::after { content: ' ▾'; }
+details.more[open] > summary::after { content: ' ▴'; }
+details.more[open] > summary { margin-bottom: 10px; }
+button.bigyes { display: block; width: 100%; min-height: 72px; font-size: 1.4rem; background: var(--green); border-radius: 16px; margin: 8px 0 10px; }
+button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px; }
 </style>
 </head>
 <body>
@@ -516,6 +524,14 @@ function planEditor(job, whoSelect) {
 // ---------- Screens: 1) pick a stay  2) see its days ----------
 let screen = 'stays', curKey = '', curDate = '';
 let calSel = '';
+// A closed "More" box: basics stay short, tap to see the rest
+let okOpen = false;   // remembers if the 'Waiting for your OK' box was left open
+function more(title, ...kids) {
+  const d = make('details', '', 'more');
+  d.append(make('summary', title), ...kids);
+  return d;
+}
+
 function go(next, key, date) {
   screen = next; if (key !== undefined) curKey = key; if (date !== undefined) curDate = date;
   picking = null; draw(); window.scrollTo(0, 0);
@@ -731,13 +747,15 @@ function draw() {
     jobs.filter(j => !j.cancelled).forEach(j => j.days.forEach(d => d.blocks.forEach(b => { if (b.status !== 'approved' && b.status !== 'assigned' && (b.status !== 'overlap' || $('sitter').value === 'Mimi')) requests.push({ job: j, day: d, b }); })));
     if (isAdmin && requests.length) {
       const box = make('div', '', 'card');
-      box.append(make('h2', 'Waiting for your OK (' + requests.length + ')'));
+      const okList = more('⏳ Waiting for your OK (' + requests.length + ')');
+      okList.open = okOpen; okList.addEventListener('toggle', () => { okOpen = okList.open; });
+      box.append(okList);
       for (const r of requests) {
         const row = make('div', '', 'slot'), actions = make('div', '', 'actions');
         const where = { key: r.job.key, date: r.day.date, half: r.b.id };
         actions.append(button('Approve', 'approve', where), button('Decline', 'drop', where, true));
         row.append(make('span', r.b.sitter + ' · ' + r.job.pets + ' · ' + niceDate(r.day.date) + ', ' + timeText(r.b)), actions);
-        box.append(row);
+        okList.append(row);
       }
       root.append(box);
     }
@@ -760,7 +778,7 @@ function draw() {
       root.append(bigButton(j.pets + ' (' + j.client + ')', [
         [dateRange(j)],
         ...(j.change ? [['Change requested: ' + niceDate(j.change.start) + ' to ' + niceDate(j.change.end), 'need']] : []),
-        n ? [n + ' day' + (n > 1 ? 's' : '') + ' need someone', 'need'] : ['Every day has someone ✓', 'ok']
+        n ? ['Needs someone', 'need'] : ['Covered ✓', 'ok']
       ], () => go('days', j.key)));
     }
     const gone = jobs.filter(x => x.cancelled);
@@ -794,20 +812,22 @@ function draw() {
     // "Can you do Dec 13-20?"  ->  "Yes!"
     const me = $('sitter').value;
     const allBox = make('div', '', 'card');
-    allBox.append(make('h2', 'Can you do ' + dateRange(job) + '?'));
+    allBox.append(make('h2', 'Can you do these dates?'));
     const wishes = [];
     if (job.arrive != null) wishes.push('First day: from ' + clock(job.arrive));
     if (job.leave != null) wishes.push('last day: until ' + clock(job.leave));
-    allBox.append(make('p', (wishes.length ? wishes.join(', ') + '. ' : '') + 'Other days: 5 AM to 11 PM.', 'small'));
+    allBox.append(make('p', (wishes.length ? wishes.join(', ') + '. ' : '') + 'Full days unless you change it.', 'small'));
     const whoAll = make('select');
+    const moreOpts = more('More options');
     if (isAdmin) {
       SITTERS.forEach(n => whoAll.add(new Option(n === me ? n + ' (me)' : n, n)));
       whoAll.value = me;
-      const lab = make('label', 'Who is it for? (someone else gets an email and must confirm)'); lab.append(whoAll); allBox.append(lab);
+      const lab = make('label', 'Who is it for? (someone else gets an email and must confirm)'); lab.append(whoAll);
+      moreOpts.append(lab);
     }
-    const yesAll = make('button', '✅ Yes, I can do all of it'); yesAll.disabled = busy;
+    const yesAll = make('button', '✅ Yes, I can do it', 'bigyes'); yesAll.disabled = busy;
     yesAll.addEventListener('click', () => send('yes', { key: job.key, who: isAdmin ? whoAll.value : '' }));
-    const someBtn = make('button', '🕒 Yes, but only some days or hours', 'plain'); someBtn.disabled = busy;
+    const someBtn = make('button', 'Only some days or hours', 'plain wide'); someBtn.disabled = busy;
     someBtn.addEventListener('click', () => { planning = planning === job.key ? '' : job.key; draw(); });
     allBox.append(yesAll, someBtn);
     if (planning === job.key) allBox.append(planEditor(job, isAdmin ? whoAll : null));
@@ -816,30 +836,34 @@ function draw() {
       cant.addEventListener('click', () => {
         if (confirm('Email ' + job.client + ' that we are NOT able to do ' + dateRange(job) + ' anymore, and move the stay to Cancelled?')) send('cantdo', { key: job.key });
       });
-      allBox.append(cant);
+      moreOpts.append(cant);
     }
+    if (isAdmin) allBox.append(moreOpts);
     if (!job.cancelled) root.append(allBox);
     // Admin: every day of the stay, who is on it, approve people, or put someone on a day
     if (isAdmin && !job.cancelled) {
       const adminBox = make('div', '', 'card');
-      adminBox.append(make('h2', 'All days: who is on each'));
-      job.days.forEach(d => adminBox.append(dayCard(job, d, false, true)));
+      const dayList = more('See every day: who is on each');
+      job.days.forEach(d => dayList.append(dayCard(job, d, false, true)));
+      if (job.days.some(d => picking && picking.key === job.key && picking.date === d.date)) dayList.open = true;
+      adminBox.append(dayList);
       root.append(adminBox);
     }
     // My times on this job: change or drop one day, or the whole booking
     const myDaysHere = job.days.filter(d => d.blocks.some(b => b.sitter === me));
     if (me && myDaysHere.length && !job.cancelled) {
       const mineBox = make('div', '', 'card');
-      mineBox.append(make('h2', 'My days on this job'));
+      const mineList = more('My days on this job (' + myDaysHere.length + ')');
       myDaysHere.forEach(d => {
-        mineBox.append(make('p', niceDate(d.date), 'mydate'));
-        d.blocks.filter(b => b.sitter === me).forEach(b => mineBox.append(blockRow(job, d, b)));
+        mineList.append(make('p', niceDate(d.date), 'mydate'));
+        d.blocks.filter(b => b.sitter === me).forEach(b => mineList.append(blockRow(job, d, b)));
       });
+      mineBox.append(mineList);
       const all = make('button', "I can't do this whole booking anymore", 'plain'); all.disabled = busy;
       all.addEventListener('click', () => {
         if (confirm('Take yourself off ALL your days on ' + job.pets + ' (' + dateRange(job) + ')? The family will be emailed so someone else can pick it up.')) send('dropall', { key: job.key });
       });
-      mineBox.append(all);
+      mineList.append(all);
       root.append(mineBox);
     }
   }
