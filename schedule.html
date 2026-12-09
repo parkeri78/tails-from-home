@@ -14,7 +14,7 @@
 <title>Family Schedule | Tails From Home</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  :root { --navy: #0d2845; --cream: #fdf6ee; --accent: #9a5f2b; --green: #56662f; }
+  :root { --navy: #0d2845; --cream: #fdf6ee; --accent: #f26b1d; --green: #14a44d; --blue: #1d5fd1; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; background: var(--cream); color: #2a2a2a; font: 16px/1.5 Lato, 'Segoe UI', sans-serif; }
@@ -209,13 +209,34 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .sharedhrs select { width: auto; margin: 0; }
   .savebar { position: sticky; bottom: 78px; z-index: 15; padding: 8px 0; background: linear-gradient(transparent, var(--cream) 30%); }
   .savebar button { width: 100%; min-height: 56px; font-size: 1.15rem; }
+  /* ---- Bold + colorful look ---- */
+  header { background: linear-gradient(120deg, #0d2845 0%, #1d5fd1 100%); border-bottom: 5px solid var(--accent); padding: 20px 16px; }
+  header h1 { font-size: 2.1rem; letter-spacing: .5px; }
+  h2 { color: #0d2845; }
+  button { box-shadow: 0 2px 0 #0003; }
+  button.plain { border-width: 2px; font-weight: 800; }
+  .tabs button.on { background: var(--blue); }
+  button.bigyes { background: linear-gradient(180deg, #1fc25a, #0e9a45); box-shadow: 0 4px 0 #0a6e30; }
+  .card { border: 2px solid #e6d7bd; }
+  .big { border-left: 10px solid #d6c9b0; }
+  .big.needsb { border-left-color: #f5b800; background: #fffaf0; }
+  .big.okb { border-left-color: var(--green); }
+  .big.open { border-color: var(--blue); border-left-color: var(--blue); }
+  .staybody { border-color: var(--blue); }
+  .daybox { border-color: var(--blue); }
+  .dayrow.on { border-color: var(--green); background: #f1fbf4; }
+  #viewbar.admin { background: var(--blue); }
+  #viewbar.family { background: var(--green); }
+  .seg button:not(.plain) { background: var(--blue); }
+  .big .ok { color: #0e8a40; }
+  .big .need { color: #c25a00; }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v28</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v29</div>
 </header>
 
 <main>
@@ -1020,6 +1041,7 @@ function draw() {
         n ? ['Needs someone', 'need'] : ['Covered ✓', 'ok']
       ], () => toggleStay(j.key));
       const isOpen = screen === 'days' && curKey === j.key; if (isOpen) bb.classList.add('open');
+      bb.classList.add(n ? 'needsb' : 'okb');
       root.append(bb); if (isOpen) drawStay(root, j);
     }
     const gone = jobs.filter(x => x.cancelled);
