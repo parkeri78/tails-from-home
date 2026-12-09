@@ -176,9 +176,9 @@ function addBlock_(sheet, job, day, from, to, who, admin, actor) {
   return true;
 }
 
-/** The usual hours for "Yes, I can do it": 7 AM to 9 PM. First day starts at the client's arrive time, last day ends at their leave time. */
+/** The usual hours for "Yes, I can do it": 5 AM to 11 PM. First day starts at the client's arrive time, last day ends at their leave time. */
 function defaultHours_(job, date) {
-  let from = 420, to = 1260;
+  let from = 300, to = 1380;
   if (date === job.start && job.arrive != null) from = job.arrive;
   if (date === job.end && job.leave != null) to = job.leave;
   if (to <= from) { if (date === job.end && job.leave != null && !(date === job.start && job.arrive != null)) from = Math.max(0, to - 180); else to = from + 180; }

@@ -436,8 +436,19 @@ function planEditor(job, whoSelect) {
     s.value = String(pick);
     return s;
   };
+  // One time for every day: set it once here, then only change the days that are different
+  const allRow = make('div', '', 'planrow'), allFrom = timeSelect(300), allTo = timeSelect(1380);
+  const allHrs = make('div', '', 'planhrs'); allHrs.append(allFrom, make('span', 'to'), allTo);
+  allRow.append(make('strong', 'Same time every day'), allHrs, make('p', 'Change this and every day below changes. (The first and last day keep the time the client asked for.) Then fix only the days that are different.', 'small'));
+  box.append(allRow);
+  const setAll = () => rows.forEach(r => {
+    const p0 = r.pairs[0]; if (!p0 || !r.cb.checked) return;
+    if (r.day.date !== job.start || job.arrive == null) p0.fs.value = allFrom.value;
+    if (r.day.date !== job.end || job.leave == null) p0.ts.value = allTo.value;
+  });
+  allFrom.addEventListener('change', setAll); allTo.addEventListener('change', setAll);
   job.days.forEach(day => {
-    let f0 = 420, t0 = 1260;
+    let f0 = 300, t0 = 1380;
     if (day.date === job.start && job.arrive != null) f0 = job.arrive;
     if (day.date === job.end && job.leave != null) t0 = job.leave;
     if (t0 <= f0) t0 = f0 + 180;
@@ -748,7 +759,7 @@ function draw() {
     const wishes = [];
     if (job.arrive != null) wishes.push('First day: from ' + clock(job.arrive));
     if (job.leave != null) wishes.push('last day: until ' + clock(job.leave));
-    allBox.append(make('p', (wishes.length ? wishes.join(', ') + '. ' : '') + 'Other days: 7 AM to 9 PM.', 'small'));
+    allBox.append(make('p', (wishes.length ? wishes.join(', ') + '. ' : '') + 'Other days: 5 AM to 11 PM.', 'small'));
     const whoAll = make('select');
     if (isAdmin) {
       SITTERS.forEach(n => whoAll.add(new Option(n === me ? n + ' (me)' : n, n)));
