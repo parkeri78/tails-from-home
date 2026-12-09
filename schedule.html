@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="robots" content="noindex">  <!-- asks Google not to list this family tool -->
 <title>Family Schedule | Tails From Home</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
   :root { --navy: #0d2845; --cream: #f2f2f7; --accent: #0d2845; --green: #34c759; --blue: #007aff; }
   * { box-sizing: border-box; }
@@ -325,13 +325,51 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .bar i { border: 0; border-radius: 4px; }
   .dow { color: #8e8e93; }
   .badge { background: #ff3b30; }
+  /* ---- Match the booking site: navy, cream, caramel, sage; Cormorant headings + Lato (iOS shapes kept) ---- */
+  :root { --navy: #1b3357; --cream: #f7f0e3; --accent: #9a5f2b; --green: #5a6b4e; --blue: #1b3357; }
+  body { background: #f7f0e3; font-family: Lato, 'Segoe UI', sans-serif; color: #2a2a2a; }
+  h1, h2, h3, button, input, select, label { font-family: Lato, 'Segoe UI', sans-serif; }
+  header { background: #f7f0e3; }
+  header h1, h2 { font-family: 'Cormorant Garamond', Georgia, serif; color: #1b3357; letter-spacing: 0; }
+  header h1 { font-size: 2.4rem; font-weight: 700; }
+  h2 { font-size: 1.55rem; font-weight: 700; }
+  .card, .part, .big, .daybox, .staybody { background: #fffdf9; }
+  .staybody { box-shadow: 0 0 0 2px #1b335733; }
+  .big strong { font-family: Lato, sans-serif; color: #1b3357; font-weight: 700; }
+  .big span { color: #5d5a54; }
+  .big::after { color: #c9b28f; }
+  .big.open { box-shadow: 0 0 0 2px #1b3357; }
+  .big .ok { color: #5a6b4e; }
+  .big .need { color: #9a5f2b; }
+  button { background: #1b3357; border-radius: 999px; font-weight: 700; }
+  button.plain { background: #f3e6d6; color: #1b3357; border: 0; }
+  button.bigyes { background: #5a6b4e; border-radius: 999px; }
+  button.linkish { color: #9a5f2b !important; }
+  .tabs, .seg { background: #efe4d0; }
+  .tabs button, .seg button { background: transparent; color: #1b3357; border-radius: 999px; }
+  .tabs button.on, .seg button:not(.plain) { background: #fffdf9; color: #1b3357; box-shadow: 0 1px 4px #1b335733; border-radius: 999px; }
+  .tabs button:first-child, .tabs button:last-child { border-radius: 999px; }
+  .tabs, .seg { border-radius: 999px; }
+  input, select { background: #fffdf9; border: 1px solid #d8ccb6; }
+  .dayrow { background: #fffdf9; }
+  .dayrow.on { box-shadow: inset 4px 0 0 #5a6b4e; }
+  details.more > summary { background: #f3e6d6; color: #1b3357; border-radius: 999px; text-align: center; }
+  .cell { background: #fffdf9; }
+  .cell.today .n { background: #9a5f2b; }
+  .cell.sel { outline: 2px solid #1b3357; }
+  .cell.mine { border: 2px solid #1b3357; }
+  .cell.mine .n::after, .scell.omine .n::after { color: #1b3357; }
+  .cell.needs, .scell.needs { background: #fbf0cf; border: 1px dashed #d9a400; }
+  .dow { color: #9a5f2b; }
+  .tabbar a.on, nav.tabbar .on { color: #1b3357; }
+  .picker { background: #f3e6d6; }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v34</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v35</div>
 </header>
 
 <main>
