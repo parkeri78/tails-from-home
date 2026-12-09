@@ -291,7 +291,7 @@ async function send(task, details = {}) {
         localStorage.setItem(ADMIN_KEY, isAdmin ? adminCode : '');
       } catch (err) {}
       $('code-box').hidden = true;
-      let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : (task === 'yes' || task === 'plan' || task === 'setday' || task === 'claim') ? 'Saved ✓' : '';
+      let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : task === 'cantdo' ? 'Client emailed ✓ The stay moved to Cancelled.' : task === 'drop' ? 'Removed ✓ (if it was approved, the family was emailed)' : (task === 'yes' || task === 'plan' || task === 'setday' || task === 'claim') ? 'Saved ✓' : '';
       if (data.ok && task === 'claim' && data.overlap) done = '⚠ Saved, but it overlaps someone else. Mimi has to approve it.';
       $('status').textContent = data.ok ? done : PROBLEMS[data.error] || "That didn't work.";
     } else {
@@ -505,7 +505,12 @@ function blockRow(job, day, b) {
   const where = { key: job.key, date: day.date, half: b.id };
   const actions = make('div', '', 'actions');
   if (isAdmin && b.status !== 'approved' && (b.status !== 'overlap' || $('sitter').value === 'Mimi')) actions.append(button('Approve', 'approve', where));
-  if (isAdmin || (mine && b.status !== 'approved')) actions.append(button('Remove', 'drop', where, true));
+  if (mine && b.status === 'approved') {
+    // already approved, but plans change: you can back out. The family gets an email so someone picks it up.
+    const out = make('button', "I can't do this anymore", 'plain'); out.disabled = busy;
+    out.addEventListener('click', () => { if (confirm('Take yourself off ' + niceDate(day.date) + ', ' + timeText(b) + '? The family will be emailed so someone else can pick it up.')) send('drop', where); });
+    actions.append(out);
+  } else if (isAdmin || mine) actions.append(button('Remove', 'drop', where, true));
   if (actions.children.length) row.append(actions);
   return row;
 }
@@ -702,7 +707,7 @@ function draw() {
       box.append(make('h2', 'Cancelled (' + gone.length + ')'));
       for (const j of gone) {
         const row = make('div', '', 'slot'), actions = make('div', '', 'actions');
-        row.append(make('span', '✕ ' + j.pets + ' (' + j.client + ') · ' + dateRange(j) + ' · cancelled by client'));
+        row.append(make('span', '✕ ' + j.pets + ' (' + j.client + ') · ' + dateRange(j) + ' · cancelled'));
         if (isAdmin) actions.append(button('Bring back', 'restore', { key: j.key }, true));
         row.append(actions); box.append(row);
       }
@@ -744,6 +749,13 @@ function draw() {
     someBtn.addEventListener('click', () => { planning = planning === job.key ? '' : job.key; draw(); });
     allBox.append(yesAll, someBtn);
     if (planning === job.key) allBox.append(planEditor(job, isAdmin ? whoAll : null));
+    if (isAdmin) {
+      const cant = make('button', "✉ We can't do this job. Email the client", 'plain'); cant.disabled = busy;
+      cant.addEventListener('click', () => {
+        if (confirm('Email ' + job.client + ' that we are NOT able to do ' + dateRange(job) + ' anymore, and move the stay to Cancelled?')) send('cantdo', { key: job.key });
+      });
+      allBox.append(cant);
+    }
     if (!job.cancelled) root.append(allBox);
   }
 }

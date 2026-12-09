@@ -46,6 +46,7 @@ function changeSchedule_(d, admin) {
   if (!job) return 'list changed';
   if (d.task === 'schedule-accept') return admin ? acceptBooking_(job, d) : 'admin only';   // Mom (admin) gives the final OK
   if (d.task === 'schedule-changeok' || d.task === 'schedule-changeno') return admin ? resolveChange_(job, d) : 'admin only';
+  if (d.task === 'schedule-cantdo') return admin ? cantDoStay_(job) : 'admin only';   // we cannot do this job any more: tell the client
   if (d.task === 'schedule-restore') return admin ? restoreStay_(job) : 'admin only';   // bring a cancelled stay back
   if (job.cancelled) return 'list changed';   // nothing else can change on a cancelled stay
   const sheet = sheet_('Schedule', SCHEDULE_HEADERS);
@@ -126,9 +127,15 @@ function changeSchedule_(d, admin) {
   if (!row) return 'list changed';
 
   if (d.task === 'schedule-drop') {
-    const ownWaiting = block.sitter === d.sitter && block.status !== 'approved';
-    if (!admin && !ownWaiting) return 'admin only';
+    if (!admin && block.sitter !== d.sitter) return 'admin only';   // you can always take YOUR OWN time off, even after it was approved
     sheet.deleteRow(row);
+    if (block.status === 'approved') {   // it was covered, now it is open again: tell the family so someone picks it up
+      try {
+        familyMail_('Needs cover: ' + job.pets + ' (' + job.client + ') on ' + longDate_(day.date),
+          [block.sitter + ' can no longer do ' + job.pets + ' (' + job.client + ') on ' + longDate_(day.date) + ', ' + minText_(block.from) + ' to ' + minText_(block.to) + '.',
+           'That time now needs someone. Open the schedule and tap Stays:', 'https://parkeri78.github.io/tails-from-home/schedule.html'].join('\n'));
+      } catch (err) { console.error('family mail: ' + err); }
+    }
     return '';
   }
   if (!admin) return 'admin only';
@@ -295,4 +302,27 @@ function listJobs_() {
 function nextDay_(date) {
   const p = date.split('-').map(Number);
   return new Date(Date.UTC(p[0], p[1] - 1, p[2] + 1)).toISOString().slice(0, 10);
+}
+
+/** 420 -> "7:00 AM" (1860 -> "7:00 AM", next day) */
+function minText_(m) {
+  const t = m % 1440, h = Math.floor(t / 60);
+  return (h % 12 || 12) + ':' + String(t % 60).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM');
+}
+
+/** An admin says "we can't do this job any more": email the client, and move the stay to Cancelled (Bring back undoes the move, not the email). */
+function cantDoStay_(job) {
+  const stay = readStays_().filter(s => s.key === job.key)[0];
+  if (!stay || stay.cancelled) return 'list changed';
+  const to = stay.email || emailForPhone_(stay.phone);
+  if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) return 'no booking email';
+  SENT_TO_ = to.replace(/^(.).*(@.*)$/, '$1***$2');
+  sendClient_({ to: to, subject: 'About your Tails From Home booking',
+    body: 'Hi ' + (stay.client || 'there') + ',\n\nWe are so sorry. We are not able to take care of ' + stay.pets + ' on ' +
+      longDate_(stay.start) + ' to ' + longDate_(stay.end) + ' anymore.\nWe know this is hard to hear, and we truly wish we could help. ' +
+      'If you reply to this email, we will do our best to help you find another way.\n\nWith love,\nThe Tails From Home Family' });
+  const sheet = bookings_();
+  sheet.getRange(1, CANCELLED_COL).setValue('Cancelled').setFontWeight('bold');
+  sheet.getRange(stay.row, CANCELLED_COL).setValue(new Date());
+  return '';
 }
