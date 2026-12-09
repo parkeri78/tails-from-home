@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="manifest" href="family.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -41,8 +42,14 @@
   .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; background: #fff; border-top: 1px solid #eadfcd;
             padding-bottom: env(safe-area-inset-bottom); }
   .tabbar a { flex: 1; text-align: center; padding: 10px 4px 8px; text-decoration: none; color: #5d5a54; font: 700 .85rem Lato, sans-serif; min-height: 56px; }
-  .tabbar a span { display: block; font-size: 1.4rem; line-height: 1.1; }
+  .tabbar a span { display: flex; justify-content: center; font-size: 1.4rem; line-height: 1.1; }
   .tabbar a.on { color: #0d2845; box-shadow: inset 0 3px 0 #9a5f2b; }
+
+  /* Dark mode: follows the phone's setting. Flips the whole page, then un-flips photos/images. */
+  @media (prefers-color-scheme: dark) {
+    html { filter: invert(1) hue-rotate(180deg); background: #fff; }
+    img, video, canvas { filter: invert(1) hue-rotate(180deg); }
+  }
 </style>
 </head>
 <body>
@@ -454,8 +461,8 @@ Promise.all(['600 60px "Cormorant Garamond"', '700 60px "Cormorant Garamond"', '
   .then(draw, () => {});
 </script>
 <nav class="tabbar" aria-label="Family pages">
-  <a href="schedule.html"><span>📅</span>Schedule</a>
-  <a href="card.html" class="on"><span>💌</span>Cards</a>
+  <a href="schedule.html"><span><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Schedule</a>
+  <a href="card.html" class="on"><span><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg></span>Cards</a>
 </nav>
 </body>
 </html>
