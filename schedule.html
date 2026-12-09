@@ -207,7 +207,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v21</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v22</div>
 </header>
 
 <main>
@@ -802,6 +802,7 @@ function drawStay(root, job) {
           send('accept', { key: job.key, start: job.start, end: job.end });
       });
     }
+    if (!job.cancelled) root.append(stayCal(job));   // calendar first, so you see the dates before you answer
     // "Can you do Dec 13-20?"  ->  "Yes!"
     const me = $('sitter').value;
     const allBox = make('div', '', 'card');
@@ -834,7 +835,6 @@ function drawStay(root, job) {
     if (manualBtn) moreOpts.append(manualBtn);
     if (isAdmin) allBox.append(moreOpts);
     if (!job.cancelled) root.append(allBox);
-    if (!job.cancelled) root.append(stayCal(job));
     // Admin: every day of the stay, who is on it, approve people, or put someone on a day
     if (isAdmin && !job.cancelled) {
       const adminBox = make('div', '', 'card');
