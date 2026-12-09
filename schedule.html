@@ -304,7 +304,7 @@ async function send(task, details = {}) {
         localStorage.setItem(ADMIN_KEY, isAdmin ? adminCode : '');
       } catch (err) {}
       $('code-box').hidden = true;
-      let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : task === 'cantdo' ? 'Client emailed ✓ The stay moved to Cancelled.' : task === 'dropall' ? 'You are off this job ✓ (the family was emailed if it was approved)' : task === 'drop' ? 'Removed ✓ (if it was approved, the family was emailed)' : (task === 'yes' || task === 'plan' || task === 'setday' || task === 'claim') ? 'Saved ✓' : '';
+      let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : task === 'cantdo' ? 'Client emailed ✓ The stay moved to Cancelled.' : task === 'confirm' ? 'Confirmed ✓' : task === 'dropall' ? 'You are off this job ✓ (the family was emailed if it was approved)' : task === 'drop' ? 'Removed ✓ (if it was approved, the family was emailed)' : (task === 'yes' || task === 'plan' || task === 'setday' || task === 'claim') ? 'Saved ✓' : '';
       if (data.ok && task === 'claim' && data.overlap) done = '⚠ Saved, but it overlaps someone else. Mimi has to approve it.';
       $('status').textContent = data.ok ? done : PROBLEMS[data.error] || "That didn't work.";
     } else {
@@ -535,12 +535,16 @@ function blockRow(job, day, b) {
   const dot = make('i', '', 'dot' + (b.status !== 'approved' ? ' waiting' : '')); dot.style.background = COLORS[b.sitter] || '#888';
   const text = make('div', '', 'btext');
   text.append(make('strong', b.sitter + (mine ? ' (you)' : '')), make('span', timeText(b)),
-    make('span', b.status === 'approved' ? '✓ covered' : b.status === 'overlap' ? '⚠ overlaps someone · needs Mimi to OK' : 'waiting for OK', 'who ' + (b.status === 'approved' ? 'approved' : 'waiting')));
+    make('span', b.status === 'approved' ? '✓ covered' : b.status === 'overlap' ? '⚠ overlaps someone · needs Mimi to OK' : b.status === 'assigned' ? (mine ? '👉 You were put on this job. Please confirm.' : '⏳ waiting for ' + b.sitter + ' to confirm') : 'waiting for OK', 'who ' + (b.status === 'approved' ? 'approved' : 'waiting')));
   row.append(dot, text);
   const where = { key: job.key, date: day.date, half: b.id };
   const actions = make('div', '', 'actions');
-  if (isAdmin && b.status !== 'approved' && (b.status !== 'overlap' || $('sitter').value === 'Mimi')) actions.append(button('Approve', 'approve', where));
-  if (mine && b.status === 'approved') {
+  if (isAdmin && b.status !== 'approved' && b.status !== 'assigned' && (b.status !== 'overlap' || $('sitter').value === 'Mimi')) actions.append(button('Approve', 'approve', where));
+  if (mine && b.status === 'assigned') {
+    // someone (Mimi) put me on this job: say yes or no
+    const yes = button('Confirm', 'confirm', where);
+    actions.append(yes, button("I can't do this", 'drop', where, true));
+  } else if (mine && b.status === 'approved') {
     // already approved, but plans change: you can back out. The family gets an email so someone picks it up.
     const out = make('button', "I can't do this anymore", 'plain'); out.disabled = busy;
     out.addEventListener('click', () => { if (confirm('Take yourself off ' + niceDate(day.date) + ', ' + timeText(b) + '? The family will be emailed so someone else can pick it up.')) send('drop', where); });
@@ -674,7 +678,9 @@ function draw() {
     let seen = null; const SEEN = 'tfh-seen-' + me;
     try { seen = JSON.parse(localStorage.getItem(SEEN)); } catch (err) {}
     if (!Array.isArray(seen)) seen = mineIds;   // first visit: nothing is "new"
-    const news = me ? mineIds.filter(x => seen.indexOf(x) === -1).length : 0;
+    let toConfirm = 0;   // jobs someone put me on that wait for my yes: always shown until I answer
+    jobs.filter(j => !j.cancelled).forEach(j => j.days.forEach(d => d.blocks.forEach(b => { if (b.sitter === me && b.status === 'assigned') toConfirm++; })));
+    const news = (me ? mineIds.filter(x => seen.indexOf(x) === -1).length : 0) + toConfirm;
     if (view === 'mine' || !localStorage.getItem(SEEN)) { try { localStorage.setItem(SEEN, JSON.stringify(mineIds)); } catch (err) {} }
     // the number on the app's home-screen icon (works when the app is installed)
     try { if (navigator.setAppBadge) (need + news) ? navigator.setAppBadge(need + news) : navigator.clearAppBadge(); } catch (err) {}
@@ -712,7 +718,7 @@ function draw() {
     root.append(make('h2', 'Pick a stay'));
     // Mom + Parker: anything waiting for a yes or no
     const requests = [];
-    jobs.filter(j => !j.cancelled).forEach(j => j.days.forEach(d => d.blocks.forEach(b => { if (b.status !== 'approved' && (b.status !== 'overlap' || $('sitter').value === 'Mimi')) requests.push({ job: j, day: d, b }); })));
+    jobs.filter(j => !j.cancelled).forEach(j => j.days.forEach(d => d.blocks.forEach(b => { if (b.status !== 'approved' && b.status !== 'assigned' && (b.status !== 'overlap' || $('sitter').value === 'Mimi')) requests.push({ job: j, day: d, b }); })));
     if (isAdmin && requests.length) {
       const box = make('div', '', 'card');
       box.append(make('h2', 'Waiting for your OK (' + requests.length + ')'));
@@ -787,7 +793,7 @@ function draw() {
     if (isAdmin) {
       SITTERS.forEach(n => whoAll.add(new Option(n === me ? n + ' (me)' : n, n)));
       whoAll.value = me;
-      const lab = make('label', 'Who is it for?'); lab.append(whoAll); allBox.append(lab);
+      const lab = make('label', 'Who is it for? (someone else gets an email and must confirm)'); lab.append(whoAll); allBox.append(lab);
     }
     const yesAll = make('button', '✅ Yes, I can do all of it'); yesAll.disabled = busy;
     yesAll.addEventListener('click', () => send('yes', { key: job.key, who: isAdmin ? whoAll.value : '' }));

@@ -35,6 +35,7 @@ function schedule_(d) {
 
   let error = '';
   if (d.task !== 'schedule-list') error = changeSchedule_(d, admin);
+  try { sendAssignedEmails_(); } catch (err) { console.error('assigned emails: ' + err); }
   // keep the Google Calendar copy up to date; if Calendar.gs is missing or fails, the schedule still works
   if (d.task !== 'schedule-list' && !error) { try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); } }
   return json_({ ok: !error, error: error, admin: admin, jobs: listJobs_(), sentTo: SENT_TO_, overlap: OVERLAP_ });
@@ -147,6 +148,9 @@ function changeSchedule_(d, admin) {
   if (d.task === 'schedule-drop') {
     if (!admin && block.sitter !== d.sitter) return 'admin only';   // you can always take YOUR OWN time off, even after it was approved
     sheet.deleteRow(row);
+    if (block.status === 'assigned' && block.sitter === d.sitter) {   // turned down a job Mimi assigned
+      try { familyMail_(d.sitter + ' can\'t do it: ' + job.pets + ' (' + job.client + ')', d.sitter + ' said no to ' + longDate_(day.date) + ', ' + minText_(block.from) + ' to ' + minText_(block.to) + '. It needs someone else.\n\n' + SCHEDULE_URL); } catch (err) { console.error('family mail: ' + err); }
+    }
     if (block.status === 'approved' && block.sitter !== d.sitter) {   // someone else took it off: tell that sitter
       try { mailSitterNote_(block.sitter, 'Your time was removed: ' + job.pets + ' (' + job.client + ')', 'Hi ' + block.sitter + ',\n\n' + d.sitter + ' removed your time on ' + longDate_(day.date) + ', ' + minText_(block.from) + ' to ' + minText_(block.to) + '. Ask them if that was a mistake.'); } catch (err) { console.error('sitter note: ' + err); }
     }
@@ -157,6 +161,12 @@ function changeSchedule_(d, admin) {
            'That time now needs someone. Open the schedule and tap Stays:', 'https://parkeri78.github.io/tails-from-home/schedule.html'].join('\n'));
       } catch (err) { console.error('family mail: ' + err); }
     }
+    return '';
+  }
+  if (d.task === 'schedule-confirm') {   // the assigned sitter says yes
+    if (block.status !== 'assigned' || (!admin && block.sitter !== d.sitter)) return 'list changed';
+    sheet.getRange(row, 5).setValue('approved');
+    if (job.accepted) { try { mailSitterJob_(job, block.sitter, [{ date: day.date, id: block.id, from: block.from, to: block.to }], 'Hi ' + block.sitter + '! Thanks for confirming. Here are the details. 🐾'); } catch (err) { console.error('sitter email: ' + err); } }
     return '';
   }
   if (!admin) return 'admin only';
@@ -175,7 +185,9 @@ function addBlock_(sheet, job, day, from, to, who, admin, actor) {
   if (day.blocks.some(b => b.id === id)) return false;
   const clash = day.blocks.some(b => b.sitter !== who && from < b.to && b.from < to);
   if (clash) OVERLAP_ = true;
-  const status = clash ? (actor === 'Mimi' && admin ? 'approved' : 'overlap') : (admin ? 'approved' : 'waiting');
+  const assigned = admin && actor !== who;   // an admin put someone else on the job: that person must confirm
+  const status = clash ? (actor === 'Mimi' && admin ? 'approved' : 'overlap') : assigned ? 'assigned' : (admin ? 'approved' : 'waiting');
+  if (status === 'assigned') noteAssigned_(job, actor, who, day.date, from, to);
   sheet.appendRow([job.key, day.date, id, who, status, clean_(job.client), clean_(job.pets), new Date(), from, to]);
   return true;
 }

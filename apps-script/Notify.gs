@@ -139,3 +139,19 @@ function teamTextForClient_(job) {
   names.forEach(n => out.push('  ' + n + (phones[n] ? ': ' + phones[n] : '')));
   return out.join('\n');
 }
+
+// ---------- "Mimi put you on this job, please confirm" ----------
+let ASSIGNED_ = null;   // collected during one request: { job, actor, who: { Grace: [text, ...] } }
+
+function noteAssigned_(job, actor, who, date, from, to) {
+  ASSIGNED_ = ASSIGNED_ || { job: job, actor: actor, who: {} };
+  (ASSIGNED_.who[who] = ASSIGNED_.who[who] || []).push('- ' + longDate_(date) + ', ' + minText_(from) + ' to ' + minText_(to) + (to > 1440 ? ' (next day)' : ''));
+}
+
+/** One email per sitter (not one per day) asking them to confirm. */
+function sendAssignedEmails_() {
+  if (!ASSIGNED_) return;
+  const a = ASSIGNED_; ASSIGNED_ = null;
+  Object.keys(a.who).forEach(who => mailSitterNote_(who, 'Please confirm: ' + a.job.pets + ' (' + a.job.client + ')',
+    'Hi ' + who + ',\n\n' + a.actor + ' put you on this job:\n' + a.who[who].join('\n') + '\n\nPlease open the schedule, tap My jobs, and tap Confirm (or "I can\'t do this").'));
+}
