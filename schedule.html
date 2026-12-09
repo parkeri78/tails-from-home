@@ -185,6 +185,8 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .linkish { border: 0 !important; background: transparent !important; color: var(--accent) !important; padding: 4px 0; min-height: 36px; font-size: .85rem; }
   .sharedhrs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; font-size: .9rem; }
   .sharedhrs select { width: auto; margin: 0; }
+  .savebar { position: sticky; bottom: 78px; z-index: 15; padding: 8px 0; background: linear-gradient(transparent, var(--cream) 30%); }
+  .savebar button { width: 100%; min-height: 56px; font-size: 1.15rem; }
 </style>
 </head>
 <body>
@@ -525,7 +527,8 @@ function planEditor(job, whoSelect) {
     planning = '';
     send('plan', { key: job.key, items, who: whoSelect ? whoSelect.value : '' });
   });
-  box.append(make('p', "Untick the days you can't do. Set your hours on the right.", 'small'), list, sharedBox, save);
+  const saveBar = make('div', '', 'savebar'); saveBar.append(save);
+  box.append(make('p', "Untick the days you can't do. Set your hours on the right.", 'small'), list, sharedBox, saveBar);
   return box;
 }
 
@@ -812,7 +815,8 @@ function draw() {
     else {
       const c = make('button', 'Confirm booking + email client'); c.disabled = busy;
       c.addEventListener('click', () => {
-        if (confirm('Email ' + job.client + ' "Yes, we can do it!" for ' + dateRange(job) + '?'))
+        const lines = job.days.map(d => niceDate(d.date) + ':  ' + (d.blocks.length ? [...new Set(d.blocks.map(b => b.sitter + (b.status === 'approved' ? '' : ' (not OK yet)')))].join(', ') : '⚠ NOBODY YET'));
+        if (confirm('Email ' + job.client + ' "Yes, we can do it!"?\n\nWho is on each day:\n' + lines.join('\n') + '\n\nSend the email?'))
           send('accept', { key: job.key, start: job.start, end: job.end });
       });
       root.append(c);
