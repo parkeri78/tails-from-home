@@ -47,6 +47,24 @@ function changeSchedule_(d, admin) {
   if (d.task === 'schedule-accept') return admin ? acceptBooking_(job, d) : 'admin only';   // Mom (admin) gives the final OK
   if (d.task === 'schedule-changeok' || d.task === 'schedule-changeno') return admin ? resolveChange_(job, d) : 'admin only';
   if (d.task === 'schedule-cantdo') return admin ? cantDoStay_(job) : 'admin only';   // we cannot do this job any more: tell the client
+  if (d.task === 'schedule-dropall') {   // "I can't do this whole booking anymore": takes all of MY times off this stay
+    if (job.cancelled) return 'list changed';
+    const sh = sheet_('Schedule', SCHEDULE_HEADERS);
+    const mine = [];
+    job.days.forEach(day => day.blocks.forEach(b => { if (b.sitter === d.sitter) mine.push({ day: day, b: b }); }));
+    if (!mine.length) return 'list changed';
+    mine.forEach(m => { const r = findSlotRow_(sh, job.key, { date: m.day.date, half: m.b.id }); if (r) sh.deleteRow(r); });   // row numbers shift, so look each one up again
+    const was = mine.filter(m => m.b.status === 'approved');
+    if (was.length) {
+      try {
+        familyMail_('Needs cover: ' + job.pets + ' (' + job.client + ')',
+          [d.sitter + ' can no longer do ' + job.pets + ' (' + job.client + '). These times now need someone:']
+            .concat(was.map(m => '- ' + longDate_(m.day.date) + ', ' + minText_(m.b.from) + ' to ' + minText_(m.b.to)))
+            .concat(['', 'Open the schedule and tap Stays:', 'https://parkeri78.github.io/tails-from-home/schedule.html']).join('\n'));
+      } catch (err) { console.error('family mail: ' + err); }
+    }
+    return '';
+  }
   if (d.task === 'schedule-restore') return admin ? restoreStay_(job) : 'admin only';   // bring a cancelled stay back
   if (job.cancelled) return 'list changed';   // nothing else can change on a cancelled stay
   const sheet = sheet_('Schedule', SCHEDULE_HEADERS);
