@@ -174,6 +174,17 @@ details.more[open] > summary::after { content: ' ▴'; }
 details.more[open] > summary { margin-bottom: 10px; }
 button.bigyes { display: block; width: 100%; min-height: 72px; font-size: 1.4rem; background: var(--green); border-radius: 16px; margin: 8px 0 10px; }
 button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px; }
+  .dayrow { border: 2px solid #eadfcd; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; background: #fff; }
+  .dayrow.on { border-color: var(--green); }
+  .dayrow .tick { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: transparent; color: var(--navy); text-align: left; padding: 4px 0; }
+  .dayrow .cbx { font-size: 1.8rem; line-height: 1; }
+  .dayrow .hrs { margin-top: 4px; }
+  .dayrow .planhrs { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .dayrow .planhrs select { flex: 1; width: auto; margin: 0; min-width: 0; }
+  .xbtn { padding: 4px 10px; min-height: 40px; }
+  .linkish { border: 0 !important; background: transparent !important; color: var(--accent) !important; padding: 4px 0; min-height: 36px; font-size: .85rem; }
+  .sharedhrs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; font-size: .9rem; }
+  .sharedhrs select { width: auto; margin: 0; }
 </style>
 </head>
 <body>
@@ -454,9 +465,8 @@ function gapNotes(job, date) {
 // "Yes, but only some days or hours": a small row of dates. Tap a date you can do, then set the time you can be there.
 function planEditor(job, whoSelect) {
   const box = make('div', '', 'plan');
-  const chosen = {};   // date -> [[from, to], ...]
-  let active = '', editOne = false, allF = 300, allT = 1380;   // editOne: tapping a day edits its hours (instead of ticking it)
-  const chipsBox = make('div', '', 'daychips'), panel = make('div', '', 'daypanel');
+  const chosen = {};   // date -> [[from, to], ...]  (a day that is not here = not me)
+  let allF = 300, allT = 1380;
   const startHours = date => {
     let f = 300, t = 1380;
     if (date === job.start && job.arrive != null) f = job.arrive;
@@ -464,7 +474,6 @@ function planEditor(job, whoSelect) {
     if (t <= f) t = f + 180;
     return [f, t % 1440];
   };
-  const short = ([f, t]) => clock(f).replace(':00', '') + ' – ' + clock(t % 1440).replace(':00', '');
   const timeSelect = (pick, onChange) => {
     const s = make('select'); const times = new Set();
     for (let m = 0; m < 1440; m += 15) times.add(m);
@@ -474,56 +483,37 @@ function planEditor(job, whoSelect) {
     s.addEventListener('change', () => onChange(Number(s.value)));
     return s;
   };
-  const drawChips = () => {
-    chipsBox.replaceChildren();
-    job.days.forEach(day => {
-      const on = chosen[day.date];
-      const c = make('button', '', 'daychip' + (on ? ' on' : '') + (active === day.date ? ' active' : ''));
-      c.append(make('b', editOne ? '✏' : (on ? '☑' : '☐'), 'cbx'));
-      const txt = make('div', '', 'ctxt'); txt.append(make('strong', niceDate(day.date)), make('span', on ? on.map(short).join(', ') : 'Not me'));
-      c.append(txt);
-      c.addEventListener('click', () => {
-        if (!editOne) { if (chosen[day.date]) delete chosen[day.date]; else chosen[day.date] = [startHours(day.date)]; drawChips(); return; }
-        if (!chosen[day.date]) chosen[day.date] = [startHours(day.date)];
-        active = active === day.date ? '' : day.date;
-        drawChips(); drawPanel();
-      });
-      chipsBox.append(c);
-    });
-  };
-  const drawPanel = () => {
-    panel.replaceChildren();
-    if (!active) return;
-    const pairs = chosen[active];
-    panel.append(make('strong', niceDate(active) + ': what time can you be there?'));
-    pairs.forEach((pr, idx) => {
-      const w = make('div', '', 'planhrs');
-      const fl = timeSelect(pr[0] % 1440, v => { pr[0] = v; drawChips(); }), tl = timeSelect(pr[1] % 1440, v => { pr[1] = v; drawChips(); });
-      w.append(fl, make('span', 'to'), tl);
-      if (pairs.length > 1) { const x = make('button', '✕', 'plain'); x.addEventListener('click', () => { pairs.splice(idx, 1); drawChips(); drawPanel(); }); w.append(x); }
-      panel.append(w);
-    });
-    const row = make('div', '', 'actions');
-    const more = make('button', '＋ another time', 'plain');
-    more.addEventListener('click', () => { pairs.push([1080, 1380]); drawChips(); drawPanel(); });
-    const no = make('button', 'Not this day', 'plain');
-    no.addEventListener('click', () => { delete chosen[active]; active = ''; drawChips(); drawPanel(); });
-    const ok = make('button', 'OK');
-    ok.addEventListener('click', () => { active = ''; drawChips(); drawPanel(); });
-    row.append(ok, more, no); panel.append(row);
-  };
   job.days.forEach(day => { chosen[day.date] = [startHours(day.date)]; });
-  const sharedBox = make('div', '', 'planhrs');
-  const shared = () => {
-    sharedBox.replaceChildren();
-    const apply = () => { job.days.forEach(day => { if (chosen[day.date]) { const h = startHours(day.date); chosen[day.date] = [[day.date === job.start && job.arrive != null ? h[0] : allF, day.date === job.end && job.leave != null ? h[1] : allT]]; } }); drawChips(); };
-    sharedBox.append(make('span', 'Hours: '), timeSelect(allF, v => { allF = v; apply(); }), make('span', 'to'), timeSelect(allT, v => { allT = v; apply(); }));
+  const list = make('div', '', 'dayrows');
+  const drawRows = () => {
+    list.replaceChildren();
+    job.days.forEach(day => {
+      const pairs = chosen[day.date], row = make('div', '', 'dayrow' + (pairs ? ' on' : ''));
+      const left = make('button', '', 'tick plain');
+      left.append(make('b', pairs ? '☑' : '☐', 'cbx'), make('strong', niceDate(day.date)));
+      left.addEventListener('click', () => { if (chosen[day.date]) delete chosen[day.date]; else chosen[day.date] = [startHours(day.date)]; drawRows(); });
+      row.append(left);
+      if (pairs) {
+        const right = make('div', '', 'hrs');
+        pairs.forEach((pr, idx) => {
+          const w = make('div', '', 'planhrs');
+          w.append(timeSelect(pr[0] % 1440, v => { pr[0] = v; }), make('span', 'to'), timeSelect(pr[1] % 1440, v => { pr[1] = v; }));
+          if (pairs.length > 1) { const x = make('button', '✕', 'plain xbtn'); x.addEventListener('click', () => { pairs.splice(idx, 1); drawRows(); }); w.append(x); }
+          right.append(w);
+        });
+        const add = make('button', '＋ another time this day', 'plain linkish');
+        add.addEventListener('click', () => { pairs.push([1080, 1380]); drawRows(); });
+        right.append(add);
+        row.append(right);
+      } else row.append(make('span', 'Not me', 'small'));
+      list.append(row);
+    });
   };
-  shared();
-  const modeBtn = make('button', '✏ Change the hours of one day', 'plain wide');
-  modeBtn.addEventListener('click', () => { editOne = !editOne; active = ''; modeBtn.textContent = editOne ? '✔ Done changing hours' : '✏ Change the hours of one day'; hint.textContent = editOne ? 'Tap a day to change its hours.' : 'Tap a day to untick it (days you can\'t do).'; drawChips(); drawPanel(); });
-  const hint = make('p', "Tap a day to untick it (days you can't do).", 'small');
-  drawChips();
+  drawRows();
+  // same hours for every ticked day (shortcut)
+  const sharedBox = make('div', '', 'planhrs sharedhrs');
+  const applyAll = () => { job.days.forEach(day => { if (chosen[day.date]) { const h = startHours(day.date); chosen[day.date] = [[day.date === job.start && job.arrive != null ? h[0] : allF, day.date === job.end && job.leave != null ? h[1] : allT]]; } }); drawRows(); };
+  sharedBox.append(make('span', 'Same hours for all ticked days: '), timeSelect(allF, v => { allF = v; applyAll(); }), make('span', 'to'), timeSelect(allT, v => { allT = v; applyAll(); }));
   const save = make('button', 'Save'); save.disabled = busy;
   save.addEventListener('click', () => {
     const items = [];
@@ -531,11 +521,11 @@ function planEditor(job, whoSelect) {
       const from = f % 1440; let to = t % 1440; if (to <= from) to += 1440;
       items.push({ date, from, to: Math.min(to, from + 960, 2160) });
     }));
-    if (!items.length) { $('status').textContent = 'Pick at least one day you can do.'; return; }
+    if (!items.length) { $('status').textContent = 'Tick at least one day you can do.'; return; }
     planning = '';
     send('plan', { key: job.key, items, who: whoSelect ? whoSelect.value : '' });
   });
-  box.append(hint, chipsBox, sharedBox, modeBtn, panel, save);
+  box.append(make('p', "Untick the days you can't do. Set your hours on the right.", 'small'), list, sharedBox, save);
   return box;
 }
 
