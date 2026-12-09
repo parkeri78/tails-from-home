@@ -147,6 +147,9 @@ function changeSchedule_(d, admin) {
   if (d.task === 'schedule-drop') {
     if (!admin && block.sitter !== d.sitter) return 'admin only';   // you can always take YOUR OWN time off, even after it was approved
     sheet.deleteRow(row);
+    if (block.status === 'approved' && block.sitter !== d.sitter) {   // someone else took it off: tell that sitter
+      try { mailSitterNote_(block.sitter, 'Your time was removed: ' + job.pets + ' (' + job.client + ')', 'Hi ' + block.sitter + ',\n\n' + d.sitter + ' removed your time on ' + longDate_(day.date) + ', ' + minText_(block.from) + ' to ' + minText_(block.to) + '. Ask them if that was a mistake.'); } catch (err) { console.error('sitter note: ' + err); }
+    }
     if (block.status === 'approved') {   // it was covered, now it is open again: tell the family so someone picks it up
       try {
         familyMail_('Needs cover: ' + job.pets + ' (' + job.client + ') on ' + longDate_(day.date),
@@ -160,6 +163,7 @@ function changeSchedule_(d, admin) {
   if (d.task === 'schedule-approve') {
     if (block.status === 'overlap' && d.sitter !== 'Mimi') return 'only mimi';   // overlapping times: Mimi decides
     sheet.getRange(row, 5).setValue('approved');
+    if (job.accepted) { try { mailSitterJob_(job, block.sitter, [{ date: day.date, id: block.id, from: block.from, to: block.to }], 'Hi ' + block.sitter + '! You were just approved for this booking. 🐾'); } catch (err) { console.error('sitter email: ' + err); } }
     return '';
   }
   return 'list changed';
@@ -231,6 +235,7 @@ function acceptBooking_(job, d) {
   sheet.getRange(1, ACCEPTED_BY_COL).setValue('Accepted by').setFontWeight('bold');
   sheet.getRange(stay.row, ACCEPTED_COL).setValue(new Date());
   sheet.getRange(stay.row, ACCEPTED_BY_COL).setValue(d.sitter);
+  try { notifySittersOfAccept_(job); } catch (err) { console.error('sitter emails: ' + err); }   // job details + calendar invite to each sitter
   return '';
 }
 
@@ -342,5 +347,6 @@ function cantDoStay_(job) {
   const sheet = bookings_();
   sheet.getRange(1, CANCELLED_COL).setValue('Cancelled').setFontWeight('bold');
   sheet.getRange(stay.row, CANCELLED_COL).setValue(new Date());
+  try { notifySittersOfCancel_(job, 'We told the client we can no longer do this booking.'); } catch (err) { console.error('sitter note: ' + err); }
   return '';
 }

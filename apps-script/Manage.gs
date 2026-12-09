@@ -57,8 +57,10 @@ function manage_(d) {
 
   if (d.task === 'cancel') {
     if (!stay.cancelled) {
+      const jobNow = listJobs_().filter(j => j.key === stay.key)[0];   // before it is marked cancelled, so we know who was on it
       sheet.getRange(1, CANCELLED_COL).setValue('Cancelled').setFontWeight('bold');
       sheet.getRange(stay.row, CANCELLED_COL).setValue(new Date());
+      try { if (jobNow) notifySittersOfCancel_(jobNow, stay.client + ' cancelled this booking.'); } catch (err) { console.error('sitter note: ' + err); }
       stay.cancelled = true;
       try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); }
       familyMail_('Cancelled: ' + stay.pets + ' (' + stay.client + ')', [
