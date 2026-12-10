@@ -473,7 +473,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v67</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v68</div>
 </header>
 
 <main>
@@ -528,6 +528,7 @@ const $ = id => document.getElementById(id);
 let jobs = [], isAdmin = false, busy = false, unlocked = false;
 let adminView = true;   // no more Admin switch: everyone with the family passcode can do everything
 const adminOn = () => isAdmin && adminView;
+const assignOn = () => false;   // 2026-12-10: no more 'put someone else on a job'. People say Yes for themselves.
 let planning = '';   // the stay whose 'only some days or hours' list is open
 let picking = null;   // the part someone is choosing hours for: { key, date, half }
 let view = 'easy', monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -737,8 +738,8 @@ function picker(job, day) {
     clash.hidden = !hit;
     clash.textContent = hit ? 'Someone else is also on this time.' : '';
   };
-  const who = () => adminOn() ? whoSel.value : '';
-  if (adminOn()) {
+  const who = () => assignOn() ? whoSel.value : '';
+  if (assignOn()) {
     SITTERS.filter(n => n !== 'Mimi').forEach(n => whoSel.add(new Option(n === $('sitter').value ? n + ' (me)' : n, n)));   // Mimi is the one adding people
     whoSel.value = whoSel.querySelector('[value="' + $('sitter').value + '"]') ? $('sitter').value : (whoSel.querySelector('[value="Grace"]') ? 'Grace' : whoSel.options[0].value);
     whoSel.addEventListener('change', showClash);
@@ -764,19 +765,19 @@ function picker(job, day) {
   addTime.addEventListener('click', () => { extras.push({ from: Math.min(to % 1440 + 60, 1380), tod: Math.min(to % 1440 + 180, 1439) }); drawExtras(); });
   const claimDetails = () => ({ key: job.key, dates: [day.date], from, to, who: who(), extra: extras.map(slotOf) });
   // Admin (Mom): just put them on the day with the usual hours. Choosing hours is optional.
-  const quick = () => adminOn() && hoursBox.hidden;
+  const quick = () => assignOn() && hoursBox.hidden;
   const usualClaim = () => { const u = usualHours(job, day.date); return { key: job.key, dates: [day.date], from: u[0], to: u[1] <= u[0] ? u[1] + 1440 : u[1], who: who() }; };
-  const save = make('button', adminOn() ? 'Put them on this day' : 'Save my time'); save.disabled = busy;
+  const save = make('button', assignOn() ? 'Put them on this day' : 'Save my time'); save.disabled = busy;
   save.addEventListener('click', () => { picking = null; send('claim', quick() ? usualClaim() : claimDetails()); });
   const back = make('button', 'Cancel', 'plain');
   back.addEventListener('click', () => { picking = null; draw(); });
-  if (adminOn()) {
+  if (assignOn()) {
     const more1 = make('button', 'Save and add another person', 'plain'); more1.disabled = busy;
     more1.addEventListener('click', () => { send('claim', quick() ? usualClaim() : claimDetails()); });   // panel stays open for the next person
     buttons.append(save, more1, back);
   } else buttons.append(save, back);
   const hoursBox = make('div'); hoursBox.append(make('strong', 'What time can you be there?'), row, sum, extraBox, addTime, warn);
-  if (adminOn()) {
+  if (assignOn()) {
     hoursBox.hidden = true;
     const usualU = usualHours(job, day.date);
     const hint = make('p', 'All day unless you pick hours (' + hoursText(usualU) + ').', 'small');
@@ -877,7 +878,7 @@ function stayCal(job) {
   const need = make('span'), nd = make('b', '', 'nobody'); need.append(nd, 'Needs someone');
   const mineL = make('span'), md = make('b', '', 'mineSw'); mineL.append(md, '★ You');
   legend.append(need, mineL); card.append(legend);
-  card.append(make('p', 'Tap a day to see who is on it' + (adminOn() ? ', remove someone, or put someone on it.' : ' or change your hours.'), 'small'));
+  card.append(make('p', 'Tap a day to see who is on it' + (assignOn() ? '' : ', or say Yes for yourself.'), 'small'));
   const byDate = {}; job.days.forEach(d => { byDate[d.date] = d; });
   const others = {};   // other stays on the greyed days (faint hint only)
   jobs.filter(j => !j.cancelled && j.key !== job.key).forEach(j => j.days.forEach(d => { (others[d.date] = others[d.date] || []).push({ j, d }); }));
@@ -909,7 +910,7 @@ function stayCal(job) {
         here.forEach(x => (x.d.blocks.length ? x.d.blocks : [{ sitter: '' }]).forEach(b => { const i = make('i'); i.style.background = COLORS[b.sitter] || '#fff'; bar.append(i); }));
         cell.append(bar, make('span', here.map(x => x.j.pets).join(', '), 'pn'));
       }
-      if (day) cell.addEventListener('click', () => { const closing = stayDay.key === job.key && stayDay.date === date; stayDay = closing ? { key: '', date: '' } : { key: job.key, date: date }; picking = (!closing && adminOn()) ? { key: job.key, date: date } : null; draw(); });
+      if (day) cell.addEventListener('click', () => { const closing = stayDay.key === job.key && stayDay.date === date; stayDay = closing ? { key: '', date: '' } : { key: job.key, date: date }; picking = (!closing && assignOn()) ? { key: job.key, date: date } : null; draw(); });
       grid.append(cell);
       const pos = m.getDay() + k;   // end of a week: the tapped day opens right under its week
       if (stayDay.key === job.key && (pos % 7 === 0 || k === n)) {
@@ -1134,7 +1135,7 @@ function drawCalView(root) {
     cell.addEventListener('click', () => {
       calSel = calSel === date ? '' : date;
       const firstHere = (byDate[date] || [])[0];   // admin: go straight to 'put someone on'
-      picking = (calSel && firstHere && adminOn()) ? { key: firstHere.job.key, date: date } : null; draw();
+      picking = (calSel && firstHere && assignOn()) ? { key: firstHere.job.key, date: date } : null; draw();
     });
     grid.append(cell);
     const pos = monthStart.getDay() + n;   // which box in the grid this is (1-based)
