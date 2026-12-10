@@ -473,7 +473,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v72</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v73</div>
 </header>
 
 <main>
@@ -1259,8 +1259,6 @@ function drawStay(root, job) {
 function draw() {
   const root = $('screen'), me = $('sitter').value;
   root.replaceChildren();
-  const mimiOpt = [...$('sitter').options].find(o => o.text === 'Mimi');
-  mimiOpt.hidden = mimiOpt.disabled = !isAdmin;   // only an admin can pick Mimi
   $('app').hidden = !unlocked;   // nothing shows until the family passcode is accepted
   $('viewbox').hidden = true;
   $('v-admin').className = adminView ? '' : 'plain'; $('v-family').className = adminView ? 'plain' : '';
@@ -1387,7 +1385,7 @@ $('gate-go').addEventListener('click', () => {
 
 try {
   $('code').value = localStorage.getItem(CODE_KEY) || '';
-  $('admin').value = localStorage.getItem(ADMIN_KEY) || '';
+  $('admin').value = ''; localStorage.removeItem(ADMIN_KEY);   // no admin any more: forget any old admin code
   $('sitter').value = localStorage.getItem(SITTER_KEY) || '';
   hadAdmin = Boolean($('admin').value);
 } catch (err) {}

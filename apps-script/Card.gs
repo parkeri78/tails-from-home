@@ -14,7 +14,7 @@
 const MAX_WRONG_CODES = 10;   // after this many wrong tries, cards pause for 1 hour
 const SITTERS = ['Mimi', 'Hisa', 'Grace', 'Griffin', 'Parker'];
 const SITTER_COL = 13, SENT_COL = 14;   // columns M and N
-const DAYS_BACK = 30;                   // how long a finished stay stays on the list
+const DAYS_BACK = 7;                    // a thank-you is sent within a week of the stay ending
 
 function sendCard_(d) {
   // 1. Check the family passcode
@@ -138,7 +138,7 @@ function listStays_(sitter) {
   });
   const mine = s => (!s.sitter && !helpers[s.key]) || s.sitter === sitter || (helpers[s.key] || []).indexOf(sitter) !== -1;
   return readStays_()
-    .filter(s => s.start && s.end && s.start <= today && s.end >= oldest && !s.cancelled)
+    .filter(s => s.start && s.end && s.end <= today && s.end >= oldest && !s.cancelled && !s.sent)   // finished in the last week, not thanked yet
     .filter(mine)
     .sort((a, b) => b.end.localeCompare(a.end))
     .slice(0, 20)

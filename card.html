@@ -340,6 +340,7 @@ function showStays() {
     (s.sitter ? '' : ' (no sitter yet)') + (s.sent ? ' ✓ thanked' : ''), i)));
   if (stays.length) list.add(new Option('Not on the list (type it in)', ''));
   list.value = '';
+  if (stays.length === 1 && !picked) { list.value = '0'; pickStay(); }   // only one finished stay to thank: pick it for them
 }
 
 // Fill in (or empty) the boxes that come from a booking
@@ -367,7 +368,7 @@ async function loadStays() {
     if (load !== latestLoad) return;   // a newer request is on the way
     if (data.ok) {
       stays = data.stays;
-      message = stays.length ? '' : 'No recent stays for you. Type it in below.';
+      message = stays.length ? 'Finished stays from the last week that you have not thanked yet.' : 'No finished stays to thank right now. You can type one in below.';
       try { localStorage.setItem(CODE_KEY, code); } catch (err) {}
       $('code-box').hidden = true;
     } else {
