@@ -473,7 +473,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v58</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v59</div>
 </header>
 
 <main>
@@ -1035,6 +1035,12 @@ function dayCard(job, day, withPets, adminDays) {
 // Days that still need someone (nobody yet, or the pet would be alone too long)
 // "Dates changed" red dot: remember each stay's dates the last time this person looked at it
 function datesMap() { try { return JSON.parse(localStorage.getItem('tfh-dates-' + $('sitter').value)) || {}; } catch (err) { return {}; } }
+function wasOf(job) {   // the server's old dates, or (older changes) the dates this phone saw last
+  if (job.was) return job.was;
+  const m = datesMap(), v = m[job.key];
+  if (v && v !== job.start + '|' + job.end) { const p = v.split('|'); return { start: p[0], end: p[1] }; }
+  return null;
+}
 function datesChanged(job) { const m = datesMap(), now = job.start + '|' + job.end; return m[job.key] !== undefined && m[job.key] !== now; }
 function ackDates(jobList) {
   const m = datesMap(); let dirty = false;
@@ -1141,12 +1147,13 @@ function drawCalView(root) {
 // The inside of one stay (opens right under the stay in the list)
 function drawStay(root, job) {
   const holder = make('div', '', 'staybody'); const realRoot = root; root = holder;
-    if (job.was) {
+    const was = wasOf(job);
+    if (was) {
       const box = make('div', '', 'card');
       box.append(make('h2', '⚠ Client changed the dates'));
-      box.append(make('p', 'Was: ' + niceDate(job.was.start) + ' to ' + niceDate(job.was.end), 'small'));
+      box.append(make('p', 'Was: ' + niceDate(was.start) + ' to ' + niceDate(was.end), 'small'));
       box.append(make('p', 'Now: ' + dateRange(job), 'small approved'));
-      const newDays = job.days.filter(d => d.date < job.was.start || d.date > job.was.end);
+      const newDays = job.days.filter(d => d.date < was.start || d.date > was.end);
       if (newDays.length) box.append(make('p', 'New days that need someone: ' + newDays.map(d => niceDate(d.date)).join(', '), 'small waiting'));
       root.append(box);
     }
@@ -1279,7 +1286,7 @@ function draw() {
     mineJobs.forEach(j => {
       const mine = j.days.filter(d => d.blocks.some(b => b.sitter === me));
       const ok = mine.every(d => d.blocks.some(b => b.sitter === me && b.status === 'approved'));
-      const bb = bigButton(j.pets + ' (' + j.client + ')', [[dateRange(j)], ...(j.was ? [['⚠ Dates changed. Was ' + niceDate(j.was.start) + ' to ' + niceDate(j.was.end), 'need']] : []), ['You: ' + mine.length + ' day' + (mine.length > 1 ? 's' : '') + (ok ? ' · you are on it ✓' : ' · waiting for OK'), ok ? 'ok' : 'need']], () => toggleStay(j.key));
+      const bb = bigButton(j.pets + ' (' + j.client + ')', [[dateRange(j)], ...(wasOf(j) ? [['⚠ Dates changed. Was ' + niceDate(wasOf(j).start) + ' to ' + niceDate(wasOf(j).end), 'need']] : []), ['You: ' + (mine.length > 3 ? mine.length + ' days' : mine.map(d => niceDate(d.date)).join(', ')) + (ok ? ' · you are on it ✓' : ' · waiting for OK'), ok ? 'ok' : 'need']], () => toggleStay(j.key));
       const isOpen = screen === 'days' && curKey === j.key; if (isOpen) bb.classList.add('open');
       root.append(bb); if (isOpen) drawStay(root, j);
     });
@@ -1294,7 +1301,7 @@ function draw() {
       const n = emptyDays(j);
       const bb = bigButton(j.pets + ' (' + j.client + ')', [
         [dateRange(j)],
-        ...(j.was ? [['⚠ Dates changed. Was ' + niceDate(j.was.start) + ' to ' + niceDate(j.was.end), 'need']] : []),
+        ...(wasOf(j) ? [['⚠ Dates changed. Was ' + niceDate(wasOf(j).start) + ' to ' + niceDate(wasOf(j).end), 'need']] : []),
         n ? ['Needs someone', 'need'] : ['Covered ✓', 'ok']
       ], () => toggleStay(j.key));
       const isOpen = screen === 'days' && curKey === j.key; if (isOpen) bb.classList.add('open');
