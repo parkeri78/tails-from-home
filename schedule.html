@@ -473,7 +473,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v56</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v57</div>
 </header>
 
 <main>
@@ -1141,7 +1141,15 @@ function drawCalView(root) {
 // The inside of one stay (opens right under the stay in the list)
 function drawStay(root, job) {
   const holder = make('div', '', 'staybody'); const realRoot = root; root = holder;
-    if (datesChanged(job)) root.append(make('p', 'The client changed the dates. Check the days below.', 'small waiting'));
+    if (job.was) {
+      const box = make('div', '', 'card');
+      box.append(make('h2', 'Client rescheduled'));
+      box.append(make('p', 'Was: ' + niceDate(job.was.start) + ' to ' + niceDate(job.was.end), 'small'));
+      box.append(make('p', 'Now: ' + dateRange(job), 'small approved'));
+      const newDays = job.days.filter(d => d.date < job.was.start || d.date > job.was.end);
+      if (newDays.length) box.append(make('p', 'New days that need someone: ' + newDays.map(d => niceDate(d.date)).join(', '), 'small waiting'));
+      root.append(box);
+    }
     if (job.accepted) root.append(make('p', 'Booking confirmed ✓ The client got the yes email.', 'small approved'));
     else root.append(make('p', 'Not confirmed yet: ' + job.days.filter(d => d.blocks.some(b => b.status === 'approved')).length + ' of ' + job.days.length + ' days covered. The client gets the yes email when every day is covered.', 'small'));
     if (!job.cancelled) root.append(stayCal(job));   // calendar first, so you see the dates before you answer
@@ -1286,7 +1294,7 @@ function draw() {
       const n = emptyDays(j);
       const bb = bigButton(j.pets + ' (' + j.client + ')', [
         [dateRange(j)],
-        ...(datesChanged(j) ? [['Dates changed', 'need']] : []),
+        ...(j.was ? [['Rescheduled · was ' + niceDate(j.was.start) + ' to ' + niceDate(j.was.end), datesChanged(j) ? 'need' : '']] : []),
         n ? ['Needs someone', 'need'] : ['Covered ✓', 'ok']
       ], () => toggleStay(j.key));
       const isOpen = screen === 'days' && curKey === j.key; if (isOpen) bb.classList.add('open');

@@ -118,6 +118,7 @@ function readStays_() {
       sent: Boolean(v[SENT_COL - 1]),
       cancelled: Boolean(v[CANCELLED_COL - 1]),
       change: parseChange_(v[CHANGE_COL - 1]),
+      was: parseWas_(v[CHANGE_COL - 1]),
       arrive: typeof v[ARRIVE_COL - 1] === 'number' ? v[ARRIVE_COL - 1] : null,
       leave: typeof v[ARRIVE_COL] === 'number' ? v[ARRIVE_COL] : null
     };
@@ -147,6 +148,13 @@ function listStays_(sitter) {
 function parseChange_(value) {
   const p = String(value || '').split('|');
   return /^\d{4}-\d{2}-\d{2}$/.test(p[0]) && /^\d{4}-\d{2}-\d{2}$/.test(p[1]) ? { start: p[0], end: p[1] } : null;
+}
+
+/** What a stay looked like before the client changed it: "was:2026-12-13|2026-12-14|2026-12-10" -> { start, end, on }, or null. */
+function parseWas_(value) {
+  const p = String(value || '').replace(/^was:/, '').split('|');
+  if (!/^was:/.test(String(value || ''))) return null;
+  return /^\d{4}-\d{2}-\d{2}$/.test(p[0]) && /^\d{4}-\d{2}-\d{2}$/.test(p[1]) ? { start: p[0], end: p[1], on: p[2] || '' } : null;
 }
 
 /** Turns text into a short code that can't easily be read back. */

@@ -28,7 +28,10 @@ function manageToken_(key) {
 
 /** Email the family (the same people who get new-booking emails). */
 function familyMail_(subject, body) {
-  MailApp.sendEmail({ to: NOTIFY_EMAILS || Session.getEffectiveUser().getEmail(), subject: subject, body: body, name: 'Tails From Home' });
+  // always include Parker (from FAMILY_EMAILS) so he never misses a change
+  const to = [NOTIFY_EMAILS || Session.getEffectiveUser().getEmail()];
+  try { const p = familyEmails_().Parker; if (p && String(to[0]).toLowerCase().indexOf(p.toLowerCase()) === -1) to.push(p); } catch (err) {}
+  MailApp.sendEmail({ to: to.join(','), subject: subject, body: body, name: 'Tails From Home' });
 }
 
 /** "2026-12-05" must be a real date in the future, no more than a year away. */
@@ -86,7 +89,7 @@ function manage_(d) {
     // 2026-12-10: no admin approval any more. New dates are saved right away.
     const oldStart = stay.start, oldEnd = stay.end;
     sheet.getRange(stay.row, 9, 1, 2).setNumberFormat('@').setValues([[start, end]]);
-    sheet.getRange(stay.row, CHANGE_COL).clearContent();
+    sheet.getRange(stay.row, CHANGE_COL).setNumberFormat('@').setValue('was:' + [oldStart, oldEnd, day_(new Date())].join('|'));
     stay.start = start; stay.end = end; stay.change = null;
     // anyone signed up for days that are no longer part of the stay is taken off (and told below)
     const sched = sheet_('Schedule', SCHEDULE_HEADERS), values = sched.getDataRange().getValues();
@@ -96,8 +99,8 @@ function manage_(d) {
       if (values[i][0] === key && (date < start || date > end)) { dropped.push(values[i][3] + ' (' + date + ')'); sched.deleteRow(i + 1); }
     }
     try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); }
-    familyMail_('Dates changed: ' + stay.pets + ' (' + stay.client + ')', [
-      stay.client + ' changed the dates for ' + stay.pets + '. The schedule and calendar are already updated.',
+    familyMail_('Client rescheduled: ' + stay.pets + ' (' + stay.client + ')', [
+      stay.client + ' rescheduled the dates for ' + stay.pets + '. The schedule and calendar are already updated.',
       'Was: ' + longDate_(oldStart) + ' to ' + longDate_(oldEnd),
       'Now: ' + longDate_(start) + ' to ' + longDate_(end),
       dropped.length ? '\nTaken off the schedule (these days are gone): ' + dropped.join(', ') : '',
