@@ -198,7 +198,6 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .dayrow .planhrs { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
   .dayrow .planhrs select { flex: 1; width: auto; margin: 0; min-width: 0; }
   .helprow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; margin-bottom: 6px; border: 2px solid #eadfcd; }
-  #viewbox { margin-bottom: 12px; }
   .seg { display: flex; gap: 6px; }
   .seg button { flex: 1; min-height: 44px; font-size: .85rem; }
   .xbtn { padding: 4px 10px; min-height: 40px; }
@@ -473,14 +472,13 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v73</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v74</div>
 </header>
 
 <main>
   <p id="hi" class="hi"></p>
   <div id="code-box">
     <label>Family passcode <input id="code" type="password" maxlength="60"></label>
-    <input id="admin" type="hidden" value="">
     <button id="gate-go">Open</button>
   </div>
   <p id="status" aria-live="polite"></p>
@@ -491,9 +489,6 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
       <option>Mimi</option><option>Parker</option><option>Grace</option><option>Hisa</option><option>Griffin</option>
     </select>
   </label>
-  <div id="viewbox" hidden>
-    <div class="seg"><button id="v-family" class="plain">Family</button><button id="v-admin" class="plain">Admin</button></div>
-  </div>
   <div id="screen"></div>
   </div>
 </main>
@@ -502,7 +497,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 // Same web address as in script.js
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
 const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
-const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter', ADMIN_KEY = 'tfh-admin-code';
+const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
 const PROBLEMS = {
   'bad code': 'Wrong passcode. Check it and try again.',
   'bad time': 'Those hours are not allowed. Try again.',
@@ -526,9 +521,7 @@ const PROBLEMS = {
 
 const $ = id => document.getElementById(id);
 let jobs = [], isAdmin = false, busy = false, unlocked = false;
-let adminView = true;   // no more Admin switch: everyone with the family passcode can do everything
-const adminOn = () => isAdmin && adminView;
-const assignOn = () => false;   // 2026-12-10: no more 'put someone else on a job'. People say Yes for themselves.
+const adminOn = () => isAdmin;   // the server says yes to everyone with the family passcode
 let planning = '';   // the stay whose 'only some days or hours' list is open
 let picking = null;   // the part someone is choosing hours for: { key, date, half }
 let view = 'easy', monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -613,18 +606,17 @@ function aloneGaps(job, extra) {
 // ---------- Talk to our Google Sheet ----------
 async function send(task, details = {}) {
   if (busy) return;
-  const code = $('code').value.trim(), adminCode = $('admin').value.trim();
-  if (!code && !adminCode) { $('code-box').hidden = false; $('status').textContent = 'Type the family passcode ( ).'; return; }
+  const code = $('code').value.trim();
+  if (!code) { $('code-box').hidden = false; $('status').textContent = 'Type the family passcode ( ).'; return; }
   busy = true; $('status').textContent = 'One moment...'; draw();
   try {
     const res = await fetch(SCRIPT_URL, { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify({ action: 'card', task: 'schedule-' + task, code, adminCode, sitter: $('sitter').value, ...details }) });
+      body: JSON.stringify({ action: 'card', task: 'schedule-' + task, code, sitter: $('sitter').value, ...details }) });
     const data = await res.json();
     if (data.jobs) {
       jobs = data.jobs; isAdmin = data.admin; unlocked = true;
       try {
         localStorage.setItem(CODE_KEY, code);
-        localStorage.setItem(ADMIN_KEY, isAdmin ? adminCode : '');
       } catch (err) {}
       $('code-box').hidden = true;
       let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : task === 'cantdo' ? 'Client emailed ✓ The stay moved to Cancelled.' : task === 'confirm' ? 'Confirmed ✓' : task === 'help' ? 'Family emailed ✓ They will see the open days.' : task === 'offeryes' ? 'You are on the new days ✓' : task === 'offerno' ? 'OK, the family was emailed to find someone ✓' : task === 'dropall' ? 'You are off this job ✓ (the family was emailed if it was approved)' : task === 'drop' ? 'Removed ✓ (if it was approved, the family was emailed)' : (task === 'yes' || task === 'plan' || task === 'setday' || task === 'claim') ? 'Saved ✓' : '';
@@ -636,15 +628,11 @@ async function send(task, details = {}) {
       if (data.conflict) $('status').textContent = '⚠ ' + data.conflict + '. ' + (data.ok ? 'Other days were saved.' : 'Nothing was saved.');
     } else {
       jobs = []; isAdmin = false;
-      // These two answers still mean "the family passcode was right"
-      unlocked = data.error === 'pick your name' || data.error === 'mimi needs admin code';
+      // This answer still means "the family passcode was right"
+      unlocked = data.error === 'pick your name';
       if (unlocked) {
         try { localStorage.setItem(CODE_KEY, code); } catch (err) {}
         $('code-box').hidden = true;
-        if (data.error === 'mimi needs admin code') {
-          $('sitter').value = '';
-          try { localStorage.setItem(SITTER_KEY, ''); } catch (err) {}
-        }
       }
       if (data.error === 'bad code') $('code-box').hidden = false;
       $('status').textContent = PROBLEMS[data.error] || "That didn't work. Try Refresh.";
@@ -705,7 +693,6 @@ function picker(job, day) {
     return sel;
   };
   const fromVal = { textContent: '' }, toVal = { textContent: '' };
-  const whoSel = make('select');
   // The end time is always after the start. It may roll into the next morning.
   let figure = () => {
     let t = toTod;
@@ -739,13 +726,6 @@ function picker(job, day) {
     clash.hidden = !hit;
     clash.textContent = hit ? 'Someone else is also on this time.' : '';
   };
-  const who = () => assignOn() ? whoSel.value : '';
-  if (assignOn()) {
-    SITTERS.filter(n => n !== 'Mimi').forEach(n => whoSel.add(new Option(n === $('sitter').value ? n + ' (me)' : n, n)));   // Mimi is the one adding people
-    whoSel.value = whoSel.querySelector('[value="' + $('sitter').value + '"]') ? $('sitter').value : (whoSel.querySelector('[value="Grace"]') ? 'Grace' : whoSel.options[0].value);
-    whoSel.addEventListener('change', showClash);
-    const lab = make('label', 'Put this person on ' + niceDate(day.date) + ':'); lab.append(whoSel); box.append(lab);
-  }
 
   // The wheels are open right away: set the time you can be there, then save
   // More time slots for the same person on this day (e.g. morning AND night)
@@ -764,28 +744,14 @@ function picker(job, day) {
   };
   const addTime = make('button', '+ Add another time this day', 'linkish');
   addTime.addEventListener('click', () => { extras.push({ from: Math.min(to % 1440 + 60, 1380), tod: Math.min(to % 1440 + 180, 1439) }); drawExtras(); });
-  const claimDetails = () => ({ key: job.key, dates: [day.date], from, to, who: who(), extra: extras.map(slotOf) });
-  // Admin (Mom): just put them on the day with the usual hours. Choosing hours is optional.
-  const quick = () => assignOn() && hoursBox.hidden;
-  const usualClaim = () => { const u = usualHours(job, day.date); return { key: job.key, dates: [day.date], from: u[0], to: u[1] <= u[0] ? u[1] + 1440 : u[1], who: who() }; };
-  const save = make('button', assignOn() ? 'Put them on this day' : 'Save my time'); save.disabled = busy;
-  save.addEventListener('click', () => { picking = null; send('claim', quick() ? usualClaim() : claimDetails()); });
+  const claimDetails = () => ({ key: job.key, dates: [day.date], from, to, extra: extras.map(slotOf) });
+  const save = make('button', 'Save my time'); save.disabled = busy;
+  save.addEventListener('click', () => { picking = null; send('claim', claimDetails()); });
   const back = make('button', 'Cancel', 'plain');
   back.addEventListener('click', () => { picking = null; draw(); });
-  if (assignOn()) {
-    const more1 = make('button', 'Save and add another person', 'plain'); more1.disabled = busy;
-    more1.addEventListener('click', () => { send('claim', quick() ? usualClaim() : claimDetails()); });   // panel stays open for the next person
-    buttons.append(save, more1, back);
-  } else buttons.append(save, back);
+  buttons.append(save, back);
   const hoursBox = make('div'); hoursBox.append(make('strong', 'What time can you be there?'), row, sum, extraBox, addTime, warn);
-  if (assignOn()) {
-    hoursBox.hidden = true;
-    const usualU = usualHours(job, day.date);
-    const hint = make('p', 'All day unless you pick hours (' + hoursText(usualU) + ').', 'small');
-    const pick = make('button', 'Pick hours or add time slots', 'linkish');
-    pick.addEventListener('click', () => { hoursBox.hidden = !hoursBox.hidden; hint.hidden = !hoursBox.hidden; pick.textContent = hoursBox.hidden ? 'Pick hours or add time slots' : 'Just all day'; save.textContent = hoursBox.hidden ? 'Put them on this day' : 'Save'; });
-    box.append(hint, pick, hoursBox, clash, buttons);
-  } else box.append(hoursBox, clash, buttons);
+  box.append(hoursBox, clash, buttons);
   check();
   return box;
 }
@@ -795,7 +761,7 @@ function gapNotes(job, date) {
 }
 
 // "Yes, but only some days or hours": a small row of dates. Tap a date you can do, then set the time you can be there.
-function planEditor(job, whoSelect) {
+function planEditor(job) {
   const box = make('div', '', 'plan');
   const chosen = {};   // date -> [[from, to], ...]  (a day that is not here = not me)
   let allF = 360, allT = 0;
@@ -854,14 +820,14 @@ function planEditor(job, whoSelect) {
       items.push({ date, from, to: Math.min(to, from + 1080, 2160) });
     }));
     if (!items.length) { $('status').textContent = 'Tick at least one day you can do.'; return; }
-    const who = whoSelect ? whoSelect.value : $('sitter').value;
+    const who = $('sitter').value;
     const lines = items.map(it => niceDate(it.date) + ':  ' + hoursText([it.from, it.to]));
     const pickedDates = items.map(it => it.date);
     const stillOpen = job.days.filter(d => pickedDates.indexOf(d.date) === -1 && !d.blocks.some(b => b.status === 'approved')).map(d => niceDate(d.date));
     const openNote = stillOpen.length ? '\n\nStill needs someone: ' + stillOpen.join(', ') + '.\nThe client gets the yes email once every day is covered.' : '\n\nThat covers every day, so the client gets the yes email.';
     if (!confirm('Say YES' + (who !== $('sitter').value ? ' for ' + who + ' (they get an email and must confirm)' : '') + ' to these days?\n\n' + job.pets + ' (' + job.client + ')\n' + lines.join('\n') + openNote + '\n\nOK?')) return;
     planning = '';
-    send('plan', { key: job.key, items, who: whoSelect ? whoSelect.value : '' });
+    send('plan', { key: job.key, items, who: '' });
   });
   const saveBar = make('div', '', 'savebar'); saveBar.append(save);
   box.append(make('p', "Untick the days you can't do. Set your hours on the right.", 'small'), list, sharedBox, saveBar);
@@ -879,7 +845,7 @@ function stayCal(job) {
   const need = make('span'), nd = make('b', '', 'nobody'); need.append(nd, 'Needs someone');
   const mineL = make('span'), md = make('b', '', 'mineSw'); mineL.append(md, '★ You');
   legend.append(need, mineL); card.append(legend);
-  card.append(make('p', 'Tap a day to see who is on it' + (assignOn() ? '' : ', or say Yes for yourself.'), 'small'));
+  card.append(make('p', 'Tap a day to see who is on it' + ', or say Yes for yourself.', 'small'));
   const byDate = {}; job.days.forEach(d => { byDate[d.date] = d; });
   const others = {};   // other stays on the greyed days (faint hint only)
   jobs.filter(j => !j.cancelled && j.key !== job.key).forEach(j => j.days.forEach(d => { (others[d.date] = others[d.date] || []).push({ j, d }); }));
@@ -911,7 +877,7 @@ function stayCal(job) {
         here.forEach(x => (x.d.blocks.length ? x.d.blocks : [{ sitter: '' }]).forEach(b => { const i = make('i'); i.style.background = COLORS[b.sitter] || '#fff'; bar.append(i); }));
         cell.append(bar, make('span', here.map(x => x.j.pets).join(', '), 'pn'));
       }
-      if (day) cell.addEventListener('click', () => { const closing = stayDay.key === job.key && stayDay.date === date; stayDay = closing ? { key: '', date: '' } : { key: job.key, date: date }; picking = (!closing && assignOn()) ? { key: job.key, date: date } : null; draw(); });
+      if (day) cell.addEventListener('click', () => { const closing = stayDay.key === job.key && stayDay.date === date; stayDay = closing ? { key: '', date: '' } : { key: job.key, date: date }; picking = null; draw(); });
       grid.append(cell);
       const pos = m.getDay() + k;   // end of a week: the tapped day opens right under its week
       if (stayDay.key === job.key && (pos % 7 === 0 || k === n)) {
@@ -1138,8 +1104,7 @@ function drawCalView(root) {
     }
     cell.addEventListener('click', () => {
       calSel = calSel === date ? '' : date;
-      const firstHere = (byDate[date] || [])[0];   // admin: go straight to 'put someone on'
-      picking = (calSel && firstHere && assignOn()) ? { key: firstHere.job.key, date: date } : null; draw();
+      picking = null; draw();
     });
     grid.append(cell);
     const pos = monthStart.getDay() + n;   // which box in the grid this is (1-based)
@@ -1200,7 +1165,7 @@ function drawStay(root, job) {
     someBtn.addEventListener('click', () => { planning = planning === job.key ? '' : job.key; draw(); });
     if (!onIt) allBox.append(yesAll);
     allBox.append(someBtn);
-    if (planning === job.key) allBox.append(planEditor(job, null));
+    if (planning === job.key) allBox.append(planEditor(job));
     if (!job.cancelled && (onIt || planning === job.key) && job.days.some(d => !d.blocks.some(b => b.status === 'approved'))) {   // inside 'Only some days or hours': ask the family for the rest
       const ask = make('button', 'Ask the family to cover the rest', 'plain wide'); ask.disabled = busy;
       ask.addEventListener('click', () => {
@@ -1260,8 +1225,6 @@ function draw() {
   const root = $('screen'), me = $('sitter').value;
   root.replaceChildren();
   $('app').hidden = !unlocked;   // nothing shows until the family passcode is accepted
-  $('viewbox').hidden = true;
-  $('v-admin').className = adminView ? '' : 'plain'; $('v-family').className = adminView ? 'plain' : '';
   if (!me) { root.append(make('p', 'Pick your name above to see the stays.', 'hi')); return; }
   let job = jobs.find(j => j.key === curKey);
   if (screen !== 'stays' && (!job || job.cancelled)) screen = 'stays';
@@ -1363,33 +1326,14 @@ $('sitter').addEventListener('change', () => {
   send('list');
 });
 $('code').addEventListener('change', () => send('list'));
-let hadAdmin = false;
-$('admin').addEventListener('change', () => {
-  // typing the admin code for the first time = you are Mimi (change the name afterwards if it is Parker)
-  if ($('admin').value && !hadAdmin) {
-    $('sitter').value = 'Mimi';
-    try { localStorage.setItem(SITTER_KEY, 'Mimi'); } catch (err) {}
-  }
-  hadAdmin = Boolean($('admin').value);
-  if (!$('admin').value) { isAdmin = false; try { localStorage.removeItem(ADMIN_KEY); } catch (err) {} }
-  send('list');
-});
-const setView = on => { adminView = on; try { localStorage.setItem('tfh-adminview', on ? '1' : '0'); } catch (err) {} picking = null; planning = ''; draw(); };
-$('v-admin').addEventListener('click', () => { if (!isAdmin) { $('code-box').hidden = false; $('admin').focus(); return; } setView(true); });
-$('v-family').addEventListener('click', () => setView(false));
-$('gate-go').addEventListener('click', () => {
-  if ($('admin').value && !hadAdmin) { $('sitter').value = 'Mimi'; try { localStorage.setItem(SITTER_KEY, 'Mimi'); } catch (err) {} }
-  hadAdmin = Boolean($('admin').value);
-  send('list');
-});
+$('gate-go').addEventListener('click', () => send('list'));
 
 try {
   $('code').value = localStorage.getItem(CODE_KEY) || '';
-  $('admin').value = ''; localStorage.removeItem(ADMIN_KEY);   // no admin any more: forget any old admin code
+  localStorage.removeItem('tfh-admin-code'); localStorage.removeItem('tfh-adminview');   // forget old admin leftovers
   $('sitter').value = localStorage.getItem(SITTER_KEY) || '';
-  hadAdmin = Boolean($('admin').value);
 } catch (err) {}
-$('code-box').hidden = $('code').value !== '' || $('admin').value !== '';
+$('code-box').hidden = $('code').value !== '';
 draw();
 send('list');
 </script>
