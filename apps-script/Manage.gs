@@ -93,12 +93,22 @@ function manage_(d) {
     stay.start = start; stay.end = end; stay.change = null;
     // anyone signed up for days that are no longer part of the stay is taken off (and told below)
     const sched = sheet_('Schedule', SCHEDULE_HEADERS), values = sched.getDataRange().getValues();
-    const dropped = [];
+    const dropped = [], droppedBy = {};
     for (let i = values.length - 1; i >= 1; i--) {
       const date = day_(values[i][1]);
-      if (values[i][0] === key && (date < start || date > end)) { dropped.push(values[i][3] + ' (' + date + ')'); sched.deleteRow(i + 1); }
+      if (values[i][0] === key && (date < start || date > end)) { dropped.push(values[i][3] + ' (' + date + ')'); droppedBy[values[i][3]] = true; sched.deleteRow(i + 1); }
     }
     try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); }
+    // sitters who lost a day are ASKED if they can do the new days (Yes/No on the schedule page) and emailed
+    try {
+      const newDays = [];
+      for (let dt = start; dt <= end && newDays.length < 60; dt = nextDay_(dt)) if (dt < oldStart || dt > oldEnd) newDays.push(dt);
+      Object.keys(droppedBy).forEach(who => {
+        if (newDays.length) addOffer_(key, who, newDays);
+        mailSitterNote_(who, 'Dates changed: ' + stay.pets, 'The client changed the dates for ' + stay.pets + ' (' + stay.client + ').\nNow: ' + longDate_(start) + ' to ' + longDate_(end) +
+          '\n\nYour old day is gone.' + (newDays.length ? ' Can you do the new days? Open the schedule and tap Yes or No.' : ''));
+      });
+    } catch (err) { console.error('offers: ' + err); }
     familyMail_('Client rescheduled: ' + stay.pets + ' (' + stay.client + ')', [
       stay.client + ' rescheduled the dates for ' + stay.pets + '. The schedule and calendar are already updated.',
       'Was: ' + longDate_(oldStart) + ' to ' + longDate_(oldEnd),
@@ -118,6 +128,16 @@ function manage_(d) {
   }
   return json_({ ok: false, error: 'bad task' });
 }
+
+/** "Can you still do the new days?" offers, kept in a script property: { stayKey: [ { sitter, dates } ] } */
+function offers_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('DATE_OFFERS') || '{}'); } catch (err) { return {}; } }
+function saveOffers_(o) {
+  const today = day_(new Date());
+  Object.keys(o).forEach(k => { o[k] = o[k].filter(x => x.dates.some(dt => dt >= today)); if (!o[k].length) delete o[k]; });   // old ones fall away
+  PropertiesService.getScriptProperties().setProperty('DATE_OFFERS', JSON.stringify(o));
+}
+function addOffer_(key, sitter, dates) { const o = offers_(); o[key] = (o[key] || []).filter(x => x.sitter !== sitter).concat([{ sitter: sitter, dates: dates }]); saveOffers_(o); }
+function clearOffer_(key, sitter) { const o = offers_(); if (o[key]) o[key] = o[key].filter(x => x.sitter !== sitter); saveOffers_(o); }
 
 /** Admin: approve or decline a date change (called from Schedule.gs). Returns '' if it worked. */
 function resolveChange_(job, d) {

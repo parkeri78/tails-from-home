@@ -59,6 +59,14 @@ function schedule_(d) {
 function changeSchedule_(d, admin) {
   const job = listJobs_().filter(j => j.key === d.key)[0];
   if (!job) return 'list changed';
+  if (d.task === 'schedule-offerno') { clearOffer_(job.key, d.sitter); return ''; }
+  if (d.task === 'schedule-offeryes') {   // "Dates changed: can you do the new days?" -> Yes
+    const offer = (offers_()[job.key] || []).filter(x => x.sitter === d.sitter)[0];
+    if (!offer) return 'list changed';
+    const r = changeSchedule_(Object.assign({}, d, { task: 'schedule-yes', dates: offer.dates, who: '' }), false);
+    if (!r) clearOffer_(job.key, d.sitter);
+    return r;
+  }
   if (d.task === 'schedule-accept') return admin ? acceptBooking_(job, d) : 'admin only';   // Mom (admin) gives the final OK
   if (d.task === 'schedule-changeok' || d.task === 'schedule-changeno') return admin ? resolveChange_(job, d) : 'admin only';
   if (d.task === 'schedule-cantdo') return admin ? cantDoStay_(job) : 'admin only';   // we cannot do this job any more: tell the client
@@ -375,7 +383,7 @@ function listJobs_() {
         days.push({ date: date, blocks: (byDay[s.key + '|' + date] || []).sort((x, y) => x.from - y.from || x.to - y.to) });
         date = nextDay_(date);
       }
-      return { key: s.key, accepted: Boolean(rows[s.row - 1][ACCEPTED_COL - 1]), client: s.client, pets: s.pets, services: s.services, start: s.start, end: s.end, change: s.change, was: s.was, days: days, arrive: s.arrive, leave: s.leave };
+      return { key: s.key, accepted: Boolean(rows[s.row - 1][ACCEPTED_COL - 1]), client: s.client, pets: s.pets, services: s.services, start: s.start, end: s.end, change: s.change, was: s.was, offers: offers_()[s.key] || [], days: days, arrive: s.arrive, leave: s.leave };
     });
 }
 

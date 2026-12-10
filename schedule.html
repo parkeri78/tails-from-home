@@ -473,7 +473,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v60</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v61</div>
 </header>
 
 <main>
@@ -630,7 +630,7 @@ async function send(task, details = {}) {
         localStorage.setItem(ADMIN_KEY, isAdmin ? adminCode : '');
       } catch (err) {}
       $('code-box').hidden = true;
-      let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : task === 'cantdo' ? 'Client emailed ✓ The stay moved to Cancelled.' : task === 'confirm' ? 'Confirmed ✓' : task === 'help' ? 'Family emailed ✓ They will see the open days.' : task === 'dropall' ? 'You are off this job ✓ (the family was emailed if it was approved)' : task === 'drop' ? 'Removed ✓ (if it was approved, the family was emailed)' : (task === 'yes' || task === 'plan' || task === 'setday' || task === 'claim') ? 'Saved ✓' : '';
+      let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : task === 'cantdo' ? 'Client emailed ✓ The stay moved to Cancelled.' : task === 'confirm' ? 'Confirmed ✓' : task === 'help' ? 'Family emailed ✓ They will see the open days.' : task === 'offeryes' ? 'You are on the new days ✓' : task === 'offerno' ? 'OK, the family will find someone ✓' : task === 'dropall' ? 'You are off this job ✓ (the family was emailed if it was approved)' : task === 'drop' ? 'Removed ✓ (if it was approved, the family was emailed)' : (task === 'yes' || task === 'plan' || task === 'setday' || task === 'claim') ? 'Saved ✓' : '';
       if (data.ok && data.auto) done = 'Every day has someone, so the client was emailed "Yes, we can do it!" ✓';
       if (data.ok && task === 'claim' && data.overlap) done = 'Saved ✓ (someone else is on that time too)';
       $('status').textContent = data.ok ? done : PROBLEMS[data.error] || "That didn't work.";
@@ -1155,6 +1155,16 @@ function drawCalView(root) {
 // The inside of one stay (opens right under the stay in the list)
 function drawStay(root, job) {
   const holder = make('div', '', 'staybody'); const realRoot = root; root = holder;
+    const myOffer = (job.offers || []).filter(o => o.sitter === $('sitter').value)[0];
+    if (myOffer) {
+      const ob = make('div', '', 'card');
+      ob.append(make('h2', '⚠ Dates changed'), make('p', 'Your old day is gone. Can you do ' + myOffer.dates.map(niceDate).join(', ') + '?', 'small'));
+      const yes = make('button', 'Yes, I can do it', 'bigyes'); yes.disabled = busy;
+      yes.addEventListener('click', () => send('offeryes', { key: job.key }));
+      const no = make('button', "No, I can't", 'plain wide'); no.disabled = busy;
+      no.addEventListener('click', () => send('offerno', { key: job.key }));
+      ob.append(yes, no); root.append(ob);
+    }
     const was = wasOf(job);
     if (was) {
       const box = make('div', '', 'card');
@@ -1272,7 +1282,8 @@ function draw() {
     const myChanged = changedAll.filter(j => j.days.some(d => d.blocks.some(b => b.sitter === me)));
     { const m0 = datesMap(); ackDates(liveJobs.filter(j => m0[j.key] === undefined)); }   // first time we see a stay: remember it, not 'changed'
     // new stays that appear later are quietly remembered; a stay you open is marked as seen
-    const news = (me ? mineIds.filter(x => seen.indexOf(x) === -1).length : 0) + toConfirm + myChanged.length;
+    const offerCount = jobs.filter(j => !j.cancelled && (j.offers || []).some(o => o.sitter === me)).length;   // 'can you do the new days?' waiting for my answer
+    const news = (me ? mineIds.filter(x => seen.indexOf(x) === -1).length : 0) + toConfirm + myChanged.length + offerCount;
     if (view === 'mine' || !localStorage.getItem(SEEN)) { try { localStorage.setItem(SEEN, JSON.stringify(mineIds)); } catch (err) {} }
     // the number on the app's home-screen icon (works when the app is installed)
     try { if (navigator.setAppBadge) (need + news) ? navigator.setAppBadge(need + news) : navigator.clearAppBadge(); } catch (err) {}
