@@ -221,7 +221,7 @@ function addBlock_(sheet, job, day, from, to, who, admin, actor) {
   if (hit) { CONFLICT_ = who + ' is already on ' + hit.label + ' at that time'; return false; }
   const clash = day.blocks.some(b => b.sitter !== who && from < b.to && b.from < to);
   if (clash) OVERLAP_ = true;
-  const assigned = admin && actor !== who;   // an admin put someone else on the job: that person must confirm
+  const assigned = false;   // SHELVED 2026-12-10: Mom/admin putting someone on counts as OK right away (no 'please confirm' step). To bring it back: assigned = admin && actor !== who
   const status = assigned ? 'assigned' : 'approved';   // a sitter saying yes is OK right away (no waiting for Mimi); Mimi can still remove anyone
   if (status === 'assigned') noteAssigned_(job, actor, who, day.date, from, to);
   sheet.appendRow([job.key, day.date, id, who, status, clean_(job.client), clean_(job.pets), new Date(), from, to]);
