@@ -55,6 +55,14 @@ function approvedBlocks_(job, sitter) {
   return out;
 }
 
+/** Who is on each day of the job (approved people only), for the sitter emails. */
+function teamLines_(job) {
+  return job.days.map(day => {
+    const names = day.blocks.filter(b => b.status === 'approved').map(b => b.sitter + ' (' + minText_(b.from) + ' to ' + minText_(b.to) + ')');
+    return '- ' + longDate_(day.date) + ': ' + (names.join(', ') || 'nobody yet');
+  }).join('\n');
+}
+
 /** Job details + calendar invite to one sitter. `blocks` = their times to include. */
 function mailSitterJob_(job, sitter, blocks, intro) {
   const to = familyEmails_()[sitter];
@@ -62,7 +70,7 @@ function mailSitterJob_(job, sitter, blocks, intro) {
   const times = blocks.map(b => '- ' + longDate_(b.date) + ', ' + minText_(b.from) + ' to ' + minText_(b.to) + (b.to > 1440 ? ' (next day)' : '')).join('\n');
   MailApp.sendEmail({
     to: to, name: 'Tails From Home', subject: 'Your job: ' + job.pets + ' (' + job.client + ')',
-    body: [intro, '', 'YOUR TIMES:', times, '', 'THE JOB:', clientInfoText_(job), '', 'Please TEXT the client soon (say hi, settle the final details). The client has been told you will text them.',
+    body: [intro, '', 'YOUR TIMES:', times, '', 'WHO IS ON THE JOB:', teamLines_(job), '', 'THE JOB:', clientInfoText_(job), '', 'Please TEXT the client soon (say hi, settle the final details). The client has been told you will text them.',
       'The calendar file attached adds your times to your calendar (tap it).',
       'Schedule: ' + SCHEDULE_URL].join('\n'),
     attachments: [Utilities.newBlob(icsFor_(job, blocks), 'text/calendar', 'tails-from-home-job.ics')]
@@ -72,7 +80,7 @@ function mailSitterJob_(job, sitter, blocks, intro) {
 
 /** Mimi just confirmed the stay: tell every sitter who is on it. */
 function notifySittersOfAccept_(job) {
-  SITTERS.forEach(s => mailSitterJob_(job, s, approvedBlocks_(job, s), 'Hi ' + s + '! Mimi confirmed this booking with the client, and you are on it. 🐾'));
+  SITTERS.forEach(s => mailSitterJob_(job, s, approvedBlocks_(job, s), 'Hi ' + s + '! Every day is covered now, so the client got their yes email. You are on this job. 🐾'));
 }
 
 /** A short heads-up to one sitter (their time was removed, the stay was cancelled, ...). */

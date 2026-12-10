@@ -388,6 +388,13 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .small, .hint, .legend, .planhint { font-size: .9rem; }
   select, input { font-size: 1rem; font-weight: 600; }
 
+  /* ---- Day panel = bottom sheet (no more splitting the calendar in half) ---- */
+  .daybox.sheet { position: fixed; left: 50%; transform: translateX(-50%); width: 100%; max-width: 640px; bottom: calc(58px + env(safe-area-inset-bottom)); z-index: 40; max-height: 62vh; overflow-y: auto; border-radius: 18px 18px 0 0; margin: 0; padding: 16px; box-shadow: 0 -6px 24px #0003; border: 1px solid #e6e0d4; }
+  .sheetx { position: absolute; top: 10px; right: 10px; min-height: 36px; width: 36px; padding: 0; border-radius: 50%; }
+  .daybox.sheet > h2 { padding-right: 44px; }
+  .part .dayhead .need, .dayhead .need { color: #9a5f2b; font-weight: 700; }
+  .legend b.mineSw { background: #fffdf9; border: 2px solid #1b3357; }
+
   /* ---- Dark mode: follows the phone / Chrome setting. Warm charcoal + cream text, same brand. ---- */
   @media (prefers-color-scheme: dark) {
     :root { --navy: #e9dfc9; --cream: #15181d; --accent: #e0a964; --green: #8fb07a; --blue: #e9dfc9; color-scheme: dark; }
@@ -452,6 +459,10 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
     .cell.mine { border: 2px solid #c9b28f; }
     .cell.mine .n::after, .scell.omine .n::after { color: #c9b28f; }
     .legend b.nobody { background: #262218; border: 1px dashed #a07d2c; }
+    .part .dayhead { color: #f1ebe0; }
+    .dayhead .need, .part .dayhead .need { color: #e0a964; }
+    .daybox.sheet { background: #1f242b; border-color: #333b46; box-shadow: 0 -6px 24px #000a; }
+    .legend b.mineSw { background: #1f242b; border: 2px solid #c9b28f; }
   }
 </style>
 </head>
@@ -459,7 +470,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v42</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v43</div>
 </header>
 
 <main>
@@ -730,7 +741,7 @@ function picker(job, day) {
     SITTERS.forEach(n => whoSel.add(new Option(n === $('sitter').value ? n + ' (me)' : n, n)));
     whoSel.value = $('sitter').value;
     whoSel.addEventListener('change', showClash);
-    const lab = make('label', 'Put this person on the day:'); lab.append(whoSel); box.append(lab);
+    const lab = make('label', 'Put this person on ' + niceDate(day.date) + ':'); lab.append(whoSel); box.append(lab);
   }
 
   // The wheels are open right away: set the time you can be there, then save
@@ -810,7 +821,10 @@ function planEditor(job, whoSelect) {
     if (!items.length) { $('status').textContent = 'Tick at least one day you can do.'; return; }
     const who = whoSelect ? whoSelect.value : $('sitter').value;
     const lines = items.map(it => niceDate(it.date) + ':  ' + hoursText([it.from, it.to]));
-    if (!confirm('Say YES' + (who !== $('sitter').value ? ' for ' + who + ' (they get an email and must confirm)' : '') + ' to these days?\n\n' + job.pets + ' (' + job.client + ')\n' + lines.join('\n') + '\n\nOK?')) return;
+    const pickedDates = items.map(it => it.date);
+    const stillOpen = job.days.filter(d => pickedDates.indexOf(d.date) === -1 && !d.blocks.some(b => b.status === 'approved')).map(d => niceDate(d.date));
+    const openNote = stillOpen.length ? '\n\nStill needs someone: ' + stillOpen.join(', ') + '.\nThe client gets the yes email once every day is covered.' : '\n\nThat covers every day, so the client gets the yes email.';
+    if (!confirm('Say YES' + (who !== $('sitter').value ? ' for ' + who + ' (they get an email and must confirm)' : '') + ' to these days?\n\n' + job.pets + ' (' + job.client + ')\n' + lines.join('\n') + openNote + '\n\nOK?')) return;
     planning = '';
     send('plan', { key: job.key, items, who: whoSelect ? whoSelect.value : '' });
   });
@@ -827,8 +841,8 @@ function stayCal(job) {
   card.append(make('h2', 'Calendar'));
   const legend = make('div', '', 'legend');
   SITTERS.forEach(name => { const it = make('span'), dot = make('b'); dot.style.background = COLORS[name]; it.append(dot, name); legend.append(it); });
-  const need = make('span'), nd = make('b'); nd.style.background = '#fff3c4'; nd.style.border = '2px dashed #e0a100'; need.append(nd, 'Needs someone');
-  const mineL = make('span'), md = make('b'); md.style.background = '#fff'; md.style.border = '3px solid #0d2845'; mineL.append(md, '★ You');
+  const need = make('span'), nd = make('b', '', 'nobody'); need.append(nd, 'Needs someone');
+  const mineL = make('span'), md = make('b', '', 'mineSw'); mineL.append(md, '★ You');
   legend.append(need, mineL); card.append(legend);
   card.append(make('p', 'Tap a day to see who is on it' + (adminOn() ? ', remove someone, or put someone on it.' : ' or change your hours.'), 'small'));
   const byDate = {}; job.days.forEach(d => { byDate[d.date] = d; });
@@ -869,9 +883,10 @@ function stayCal(job) {
       if (stayDay.key === job.key && (pos % 7 === 0 || k === n)) {
         const sel = byDate[stayDay.date];
         if (sel && stayDay.date.slice(0, 7) === date.slice(0, 7) && Math.floor((m.getDay() + Number(stayDay.date.slice(8)) - 1) / 7) === Math.floor((pos - 1) / 7)) {
-          const box = make('div', '', 'daybox'); box.style.gridColumn = '1 / -1';
-          box.append(dayCard(job, sel, false, adminOn()));
-          grid.append(box);
+          const box = make('div', '', 'daybox sheet');
+          const x = make('button', '✕', 'plain sheetx'); x.setAttribute('aria-label', 'Close'); x.addEventListener('click', () => { stayDay = { key: '', date: '' }; picking = null; draw(); });
+          box.append(x, dayCard(job, sel, false, adminOn()));
+          card.append(box);
         }
       }
     }
@@ -970,7 +985,7 @@ function dayCard(job, day, withPets, adminDays) {
   if (adminDays && !open) {
     // everything on this day, with Approve / Remove for admins
     if (day.blocks.length) { const who = make('div', '', 'whobox'); day.blocks.forEach(b => who.append(blockRow(job, day, b))); card.append(who); }
-    const put = make('button', '＋ Put someone on this day', 'plain'); put.disabled = busy;
+    const put = make('button', '＋ Put someone on ' + niceDate(day.date), 'plain'); put.disabled = busy;
     put.addEventListener('click', () => head.click());
     card.append(put);
   }
@@ -1041,7 +1056,9 @@ function drawCalView(root) {
       wrap.append(whole);
       box.append(wrap);
     }
-    box.style.gridColumn = '1 / -1';
+    box.classList.add('sheet');
+    const x = make('button', '✕', 'plain sheetx'); x.setAttribute('aria-label', 'Close'); x.addEventListener('click', () => { calSel = ''; picking = null; draw(); });
+    box.prepend(x);
     return box;
   };
   const grid = make('div', '', 'grid');
@@ -1067,14 +1084,12 @@ function drawCalView(root) {
     }
     cell.addEventListener('click', () => {
       calSel = calSel === date ? '' : date; picking = null; draw();
-      const d = document.querySelector('#screen .daybox');
-      if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     grid.append(cell);
     const pos = monthStart.getDay() + n;   // which box in the grid this is (1-based)
     if (calSel && (pos % 7 === 0 || n === days)) {   // end of a week: the tapped day opens right under its week
       const selN = Number(calSel.slice(8)), selOk = calSel.slice(0, 7) === date.slice(0, 7);
-      if (selOk && Math.floor((monthStart.getDay() + selN - 1) / 7) === Math.floor((pos - 1) / 7)) grid.append(buildDayBox());
+      if (selOk && Math.floor((monthStart.getDay() + selN - 1) / 7) === Math.floor((pos - 1) / 7)) card.append(buildDayBox());
     }
   }
   card.append(grid);
@@ -1087,7 +1102,7 @@ function drawStay(root, job) {
   const holder = make('div', '', 'staybody'); const realRoot = root; root = holder;
     if (job.change) root.append(make('p', 'Client asked to change to ' + niceDate(job.change.start) + ' to ' + niceDate(job.change.end) + (adminOn() ? '. Approve or decline on the first screen.' : '. Mom or Parker will decide.'), 'small waiting'));
     if (job.accepted) root.append(make('p', 'Booking confirmed ✓ The client got the yes email.', 'small approved'));
-    else root.append(make('p', 'Not confirmed yet. The client gets the yes email by itself when every day has someone.', 'small waiting'));
+    else root.append(make('p', 'Not confirmed yet: ' + job.days.filter(d => d.blocks.some(b => b.status === 'approved')).length + ' of ' + job.days.length + ' days covered. The client gets the yes email when every day is covered.', 'small'));
     let manualBtn = null;   // Mimi only: send the yes email now, even if a day is still empty
     if (adminOn() && !job.accepted) {
       manualBtn = make('button', 'Send the yes email to the client now', 'plain wide'); manualBtn.disabled = busy;
