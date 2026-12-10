@@ -34,3 +34,30 @@ function removePracticeJobs() {
   }
   keys.reverse().forEach(k => bookings.deleteRow(k.row));
 }
+
+/**
+ * Removes the test bookings (benji, Lily, T DOG) and their schedule rows.
+ * Safe: every deleted row is first copied to a sheet tab called "Deleted tests", so you can paste it back.
+ * Run it from the Apps Script editor, then look at View > Logs to see what was removed.
+ */
+function removeTestRows() {
+  const WORDS = ['benji', 'lily', 't dog', '(test)'];
+  const bookings = sheet_('Bookings', BOOKING_HEADERS);
+  const stays = readStays_().filter(s => {
+    const v = bookings.getRange(s.row, 1, 1, 12).getValues()[0];
+    const text = (String(v[2]) + ' ' + String(v[6])).toLowerCase();
+    return WORDS.some(w => text.indexOf(w) !== -1);
+  });
+  if (!stays.length) { console.log('No test rows found.'); return; }
+  const backup = SpreadsheetApp.getActive().getSheetByName('Deleted tests') || SpreadsheetApp.getActive().insertSheet('Deleted tests');
+  const claims = sheet_('Schedule', SCHEDULE_HEADERS), rows = claims.getDataRange().getValues();
+  for (let i = rows.length - 1; i > 0; i--) {
+    if (stays.some(s => s.key === rows[i][0])) { backup.appendRow(['Schedule row'].concat(rows[i])); claims.deleteRow(i + 1); }
+  }
+  stays.map(s => s.row).sort((a, b) => b - a).forEach(r => {
+    backup.appendRow(['Booking row'].concat(bookings.getRange(r, 1, 1, 12).getValues()[0]));
+    console.log('Removed booking row ' + r);
+    bookings.deleteRow(r);
+  });
+  console.log('Done. ' + stays.length + ' test booking(s) removed. Backup is in the "Deleted tests" tab.');
+}
