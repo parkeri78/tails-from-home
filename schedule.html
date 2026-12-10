@@ -473,17 +473,14 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v65</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v66</div>
 </header>
 
 <main>
   <p id="hi" class="hi"></p>
   <div id="code-box">
     <label>Family passcode <input id="code" type="password" maxlength="60"></label>
-    <p class="small" style="text-align:center">or</p>
-    <label>Admin passcode (Mom + Parker only) <input id="admin" type="password" maxlength="60">
-      <span class="small">Only type this on your own phone. Erase it to leave admin.</span>
-    </label>
+    <input id="admin" type="hidden" value="">
     <button id="gate-go">Open</button>
   </div>
   <p id="status" aria-live="polite"></p>
@@ -529,8 +526,7 @@ const PROBLEMS = {
 
 const $ = id => document.getElementById(id);
 let jobs = [], isAdmin = false, busy = false, unlocked = false;
-let adminView = true;   // Mimi can switch to 'My view' to see the app like a sitter
-try { adminView = localStorage.getItem('tfh-adminview') !== '0'; } catch (err) {}
+let adminView = true;   // no more Admin switch: everyone with the family passcode can do everything
 const adminOn = () => isAdmin && adminView;
 let planning = '';   // the stay whose 'only some days or hours' list is open
 let picking = null;   // the part someone is choosing hours for: { key, date, half }
@@ -617,7 +613,7 @@ function aloneGaps(job, extra) {
 async function send(task, details = {}) {
   if (busy) return;
   const code = $('code').value.trim(), adminCode = $('admin').value.trim();
-  if (!code && !adminCode) { $('code-box').hidden = false; $('status').textContent = 'Type the family passcode (or the admin passcode).'; return; }
+  if (!code && !adminCode) { $('code-box').hidden = false; $('status').textContent = 'Type the family passcode ( ).'; return; }
   busy = true; $('status').textContent = 'One moment...'; draw();
   try {
     const res = await fetch(SCRIPT_URL, { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'text/plain' },
@@ -1259,7 +1255,7 @@ function draw() {
   const mimiOpt = [...$('sitter').options].find(o => o.text === 'Mimi');
   mimiOpt.hidden = mimiOpt.disabled = !isAdmin;   // only an admin can pick Mimi
   $('app').hidden = !unlocked;   // nothing shows until the family passcode is accepted
-  $('viewbox').hidden = false;
+  $('viewbox').hidden = true;
   $('v-admin').className = adminView ? '' : 'plain'; $('v-family').className = adminView ? 'plain' : '';
   if (!me) { root.append(make('p', 'Pick your name above to see the stays.', 'hi')); return; }
   let job = jobs.find(j => j.key === curKey);
@@ -1288,7 +1284,7 @@ function draw() {
     // the number on the app's home-screen icon (works when the app is installed)
     try { if (navigator.setAppBadge) (need + news) ? navigator.setAppBadge(need + news) : navigator.clearAppBadge(); } catch (err) {}
     const tabs = make('div', '', 'tabs');
-    [['easy', 'Stays', need + news], ['cal', 'Calendar', 0]].forEach(([id, label, n]) => {
+    [['easy', 'Jobs', need + news], ['cal', 'Calendar', 0]].forEach(([id, label, n]) => {
       const t = make('button', label, view === id ? 'on' : 'plain');
       if (n) t.append(make('b', n > 9 ? '9+' : String(n), 'badge'));
       t.addEventListener('click', () => { view = id; picking = null; screen = 'stays'; draw(); window.scrollTo(0, 0); });
@@ -1330,7 +1326,10 @@ function draw() {
     };
     const helpJobs = live.filter(x => emptyDays(x) > 0), okJobs = live.filter(x => emptyDays(x) === 0);
     if (helpJobs.length) { root.append(make('h2', 'Help needed (' + helpJobs.length + ')')); helpJobs.forEach(drawRow); }
-    if (okJobs.length) { root.append(make('h2', 'All covered')); okJobs.forEach(drawRow); }
+    const isMine = j => j.days.some(d => d.blocks.some(b => b.sitter === me));
+    const myOk = okJobs.filter(isMine), otherOk = okJobs.filter(j => !isMine(j));
+    if (myOk.length) { root.append(make('h2', 'My jobs')); myOk.forEach(drawRow); }
+    if (otherOk.length) { root.append(make('h2', 'All covered')); otherOk.forEach(drawRow); }
     if (!live.length) root.append(make('p', 'No stays yet.', 'hi'));
     const gone = jobs.filter(x => x.cancelled);
     if (gone.length) {

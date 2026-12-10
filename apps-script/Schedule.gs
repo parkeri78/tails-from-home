@@ -19,19 +19,8 @@ const ACCEPTED_BY_COL = 16; // column P: who accepted it
 
 /** Card.gs sends schedule requests here after the family passcode has been checked. */
 function schedule_(d) {
-  let admin = false;
-  if (d.adminCode) {
-    const secret = PropertiesService.getScriptProperties().getProperty('ADMIN_CODE');
-    if (!secret || secret.length < 8) return json_({ ok: false, error: 'admin not set up' });
-    if (String(d.adminCode) !== secret) {
-      const cache = CacheService.getScriptCache();
-      cache.put('wrong-codes', String(Number(cache.get('wrong-codes') || 0) + 1), 3600);
-      return json_({ ok: false, error: 'bad admin code' });
-    }
-    admin = true;
-  }
+  const admin = true;   // 2026-12-10: no separate admin pin any more. Anyone with the family passcode can do everything.
   if (SITTERS.indexOf(d.sitter) === -1) return json_({ ok: false, error: 'pick your name' });
-  if (d.sitter === 'Mimi' && !admin) return json_({ ok: false, error: 'mimi needs admin code' });   // only Mom (admin code) can be Mimi
 
   let error = '';
   if (d.task !== 'schedule-list') error = changeSchedule_(d, admin);
@@ -91,7 +80,7 @@ function changeSchedule_(d, admin) {
         familyMail_('Needs cover: ' + job.pets + ' (' + job.client + ')',
           [d.sitter + ' can no longer do ' + job.pets + ' (' + job.client + '). These times now need someone:']
             .concat(was.map(m => '- ' + longDate_(m.day.date) + ', ' + minText_(m.b.from) + ' to ' + minText_(m.b.to)))
-            .concat(['', 'Open the schedule and tap Stays:', 'https://parkeri78.github.io/tails-from-home/schedule.html']).join('\n'));
+            .concat(['', 'Open the schedule and tap Jobs:', 'https://parkeri78.github.io/tails-from-home/schedule.html']).join('\n'));
       } catch (err) { console.error('family mail: ' + err); }
     }
     return '';
@@ -206,7 +195,7 @@ function changeSchedule_(d, admin) {
       try {
         familyMail_('Needs cover: ' + job.pets + ' (' + job.client + ') on ' + longDate_(day.date),
           [block.sitter + ' can no longer do ' + job.pets + ' (' + job.client + ') on ' + longDate_(day.date) + ', ' + minText_(block.from) + ' to ' + minText_(block.to) + '.',
-           'That time now needs someone. Open the schedule and tap Stays:', 'https://parkeri78.github.io/tails-from-home/schedule.html'].join('\n'));
+           'That time now needs someone. Open the schedule and tap Jobs:', 'https://parkeri78.github.io/tails-from-home/schedule.html'].join('\n'));
       } catch (err) { console.error('family mail: ' + err); }
     }
     return '';
