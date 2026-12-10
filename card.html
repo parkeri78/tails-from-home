@@ -119,14 +119,12 @@
     <label>Which stay? <select id="stay"></select>
       <span class="hint" id="stay-hint"></span>
     </label>
-    <label>Pet name(s) <input id="pets" placeholder="Newt &amp; Edith" maxlength="60"></label>
-    <!-- Only needed when the stay isn't on the list -->
+    <p id="picked-sum" class="hint" hidden></p>
+    <!-- Only needed when the stay isn't on the list. A picked stay fills these in by itself and hides them. -->
     <div id="manual">
+      <label>Pet name(s) <input id="pets" placeholder="Newt &amp; Edith" maxlength="60"></label>
       <label>Client's first name <input id="client" maxlength="40"></label>
-      <div class="dates" id="dates">
-        <label>Stay started <input id="start" type="date"></label>
-        <label>Stay ended <input id="end" type="date"></label>
-      </div>
+      <input id="start" type="hidden"><input id="end" type="hidden">
       <label>Client's phone or email <input id="sendto" autocomplete="off" maxlength="100">
         <span class="hint">A phone number uses the email saved in our sheet.</span>
       </label>
@@ -213,6 +211,7 @@ const rhyme = () => CARDS[$('type').value].rhymes[rhymeNumber].replace('{pets}',
 
 // "2026-11-20" and "2026-11-23" become "Nov 20 - 23, 2026"
 function stayDates() {
+  return '';   // 2026-12-10: dates are not on the card any more (the thank-you goes out within a week anyway)
   const a = $('start').value, b = $('end').value;
   if (!isThanks() || !a || !b || b < a) return '';
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -317,7 +316,6 @@ function draw() {
 
 function refresh() {
   $('manual').hidden = picked !== null;
-  $('dates').hidden = !isThanks();
   $('preview').textContent = emailText();
   draw();
   const ready = $('pets').value.trim() !== '';
@@ -355,6 +353,9 @@ function pickStay() {
     $('sendto').value = '';
   }
   picked = next;
+  $('manual').hidden = !!next;   // a picked stay already knows the pets, the client and the email
+  const sum = $('picked-sum');
+  sum.hidden = !next; sum.textContent = next ? 'Thanking ' + next.client + ' for ' + next.pets + '. Email: from their booking.' : '';
 }
 
 async function loadStays() {
@@ -446,7 +447,6 @@ const PROBLEMS = {
 // What still needs filling in? (blank answer = ready to send)
 function missing() {
   const sendTo = $('sendto').value.trim();
-  if (isThanks() && !stayDates()) return 'Add the stay dates (end date on or after start date).';
   if (!picked && !sendTo.includes('@') && sendTo.replace(/\D/g, '').length < 10) return "Pick a stay, or type the client's phone or email.";
   if (!$('code').value.trim()) return 'Type the family passcode.';
   return '';
