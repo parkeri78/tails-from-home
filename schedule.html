@@ -472,7 +472,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v47</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v48</div>
 </header>
 
 <main>
@@ -747,16 +747,33 @@ function picker(job, day) {
   }
 
   // The wheels are open right away: set the time you can be there, then save
+  // More time slots for the same person on this day (e.g. morning AND night)
+  const extras = [];
+  const extraBox = make('div', '', 'extras');
+  const slotOf = x => { let t = x.tod; if (t <= x.from) t += 1440; return { from: x.from, to: Math.min(t, x.from + 960, 2160) }; };
+  const drawExtras = () => {
+    extraBox.replaceChildren();
+    extras.forEach((x, i) => {
+      const r = make('div', '', 'planhrs');
+      const fs = clockSelect(x.from, t => { x.from = t; }), ts = clockSelect(x.tod, t => { x.tod = t; });
+      const rm = make('button', '✕', 'plain xbtn'); rm.setAttribute('aria-label', 'Remove this time');
+      rm.addEventListener('click', () => { extras.splice(i, 1); drawExtras(); });
+      r.append(fs, make('span', 'to'), ts, rm); extraBox.append(r);
+    });
+  };
+  const addTime = make('button', '+ Add another time this day', 'linkish');
+  addTime.addEventListener('click', () => { extras.push({ from: Math.min(to % 1440 + 60, 1380), tod: Math.min(to % 1440 + 180, 1439) }); drawExtras(); });
+  const claimDetails = () => ({ key: job.key, dates: [day.date], from, to, who: who(), extra: extras.map(slotOf) });
   const save = make('button', 'Save my time'); save.disabled = busy;
-  save.addEventListener('click', () => { picking = null; send('claim', { key: job.key, dates: [day.date], from, to, who: who() }); });
+  save.addEventListener('click', () => { picking = null; send('claim', claimDetails()); });
   const back = make('button', 'Cancel', 'plain');
   back.addEventListener('click', () => { picking = null; draw(); });
   if (adminOn()) {
-    const more1 = make('button', 'Save, then add another time or person', 'plain'); more1.disabled = busy;
-    more1.addEventListener('click', () => { send('claim', { key: job.key, dates: [day.date], from, to, who: who() }); });   // panel stays open for the next person
+    const more1 = make('button', 'Save and add another person', 'plain'); more1.disabled = busy;
+    more1.addEventListener('click', () => { send('claim', claimDetails()); });   // panel stays open for the next person
     buttons.append(save, more1, back);
   } else buttons.append(save, back);
-  box.append(make('strong', 'What time can you be there?'), row, sum, warn, clash, buttons);
+  box.append(make('strong', 'What time can you be there?'), row, sum, extraBox, addTime, warn, clash, buttons);
   check();
   return box;
 }

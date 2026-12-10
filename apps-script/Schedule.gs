@@ -162,6 +162,11 @@ function changeSchedule_(d, admin) {
     if (!days.length) return 'list changed';
     let added = 0;
     days.forEach(day => { if (addBlock_(sheet, job, day, from, to, who, admin, d.sitter)) added++; });
+    // extra time slots for the same person (e.g. morning and night on one day)
+    (Array.isArray(d.extra) ? d.extra.slice(0, 4) : []).forEach(x => {
+      const f2 = Number(x.from), t2 = Number(x.to);
+      if (goodMinutes_(f2, t2)) days.forEach(day => { if (addBlock_(sheet, job, day, f2, t2, who, admin, d.sitter)) added++; });
+    });
     return added ? '' : (CONFLICT_ ? 'busy' : 'taken');
   }
 
