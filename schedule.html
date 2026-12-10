@@ -473,7 +473,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v64</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v65</div>
 </header>
 
 <main>
@@ -1284,11 +1284,11 @@ function draw() {
     // new stays that appear later are quietly remembered; a stay you open is marked as seen
     const offerCount = jobs.filter(j => !j.cancelled && (j.offers || []).some(o => o.sitter === me)).length;   // 'can you do the new days?' waiting for my answer
     const news = (me ? mineIds.filter(x => seen.indexOf(x) === -1).length : 0) + toConfirm + myChanged.length + offerCount;
-    if (view === 'mine' || !localStorage.getItem(SEEN)) { try { localStorage.setItem(SEEN, JSON.stringify(mineIds)); } catch (err) {} }
+    if (view === 'easy' || !localStorage.getItem(SEEN)) { try { localStorage.setItem(SEEN, JSON.stringify(mineIds)); } catch (err) {} }
     // the number on the app's home-screen icon (works when the app is installed)
     try { if (navigator.setAppBadge) (need + news) ? navigator.setAppBadge(need + news) : navigator.clearAppBadge(); } catch (err) {}
     const tabs = make('div', '', 'tabs');
-    [['easy', 'Stays', need], ['mine', 'My jobs', news], ['cal', 'Calendar', 0]].forEach(([id, label, n]) => {
+    [['easy', 'Stays', need + news], ['cal', 'Calendar', 0]].forEach(([id, label, n]) => {
       const t = make('button', label, view === id ? 'on' : 'plain');
       if (n) t.append(make('b', n > 9 ? '9+' : String(n), 'badge'));
       t.addEventListener('click', () => { view = id; picking = null; screen = 'stays'; draw(); window.scrollTo(0, 0); });
@@ -1320,6 +1320,7 @@ function draw() {
       const n = emptyDays(j);
       const bb = bigButton(j.pets + ' (' + j.client + ')', [
         [dateRange(j)],
+        ...(j.days.some(d => d.blocks.some(b => b.sitter === me)) ? [['You: ' + (j.days.filter(d => d.blocks.some(b => b.sitter === me)).length > 3 ? j.days.filter(d => d.blocks.some(b => b.sitter === me)).length + ' days' : j.days.filter(d => d.blocks.some(b => b.sitter === me)).map(d => niceDate(d.date)).join(', ')) + ' ✓', 'ok']] : []),
         ...(wasOf(j) ? [['⚠ Changed. Was ' + niceDate(wasOf(j).start) + ' to ' + niceDate(wasOf(j).end), 'need']] : []),
         n ? ['Needs someone: ' + (j.days.filter(d => !d.blocks.length).slice(0, 3).map(d => niceDate(d.date)).join(', ') + (n > 3 ? ' +' + (n - 3) + ' more' : '')), 'need'] : ['Covered ✓', 'ok']
       ], () => toggleStay(j.key));
