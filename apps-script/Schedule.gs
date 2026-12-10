@@ -59,7 +59,15 @@ function schedule_(d) {
 function changeSchedule_(d, admin) {
   const job = listJobs_().filter(j => j.key === d.key)[0];
   if (!job) return 'list changed';
-  if (d.task === 'schedule-offerno') { clearOffer_(job.key, d.sitter); return ''; }
+  if (d.task === 'schedule-offerno') {   // "No": the family is emailed that these days need someone
+    const offer = (offers_()[job.key] || []).filter(x => x.sitter === d.sitter)[0];
+    clearOffer_(job.key, d.sitter);
+    if (offer) {
+      const open = offer.dates.filter(dt => { const day = job.days.filter(x => x.date === dt)[0]; return day && !day.blocks.some(b => b.status === 'approved'); });
+      if (open.length) changeSchedule_(Object.assign({}, d, { task: 'schedule-help', dates: open }), false);   // same email as 'Ask the family for help'
+    }
+    return '';
+  }
   if (d.task === 'schedule-offeryes') {   // "Dates changed: can you do the new days?" -> Yes
     const offer = (offers_()[job.key] || []).filter(x => x.sitter === d.sitter)[0];
     if (!offer) return 'list changed';
