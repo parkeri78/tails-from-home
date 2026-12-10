@@ -473,7 +473,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v66</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v67</div>
 </header>
 
 <main>
@@ -1325,7 +1325,10 @@ function draw() {
       root.append(bb); if (isOpen) drawStay(root, j);
     };
     const helpJobs = live.filter(x => emptyDays(x) > 0), okJobs = live.filter(x => emptyDays(x) === 0);
-    if (helpJobs.length) { root.append(make('h2', 'Help needed (' + helpJobs.length + ')')); helpJobs.forEach(drawRow); }
+    const hasAnyone = j => j.days.some(d => d.blocks.length);   // someone is already on it = they need HELP with the rest; nobody at all = a new available job
+    const helpOnly = helpJobs.filter(hasAnyone), freshJobs = helpJobs.filter(j => !hasAnyone(j));
+    if (helpOnly.length) { root.append(make('h2', 'Help needed (' + helpOnly.length + ')')); helpOnly.forEach(drawRow); }
+    if (freshJobs.length) { root.append(make('h2', 'Available jobs (' + freshJobs.length + ')')); freshJobs.forEach(drawRow); }
     const isMine = j => j.days.some(d => d.blocks.some(b => b.sitter === me));
     const myOk = okJobs.filter(isMine), otherOk = okJobs.filter(j => !isMine(j));
     if (myOk.length) { root.append(make('h2', 'My jobs')); myOk.forEach(drawRow); }
