@@ -93,20 +93,21 @@ function manage_(d) {
     stay.start = start; stay.end = end; stay.change = null;
     // anyone signed up for days that are no longer part of the stay is taken off (and told below)
     const sched = sheet_('Schedule', SCHEDULE_HEADERS), values = sched.getDataRange().getValues();
-    const dropped = [], droppedBy = {};
+    const dropped = [], droppedBy = {}, keptBy = {};
     for (let i = values.length - 1; i >= 1; i--) {
       const date = day_(values[i][1]);
       if (values[i][0] === key && (date < start || date > end)) { dropped.push(values[i][3] + ' (' + date + ')'); droppedBy[values[i][3]] = true; sched.deleteRow(i + 1); }
+      else if (values[i][0] === key) keptBy[values[i][3]] = true;
     }
     try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); }
     // sitters who lost a day are ASKED if they can do the new days (Yes/No on the schedule page) and emailed
     try {
       const newDays = [];
       for (let dt = start; dt <= end && newDays.length < 60; dt = nextDay_(dt)) if (dt < oldStart || dt > oldEnd) newDays.push(dt);
-      Object.keys(droppedBy).forEach(who => {
+      Object.keys(droppedBy).concat(newDays.length ? Object.keys(keptBy).filter(w => !droppedBy[w]) : []).forEach(who => {   // new days: ask everyone already on the stay too
         if (newDays.length) addOffer_(key, who, newDays);
         mailSitterNote_(who, 'Dates changed: ' + stay.pets, 'The client changed the dates for ' + stay.pets + ' (' + stay.client + ').\nNow: ' + longDate_(start) + ' to ' + longDate_(end) +
-          '\n\nYour old day is gone.' + (newDays.length ? ' Can you do the new days? Open the schedule and tap Yes or No.' : ''));
+          '\n\n' + (droppedBy[who] ? 'Your old day is gone.' : 'New days were added.') + (newDays.length ? ' Can you do the new days (' + newDays.map(longDate_).join(', ') + ')? Open the schedule and tap Yes or No.' : ''));
       });
     } catch (err) { console.error('offers: ' + err); }
     familyMail_('Client rescheduled: ' + stay.pets + ' (' + stay.client + ')', [

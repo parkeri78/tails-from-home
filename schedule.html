@@ -473,7 +473,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v61</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v62</div>
 </header>
 
 <main>
@@ -1158,7 +1158,7 @@ function drawStay(root, job) {
     const myOffer = (job.offers || []).filter(o => o.sitter === $('sitter').value)[0];
     if (myOffer) {
       const ob = make('div', '', 'card');
-      ob.append(make('h2', '⚠ Dates changed'), make('p', 'Your old day is gone. Can you do ' + myOffer.dates.map(niceDate).join(', ') + '?', 'small'));
+      ob.append(make('h2', '⚠ Dates changed'), make('p', 'New days were added. Can you do ' + myOffer.dates.map(niceDate).join(', ') + '?', 'small'));
       const yes = make('button', 'Yes, I can do it', 'bigyes'); yes.disabled = busy;
       yes.addEventListener('click', () => send('offeryes', { key: job.key }));
       const no = make('button', "No, I can't", 'plain wide'); no.disabled = busy;
