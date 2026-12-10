@@ -472,7 +472,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v49</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v50</div>
 </header>
 
 <main>
@@ -780,9 +780,9 @@ function picker(job, day) {
   if (adminOn()) {
     hoursBox.hidden = true;
     const usualU = usualHours(job, day.date);
-    const hint = make('p', 'They get the usual hours (' + hoursText(usualU) + ').', 'small');
-    const pick = make('button', 'Choose the hours or add more times', 'linkish');
-    pick.addEventListener('click', () => { hoursBox.hidden = !hoursBox.hidden; hint.hidden = !hoursBox.hidden; pick.textContent = hoursBox.hidden ? 'Choose the hours or add more times' : 'Just use the usual hours'; save.textContent = hoursBox.hidden ? 'Put them on this day' : 'Save'; });
+    const hint = make('p', 'All day unless you pick hours (' + hoursText(usualU) + ').', 'small');
+    const pick = make('button', 'Pick hours or add time slots', 'linkish');
+    pick.addEventListener('click', () => { hoursBox.hidden = !hoursBox.hidden; hint.hidden = !hoursBox.hidden; pick.textContent = hoursBox.hidden ? 'Pick hours or add time slots' : 'Just all day'; save.textContent = hoursBox.hidden ? 'Put them on this day' : 'Save'; });
     box.append(hint, pick, hoursBox, clash, buttons);
   } else box.append(hoursBox, clash, buttons);
   check();
