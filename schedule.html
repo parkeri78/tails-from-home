@@ -472,7 +472,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v46</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v47</div>
 </header>
 
 <main>
@@ -752,7 +752,7 @@ function picker(job, day) {
   const back = make('button', 'Cancel', 'plain');
   back.addEventListener('click', () => { picking = null; draw(); });
   if (adminOn()) {
-    const more1 = make('button', 'Save and add another person', 'plain'); more1.disabled = busy;
+    const more1 = make('button', 'Save, then add another time or person', 'plain'); more1.disabled = busy;
     more1.addEventListener('click', () => { send('claim', { key: job.key, dates: [day.date], from, to, who: who() }); });   // panel stays open for the next person
     buttons.append(save, more1, back);
   } else buttons.append(save, back);
@@ -883,7 +883,7 @@ function stayCal(job) {
         here.forEach(x => (x.d.blocks.length ? x.d.blocks : [{ sitter: '' }]).forEach(b => { const i = make('i'); i.style.background = COLORS[b.sitter] || '#fff'; bar.append(i); }));
         cell.append(bar, make('span', here.map(x => x.j.pets).join(', '), 'pn'));
       }
-      if (day) cell.addEventListener('click', () => { stayDay = (stayDay.key === job.key && stayDay.date === date) ? { key: '', date: '' } : { key: job.key, date: date }; picking = null; draw(); });
+      if (day) cell.addEventListener('click', () => { const closing = stayDay.key === job.key && stayDay.date === date; stayDay = closing ? { key: '', date: '' } : { key: job.key, date: date }; picking = (!closing && adminOn()) ? { key: job.key, date: date } : null; draw(); });
       grid.append(cell);
       const pos = m.getDay() + k;   // end of a week: the tapped day opens right under its week
       if (stayDay.key === job.key && (pos % 7 === 0 || k === n)) {
@@ -1089,7 +1089,9 @@ function drawCalView(root) {
       cell.append(bar);
     }
     cell.addEventListener('click', () => {
-      calSel = calSel === date ? '' : date; picking = null; draw();
+      calSel = calSel === date ? '' : date;
+      const firstHere = (byDate[date] || [])[0];   // admin: go straight to 'put someone on'
+      picking = (calSel && firstHere && adminOn()) ? { key: firstHere.job.key, date: date } : null; draw();
     });
     grid.append(cell);
     const pos = monthStart.getDay() + n;   // which box in the grid this is (1-based)
