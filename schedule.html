@@ -472,7 +472,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v48</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v49</div>
 </header>
 
 <main>
@@ -764,16 +764,27 @@ function picker(job, day) {
   const addTime = make('button', '+ Add another time this day', 'linkish');
   addTime.addEventListener('click', () => { extras.push({ from: Math.min(to % 1440 + 60, 1380), tod: Math.min(to % 1440 + 180, 1439) }); drawExtras(); });
   const claimDetails = () => ({ key: job.key, dates: [day.date], from, to, who: who(), extra: extras.map(slotOf) });
-  const save = make('button', 'Save my time'); save.disabled = busy;
-  save.addEventListener('click', () => { picking = null; send('claim', claimDetails()); });
+  // Admin (Mom): just put them on the day with the usual hours. Choosing hours is optional.
+  const quick = () => adminOn() && hoursBox.hidden;
+  const usualClaim = () => { const u = usualHours(job, day.date); return { key: job.key, dates: [day.date], from: u[0], to: u[1] <= u[0] ? u[1] + 1440 : u[1], who: who() }; };
+  const save = make('button', adminOn() ? 'Put them on this day' : 'Save my time'); save.disabled = busy;
+  save.addEventListener('click', () => { picking = null; send('claim', quick() ? usualClaim() : claimDetails()); });
   const back = make('button', 'Cancel', 'plain');
   back.addEventListener('click', () => { picking = null; draw(); });
   if (adminOn()) {
     const more1 = make('button', 'Save and add another person', 'plain'); more1.disabled = busy;
-    more1.addEventListener('click', () => { send('claim', claimDetails()); });   // panel stays open for the next person
+    more1.addEventListener('click', () => { send('claim', quick() ? usualClaim() : claimDetails()); });   // panel stays open for the next person
     buttons.append(save, more1, back);
   } else buttons.append(save, back);
-  box.append(make('strong', 'What time can you be there?'), row, sum, extraBox, addTime, warn, clash, buttons);
+  const hoursBox = make('div'); hoursBox.append(make('strong', 'What time can you be there?'), row, sum, extraBox, addTime, warn);
+  if (adminOn()) {
+    hoursBox.hidden = true;
+    const usualU = usualHours(job, day.date);
+    const hint = make('p', 'They get the usual hours (' + hoursText(usualU) + ').', 'small');
+    const pick = make('button', 'Choose the hours or add more times', 'linkish');
+    pick.addEventListener('click', () => { hoursBox.hidden = !hoursBox.hidden; hint.hidden = !hoursBox.hidden; pick.textContent = hoursBox.hidden ? 'Choose the hours or add more times' : 'Just use the usual hours'; save.textContent = hoursBox.hidden ? 'Put them on this day' : 'Save'; });
+    box.append(hint, pick, hoursBox, clash, buttons);
+  } else box.append(hoursBox, clash, buttons);
   check();
   return box;
 }
