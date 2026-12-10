@@ -473,7 +473,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v52</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v53</div>
 </header>
 
 <main>
@@ -712,7 +712,7 @@ function picker(job, day) {
   let figure = () => {
     let t = toTod;
     if (t <= from) t += 1440;
-    to = Math.min(t, from + 960, 2160);
+    to = Math.min(t, from + 1080, 2160);
     fromVal.textContent = clock(from); toVal.textContent = clock(to);
   };
   const check = () => {
@@ -753,7 +753,7 @@ function picker(job, day) {
   // More time slots for the same person on this day (e.g. morning AND night)
   const extras = [];
   const extraBox = make('div', '', 'extras');
-  const slotOf = x => { let t = x.tod; if (t <= x.from) t += 1440; return { from: x.from, to: Math.min(t, x.from + 960, 2160) }; };
+  const slotOf = x => { let t = x.tod; if (t <= x.from) t += 1440; return { from: x.from, to: Math.min(t, x.from + 1080, 2160) }; };
   const drawExtras = () => {
     extraBox.replaceChildren();
     extras.forEach((x, i) => {
@@ -800,9 +800,9 @@ function gapNotes(job, date) {
 function planEditor(job, whoSelect) {
   const box = make('div', '', 'plan');
   const chosen = {};   // date -> [[from, to], ...]  (a day that is not here = not me)
-  let allF = 300, allT = 1380;
+  let allF = 360, allT = 0;
   const startHours = date => {
-    let f = 300, t = 1380;
+    let f = 360, t = 1440;
     if (date === job.start && job.arrive != null) f = job.arrive;
     if (date === job.end && job.leave != null) t = job.leave;
     if (t <= f) t = f + 180;
@@ -853,7 +853,7 @@ function planEditor(job, whoSelect) {
     const items = [];
     Object.keys(chosen).forEach(date => chosen[date].forEach(([f, t]) => {
       const from = f % 1440; let to = t % 1440; if (to <= from) to += 1440;
-      items.push({ date, from, to: Math.min(to, from + 960, 2160) });
+      items.push({ date, from, to: Math.min(to, from + 1080, 2160) });
     }));
     if (!items.length) { $('status').textContent = 'Tick at least one day you can do.'; return; }
     const who = whoSelect ? whoSelect.value : $('sitter').value;
@@ -945,7 +945,7 @@ function more(title, ...kids) {
 
 // The usual hours for "Yes": 5 AM to 11 PM; first day from the client's arrive time, last day until their leave time
 function usualHours(job, date) {
-  let f = 300, t = 1380;
+  let f = 360, t = 1440;
   if (date === job.start && job.arrive != null) f = job.arrive;
   if (date === job.end && job.leave != null) t = job.leave;
   if (t <= f) t = f + 180;
@@ -1153,7 +1153,7 @@ function drawStay(root, job) {
     const yesAll = make('button', 'Yes, I can do it', 'bigyes'); yesAll.disabled = busy;
     yesAll.addEventListener('click', () => {
       const lines = job.days.map(d => niceDate(d.date) + ':  ' + hoursText(usualHours(job, d.date)));
-      if (confirm('Say YES, you can do this job?\n\n' + job.pets + ' (' + job.client + ')\n' + lines.join('\n') + '\n\nOK?'))
+      if (confirm('Say YES, you can do this job?\n\n' + job.pets + ' (' + job.client + ')\n' + lines.join('\n') + '\n\nThe client gets the yes email once every day has someone.' + '\n\nOK?'))
         send('yes', { key: job.key, who: '' });
     });
     const someBtn = make('button', 'Only some days or hours', 'plain wide'); someBtn.disabled = busy;

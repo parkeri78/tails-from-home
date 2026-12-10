@@ -114,9 +114,9 @@ function doPost(e) {
     if (/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)) {
       try {
         sendClient_({ to: email, subject: 'We got your request',
-          body: 'Hi ' + (String(name).split(' ')[0] || 'there') + ',\n\nThank you for choosing Tails From Home! We got your request.\n\n' +
+          body: 'Hi ' + (String(name).split(' ')[0] || 'there') + ',\n\nThanks for choosing Tails From Home. We got your request!\n\n' +
             'Pets: ' + petsText + '\nServices: ' + services + '\nDates: ' + clean_(d.start) + ' to ' + clean_(d.end) + '\n\n' +
-            'Our family is lining up who will care for them. We will email you again soon to confirm.\n\nWith love,\nThe Tails From Home Family' });
+            'We are lining up your sitters and will email you again to confirm.\n\nWith love,\nThe Tails From Home Family' });
       } catch (err) { console.error('client email: ' + err); }
     }
 
@@ -175,7 +175,7 @@ function sendClient_(o) {
     to: o.to, name: 'Tails From Home', replyTo: Session.getEffectiveUser().getEmail(),
     subject: String(o.subject).replace(/[^\x20-\x7E]/g, '').trim(), body: o.body,
     htmlBody: '<div style="background:#f7f0e3;padding:16px"><div style="max-width:520px;margin:0 auto;background:#fffdf9;border-radius:12px;padding:20px;font:16px/1.5 Lato,Arial,sans-serif;color:#2a2a2a">' +
-      '<div style="font:700 24px Georgia,serif;color:#1b3357;margin-bottom:12px">Tails From Home</div>' + html +
+      '<div style="text-align:center;margin-bottom:14px"><img src="https://parkeri78.github.io/tails-from-home/photos/card-logo.png" alt="Tails From Home" width="150" style="max-width:60%;height:auto"></div>' + html +
       '<div style="margin-top:16px;padding-top:10px;border-top:1px solid #e6e0d4;font-size:13px;color:#6b665c">Every tail deserves to feel at home.</div></div></div>'
   });
 }

@@ -230,18 +230,18 @@ function addBlock_(sheet, job, day, from, to, who, admin, actor) {
   return true;
 }
 
-/** The usual hours for "Yes, I can do it": 5 AM to 11 PM. First day starts at the client's arrive time, last day ends at their leave time. */
+/** The usual hours for "Yes, I can do it": 6 AM to midnight. First day starts at the client's arrive time, last day ends at their leave time. */
 function defaultHours_(job, date) {
-  let from = 300, to = 1380;
+  let from = 360, to = 1440;
   if (date === job.start && job.arrive != null) from = job.arrive;
   if (date === job.end && job.leave != null) to = job.leave;
   if (to <= from) { if (date === job.end && job.leave != null && !(date === job.start && job.arrive != null)) from = Math.max(0, to - 180); else to = from + 180; }
   return [from, to];
 }
 
-/** Hours are minutes after midnight, in 5-minute steps, up to 16 hours long, and may end up to noon the next day. */
+/** Hours are minutes after midnight, in 5-minute steps, up to 18 hours long, and may end up to noon the next day. */
 function goodMinutes_(from, to) {
-  return isFinite(from) && isFinite(to) && from % 5 === 0 && to % 5 === 0 && from >= 0 && from < 1440 && to > from && to - from <= 960 && to <= 2160;
+  return isFinite(from) && isFinite(to) && from % 5 === 0 && to % 5 === 0 && from >= 0 && from < 1440 && to > from && to - from <= 1080 && to <= 2160;
 }
 /** A time slot's name, like "T420-600-Hisa" (7:00 AM to 10:00 AM, Hisa). Old rows used "Morning" etc. */
 function blockId_(from, to, who) { return 'T' + from + '-' + to + '-' + who; }
