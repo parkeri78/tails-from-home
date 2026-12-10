@@ -41,7 +41,7 @@ function schedule_(d) {
   try { sendAssignedEmails_(); } catch (err) { console.error('assigned emails: ' + err); }
   // keep the Google Calendar copy up to date; if Calendar.gs is missing or fails, the schedule still works
   if (d.task !== 'schedule-list' && !error) { try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); } }
-  return json_({ ok: !error, error: error, admin: admin, jobs: listJobs_(), sentTo: SENT_TO_, auto: AUTO_SENT_, overlap: OVERLAP_, conflict: CONFLICT_, driveNotes: DRIVE_NOTES_ });
+  return json_({ ok: !error, error: error, admin: admin, jobs: listJobs_(), sentTo: SENT_TO_, auto: AUTO_SENT_, overlap: OVERLAP_, conflict: CONFLICT_, busyAsked: BUSY_ASKED_, driveNotes: DRIVE_NOTES_ });
 }
 
 /** Claim, cancel, approve or assign. Returns '' if it worked, or what went wrong. */
@@ -111,12 +111,20 @@ function changeSchedule_(d, admin) {
     const picked = Array.isArray(d.dates) ? d.dates : null;
     const days = picked ? job.days.filter(x => picked.indexOf(x.date) !== -1) : job.days;
     let added = 0;
+    const busyDays = [];   // days this person is already on ANOTHER stay: skipped, and the family is asked to cover them
     days.forEach(day => {
       if (day.blocks.some(b => b.sitter === who)) return;   // already on this day
       const h = defaultHours_(job, day.date);
-      if (goodMinutes_(h[0], h[1]) && addBlock_(sheet, job, day, h[0], h[1], who, admin, d.sitter)) added++;
+      if (!goodMinutes_(h[0], h[1])) return;
+      CONFLICT_ = '';
+      if (addBlock_(sheet, job, day, h[0], h[1], who, admin, d.sitter)) added++;
+      else if (CONFLICT_) { busyDays.push(day.date); CONFLICT_ = ''; }
     });
-    return added ? '' : (CONFLICT_ ? 'busy' : 'taken');
+    if (busyDays.length) {
+      BUSY_ASKED_ = busyDays;
+      try { changeSchedule_(Object.assign({}, d, { task: 'schedule-help', dates: busyDays, who: '' }), admin); } catch (err) { console.error('busy help: ' + err); }
+    }
+    return (added || busyDays.length) ? '' : 'taken';
   }
 
   // "Yes, but only these days / hours": a list of {date, from, to}. Each listed day replaces this person's time on that day.
@@ -252,6 +260,7 @@ function goodMinutes_(from, to) {
 function blockId_(from, to, who) { return 'T' + from + '-' + to + '-' + who; }
 
 let DRIVE_NOTES_ = [];   // "Parker has ... 20 minutes before; about a 25 minute drive" (shown to whoever is assigning)
+let BUSY_ASKED_ = [];   // days skipped because the person is busy; the family was asked to cover them
 let CONFLICT_ = '';   // set when someone would be in two places at once
 let BUSY_ = null;     // everyone's times on every stay (built once per request)
 let AUTO_SENT_ = false;   // true when the client's yes email just went out by itself
@@ -380,7 +389,7 @@ function listJobs_() {
         days.push({ date: date, blocks: (byDay[s.key + '|' + date] || []).sort((x, y) => x.from - y.from || x.to - y.to) });
         date = nextDay_(date);
       }
-      return { key: s.key, accepted: Boolean(rows[s.row - 1][ACCEPTED_COL - 1]), client: s.client, pets: s.pets, services: s.services, notes: s.notes, start: s.start, end: s.end, change: s.change, was: s.was, offers: offers_()[s.key] || [], days: days, arrive: s.arrive, leave: s.leave };
+      return { key: s.key, accepted: Boolean(rows[s.row - 1][ACCEPTED_COL - 1]), client: s.client, pets: s.pets, services: s.services, notes: s.notes, returning: s.returning, start: s.start, end: s.end, change: s.change, was: s.was, offers: offers_()[s.key] || [], days: days, arrive: s.arrive, leave: s.leave };
     });
 }
 

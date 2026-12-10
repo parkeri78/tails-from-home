@@ -473,7 +473,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v71</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v72</div>
 </header>
 
 <main>
@@ -632,6 +632,7 @@ async function send(task, details = {}) {
       if (data.ok && task === 'claim' && data.overlap) done = 'Saved ✓ (someone else is on that time too)';
       $('status').textContent = data.ok ? done : PROBLEMS[data.error] || "That didn't work.";
       if (data.ok && data.driveNotes && data.driveNotes.length) $('status').textContent = ($('status').textContent + ' ' + data.driveNotes.join(' ')).trim();
+      if (data.ok && data.busyAsked && data.busyAsked.length) $('status').textContent = 'Saved ✓ You are busy ' + data.busyAsked.map(niceDate).join(', ') + ', so the family was asked to cover those days.';
       if (data.conflict) $('status').textContent = '⚠ ' + data.conflict + '. ' + (data.ok ? 'Other days were saved.' : 'Nothing was saved.');
     } else {
       jobs = []; isAdmin = false;
@@ -1320,7 +1321,7 @@ function draw() {
     const live = jobs.filter(x => !x.cancelled);
     const drawRow = j => {
       const n = emptyDays(j);
-      const bb = bigButton(j.pets + ' (' + j.client + ')', [
+      const bb = bigButton((j.returning ? '⭐ ' : '') + j.pets + ' (' + j.client + ')', [
         [dateRange(j)],
         ...(j.days.some(d => d.blocks.some(b => b.sitter === me)) ? [['You: ' + (j.days.filter(d => d.blocks.some(b => b.sitter === me)).length > 3 ? j.days.filter(d => d.blocks.some(b => b.sitter === me)).length + ' days' : j.days.filter(d => d.blocks.some(b => b.sitter === me)).map(d => niceDate(d.date)).join(', ')) + ' ✓', 'ok']] : []),
         ...(wasOf(j) ? [['⚠ Changed. Was ' + niceDate(wasOf(j).start) + ' to ' + niceDate(wasOf(j).end), 'need']] : []),
@@ -1330,6 +1331,7 @@ function draw() {
       bb.classList.add(n ? 'needsb' : 'okb');
       root.append(bb); if (isOpen) drawStay(root, j);
     };
+    live.sort((a, b) => (b.returning ? 1 : 0) - (a.returning ? 1 : 0));   // returning clients first
     const helpJobs = live.filter(x => emptyDays(x) > 0), okJobs = live.filter(x => emptyDays(x) === 0);
     const hasAnyone = j => j.days.some(d => d.blocks.length);   // someone is already on it = they need HELP with the rest; nobody at all = a new available job
     const helpOnly = helpJobs.filter(hasAnyone), freshJobs = helpJobs.filter(j => !hasAnyone(j));

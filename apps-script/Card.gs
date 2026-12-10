@@ -114,6 +114,7 @@ function readStays_() {
       email: String(v[4]).trim(),
       pets: petNames_(v[6]),
       notes: String(v[11] || '').trim().slice(0, 400),
+      returning: String(v[1]) === 'Returning',
       start: start, end: end,
       sitter: String(v[SITTER_COL - 1] || '').trim(),
       sent: Boolean(v[SENT_COL - 1]),
