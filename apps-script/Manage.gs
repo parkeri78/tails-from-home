@@ -83,17 +83,34 @@ function manage_(d) {
     const start = String(d.start || ''), end = String(d.end || '');
     if (!goodDate_(start) || !goodDate_(end) || end < start) return json_({ ok: false, error: 'bad dates' });
     if ((Date.parse(end) - Date.parse(start)) / 86400000 > 120) return json_({ ok: false, error: 'bad dates' });
-    sheet.getRange(1, CHANGE_COL).setValue('Change request').setFontWeight('bold');
-    sheet.getRange(stay.row, CHANGE_COL).setValue([start, end, day_(new Date())].join('|'));
-    stay.change = { start: start, end: end };
-    familyMail_('Date change request: ' + stay.pets + ' (' + stay.client + ')', [
-      stay.client + ' would like to change the dates for ' + stay.pets + '.',
-      'Now: ' + longDate_(stay.start) + ' to ' + longDate_(stay.end),
-      'New: ' + longDate_(start) + ' to ' + longDate_(end),
+    // 2026-12-10: no admin approval any more. New dates are saved right away.
+    const oldStart = stay.start, oldEnd = stay.end;
+    sheet.getRange(stay.row, 9, 1, 2).setNumberFormat('@').setValues([[start, end]]);
+    sheet.getRange(stay.row, CHANGE_COL).clearContent();
+    stay.start = start; stay.end = end; stay.change = null;
+    // anyone signed up for days that are no longer part of the stay is taken off (and told below)
+    const sched = sheet_('Schedule', SCHEDULE_HEADERS), values = sched.getDataRange().getValues();
+    const dropped = [];
+    for (let i = values.length - 1; i >= 1; i--) {
+      const date = day_(values[i][1]);
+      if (values[i][0] === key && (date < start || date > end)) { dropped.push(values[i][3] + ' (' + date + ')'); sched.deleteRow(i + 1); }
+    }
+    try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); }
+    familyMail_('Dates changed: ' + stay.pets + ' (' + stay.client + ')', [
+      stay.client + ' changed the dates for ' + stay.pets + '. The schedule and calendar are already updated.',
+      'Was: ' + longDate_(oldStart) + ' to ' + longDate_(oldEnd),
+      'Now: ' + longDate_(start) + ' to ' + longDate_(end),
+      dropped.length ? '\nTaken off the schedule (these days are gone): ' + dropped.join(', ') : '',
       '',
-      'Mom or Parker: open the schedule and tap Approve or Decline:',
+      'Any new days need someone. Open the schedule:',
       MANAGE_SITE + '/schedule.html'
     ].join('\n'));
+    const to = stay.email || emailForPhone_(stay.phone);
+    if (/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) {
+      sendClient_({ to: to, subject: 'Your new dates are saved',
+        body: 'Hi ' + (stay.client || 'there') + ',\n\nYour new dates are saved.\nPets: ' + stay.pets + '\nNew dates: ' + longDate_(start) + ' to ' + longDate_(end) +
+          '\n\nWe will let you know once our team is lined up for every day.\nNeed to change or cancel again? Tap here:\n' + manageLink_(stay.key) + '\n\nWith love,\nThe Tails From Home Family' });
+    }
     return json_({ ok: true, stay: showStay() });
   }
   return json_({ ok: false, error: 'bad task' });
