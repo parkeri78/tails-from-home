@@ -473,7 +473,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v69</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v70</div>
 </header>
 
 <main>
@@ -1008,7 +1008,8 @@ function dayCard(job, day, withPets, adminDays) {
   if (job.services) head.append(make('span', 'Client asked for: ' + String(job.services).replace(/;/g, ',').replace(/&amp;/g, '&'), 'wish'));
   if (job.arrive != null && day.date === job.start) head.append(make('span', 'Client wants us there at ' + clock(job.arrive), 'wish'));
   if (job.leave != null && day.date === job.end) head.append(make('span', 'Client wants us to leave at ' + clock(job.leave), 'wish'));
-  if (!day.blocks.length) head.append(make('span', 'Nobody yet', 'need'));
+  { const h = usualHours(job, day.date); head.append(make('span', (day.date === job.start && job.arrive != null ? 'Be there at ' + clock(job.arrive) + ' · ' : '') + (day.date === job.end && job.leave != null ? 'Leave by ' + clock(job.leave) + ' · ' : '') + 'Usual hours: ' + hoursText(h), 'wish')); }
+  if (!day.blocks.length) head.append(make('span', 'Available job: nobody on this day yet', 'need'));
   else if (!adminDays) day.blocks.forEach(b => head.append(make('span', (b.status === 'approved' ? '✓ ' : '… ') + b.sitter + ' · ' + timeText(b), 'who ' + (b.status === 'approved' ? 'approved' : 'waiting'))));
   gapNotes(job, day.date).forEach(n => head.append(n));
   head.addEventListener('click', () => {
@@ -1082,7 +1083,7 @@ function drawCalView(root) {
     item.append(dot, name); legend.append(item);
   }
   const open = make('span'); const od = make('b', '', 'nobody');
-  open.append(od, 'Nobody yet'); legend.append(open);
+  open.append(od, 'Available job'); legend.append(open);
   { const k = make('span', '', 'key'); k.innerHTML = ICON.moon + ' Overnight &nbsp; ' + ICON.paw + ' Walk &nbsp; ' + ICON.house + ' Visit'; legend.append(k); }
   card.append(nav, legend);
 
