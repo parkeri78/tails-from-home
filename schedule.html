@@ -473,7 +473,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v57</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v58</div>
 </header>
 
 <main>
@@ -1143,7 +1143,7 @@ function drawStay(root, job) {
   const holder = make('div', '', 'staybody'); const realRoot = root; root = holder;
     if (job.was) {
       const box = make('div', '', 'card');
-      box.append(make('h2', 'Client rescheduled'));
+      box.append(make('h2', '⚠ Client changed the dates'));
       box.append(make('p', 'Was: ' + niceDate(job.was.start) + ' to ' + niceDate(job.was.end), 'small'));
       box.append(make('p', 'Now: ' + dateRange(job), 'small approved'));
       const newDays = job.days.filter(d => d.date < job.was.start || d.date > job.was.end);
@@ -1279,7 +1279,7 @@ function draw() {
     mineJobs.forEach(j => {
       const mine = j.days.filter(d => d.blocks.some(b => b.sitter === me));
       const ok = mine.every(d => d.blocks.some(b => b.sitter === me && b.status === 'approved'));
-      const bb = bigButton(j.pets + ' (' + j.client + ')', [[dateRange(j)], ['You: ' + mine.length + ' day' + (mine.length > 1 ? 's' : '') + (ok ? ' · you are on it ✓' : ' · waiting for OK'), ok ? 'ok' : 'need']], () => toggleStay(j.key));
+      const bb = bigButton(j.pets + ' (' + j.client + ')', [[dateRange(j)], ...(j.was ? [['⚠ Dates changed. Was ' + niceDate(j.was.start) + ' to ' + niceDate(j.was.end), 'need']] : []), ['You: ' + mine.length + ' day' + (mine.length > 1 ? 's' : '') + (ok ? ' · you are on it ✓' : ' · waiting for OK'), ok ? 'ok' : 'need']], () => toggleStay(j.key));
       const isOpen = screen === 'days' && curKey === j.key; if (isOpen) bb.classList.add('open');
       root.append(bb); if (isOpen) drawStay(root, j);
     });
@@ -1294,7 +1294,7 @@ function draw() {
       const n = emptyDays(j);
       const bb = bigButton(j.pets + ' (' + j.client + ')', [
         [dateRange(j)],
-        ...(j.was ? [['Rescheduled · was ' + niceDate(j.was.start) + ' to ' + niceDate(j.was.end), datesChanged(j) ? 'need' : '']] : []),
+        ...(j.was ? [['⚠ Dates changed. Was ' + niceDate(j.was.start) + ' to ' + niceDate(j.was.end), 'need']] : []),
         n ? ['Needs someone', 'need'] : ['Covered ✓', 'ok']
       ], () => toggleStay(j.key));
       const isOpen = screen === 'days' && curKey === j.key; if (isOpen) bb.classList.add('open');
