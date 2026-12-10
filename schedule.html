@@ -473,7 +473,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v51</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v52</div>
 </header>
 
 <main>
@@ -552,6 +552,8 @@ function svcIcons(job) {
   if (/drop|visit|check/.test(t)) out.push(ICON.house);
   return out.join('');
 }
+// One dog = its name. Two or more = first letters: 'Roxy, Satella' -> 'R & S'
+const petShort = p => { const n = String(p || '').split(/\s*(?:,|&|\band\b)\s*/i).filter(Boolean); return n.length > 1 ? n.map(x => x[0].toUpperCase()).join(' & ') : (n[0] || ''); };
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
 // Make a piece of the page. Text goes in as plain text, so nothing from the sheet can run as code.
@@ -900,9 +902,8 @@ function stayCal(job) {
         else {
           if (day.blocks.some(b => b.sitter === me)) cell.classList.add('mine');
           const bar = make('div', '', 'bar');
-          day.blocks.forEach(b => { const i = make('i', '', b.status !== 'approved' ? 'waiting' : ''); i.style.background = COLORS[b.sitter] || '#888'; i.textContent = INITIAL[b.sitter] || ''; bar.append(i); });
+          day.blocks.forEach(b => { const i = make('i', '', b.status !== 'approved' ? 'waiting' : ''); i.style.background = COLORS[b.sitter] || '#888'; bar.append(i); });
           cell.append(bar);
-          [...new Set(day.blocks.map(b => b.sitter))].forEach(nm => cell.append(make('span', nm, 'pn')));
         }
       }
       else if (others[date]) {   // not this stay, but another one is on this day: a faint hint
@@ -1112,10 +1113,10 @@ function drawCalView(root) {
       if (!day.blocks.length) cell.classList.add('needs');
       for (const b of day.blocks) {
         const box = make('i', '', b.status !== 'approved' ? 'waiting' : '');
-        box.style.background = COLORS[b.sitter] || '#888'; box.textContent = INITIAL[b.sitter] || '';
+        box.style.background = COLORS[b.sitter] || '#888';
         bar.append(box);
       }
-      cell.append(bar);
+      cell.append(bar, make('span', petShort(job.pets), 'pn'));
     }
     cell.addEventListener('click', () => {
       calSel = calSel === date ? '' : date;
