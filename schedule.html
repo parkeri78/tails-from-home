@@ -390,8 +390,9 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
   /* ---- Day panel = bottom sheet (no more splitting the calendar in half) ---- */
   .daybox.sheet { position: fixed; left: 50%; transform: translateX(-50%); width: 100%; max-width: 640px; bottom: calc(58px + env(safe-area-inset-bottom)); z-index: 40; max-height: 62vh; overflow-y: auto; border-radius: 18px 18px 0 0; margin: 0; padding: 16px; box-shadow: 0 -6px 24px #0003; border: 1px solid #e6e0d4; }
-  .sheetx { position: absolute; top: 10px; right: 10px; min-height: 36px; width: 36px; padding: 0; border-radius: 50%; }
-  .daybox.sheet > h2 { padding-right: 44px; }
+  .sheetx { position: absolute; top: 10px; right: 10px; min-height: 40px; width: auto; padding: 0 16px; }
+  main:has(.daybox.sheet) { padding-bottom: 65vh; }
+  .daybox.sheet > h2 { padding-right: 90px; }
   .part .dayhead .need, .dayhead .need { color: #9a5f2b; font-weight: 700; }
   button.danger { color: #b3261e; background: transparent; border: 1px solid #e3b5b1; }
   .legend b.mineSw { background: #fffdf9; border: 2px solid #1b3357; }
@@ -472,7 +473,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v50</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v51</div>
 </header>
 
 <main>
@@ -918,7 +919,7 @@ function stayCal(job) {
         const sel = byDate[stayDay.date];
         if (sel && stayDay.date.slice(0, 7) === date.slice(0, 7) && Math.floor((m.getDay() + Number(stayDay.date.slice(8)) - 1) / 7) === Math.floor((pos - 1) / 7)) {
           const box = make('div', '', 'daybox sheet');
-          const x = make('button', '✕', 'plain sheetx'); x.setAttribute('aria-label', 'Close'); x.addEventListener('click', () => { stayDay = { key: '', date: '' }; picking = null; draw(); });
+          const x = make('button', 'Close', 'plain sheetx'); x.setAttribute('aria-label', 'Close'); x.addEventListener('click', () => { stayDay = { key: '', date: '' }; picking = null; draw(); });
           box.append(x, dayCard(job, sel, false, adminOn()));
           card.append(box);
         }
@@ -1091,7 +1092,7 @@ function drawCalView(root) {
       box.append(wrap);
     }
     box.classList.add('sheet');
-    const x = make('button', '✕', 'plain sheetx'); x.setAttribute('aria-label', 'Close'); x.addEventListener('click', () => { calSel = ''; picking = null; draw(); });
+    const x = make('button', 'Close', 'plain sheetx'); x.setAttribute('aria-label', 'Close'); x.addEventListener('click', () => { calSel = ''; picking = null; draw(); });
     box.prepend(x);
     return box;
   };
