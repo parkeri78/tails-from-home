@@ -473,7 +473,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v63</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v64</div>
 </header>
 
 <main>
@@ -1314,19 +1314,23 @@ function draw() {
   if (view === 'cal') { drawCalView(root); return; }
 
   {
-    root.append(make('h2', 'Pick a stay'));
-    // stays that still need someone come first
-    for (const j of jobs.filter(x => !x.cancelled).sort((a, b) => (emptyDays(b) > 0) - (emptyDays(a) > 0))) {
+    // two sections: "Help needed" (days with nobody) first, then stays that are all covered
+    const live = jobs.filter(x => !x.cancelled);
+    const drawRow = j => {
       const n = emptyDays(j);
       const bb = bigButton(j.pets + ' (' + j.client + ')', [
         [dateRange(j)],
-        ...(wasOf(j) ? [['⚠ Dates changed. Was ' + niceDate(wasOf(j).start) + ' to ' + niceDate(wasOf(j).end), 'need']] : []),
+        ...(wasOf(j) ? [['⚠ Changed. Was ' + niceDate(wasOf(j).start) + ' to ' + niceDate(wasOf(j).end), 'need']] : []),
         n ? ['Needs someone: ' + (j.days.filter(d => !d.blocks.length).slice(0, 3).map(d => niceDate(d.date)).join(', ') + (n > 3 ? ' +' + (n - 3) + ' more' : '')), 'need'] : ['Covered ✓', 'ok']
       ], () => toggleStay(j.key));
       const isOpen = screen === 'days' && curKey === j.key; if (isOpen) bb.classList.add('open');
       bb.classList.add(n ? 'needsb' : 'okb');
       root.append(bb); if (isOpen) drawStay(root, j);
-    }
+    };
+    const helpJobs = live.filter(x => emptyDays(x) > 0), okJobs = live.filter(x => emptyDays(x) === 0);
+    if (helpJobs.length) { root.append(make('h2', 'Help needed (' + helpJobs.length + ')')); helpJobs.forEach(drawRow); }
+    if (okJobs.length) { root.append(make('h2', 'All covered')); okJobs.forEach(drawRow); }
+    if (!live.length) root.append(make('p', 'No stays yet.', 'hi'));
     const gone = jobs.filter(x => x.cancelled);
     if (gone.length) {
       const box = make('div', '', 'card');
