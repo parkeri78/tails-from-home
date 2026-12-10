@@ -113,6 +113,7 @@ function readStays_() {
       phone: cleanPhone_(v[3]),
       email: String(v[4]).trim(),
       pets: petNames_(v[6]),
+      notes: String(v[11] || '').trim().slice(0, 400),
       start: start, end: end,
       sitter: String(v[SITTER_COL - 1] || '').trim(),
       sent: Boolean(v[SENT_COL - 1]),

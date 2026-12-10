@@ -473,7 +473,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v70</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v71</div>
 </header>
 
 <main>
@@ -1004,7 +1004,8 @@ function dayCard(job, day, withPets, adminDays) {
   const card = make('div', '', 'part');
   const head = make('button', '', 'dayhead');
   head.append(make('strong', niceDate(day.date)));
-  if (withPets) head.append(make('span', job.pets + ' (' + job.client + ')' + (job.accepted ? '' : ' · not confirmed yet')));
+  if (withPets) head.append(make('span', 'Pets: ' + job.pets + ' (' + job.client + ')' + (job.accepted ? '' : ' · not confirmed yet')));
+  if (job.notes) head.append(make('span', 'Notes: ' + job.notes, 'wish'));
   if (job.services) head.append(make('span', 'Client asked for: ' + String(job.services).replace(/;/g, ',').replace(/&amp;/g, '&'), 'wish'));
   if (job.arrive != null && day.date === job.start) head.append(make('span', 'Client wants us there at ' + clock(job.arrive), 'wish'));
   if (job.leave != null && day.date === job.end) head.append(make('span', 'Client wants us to leave at ' + clock(job.leave), 'wish'));
@@ -1174,6 +1175,7 @@ function drawStay(root, job) {
       if (newDays.length) box.append(make('p', 'New days that need someone: ' + newDays.map(d => niceDate(d.date)).join(', '), 'small waiting'));
       root.append(box);
     }
+    if (job.notes) root.append(make('p', 'Notes: ' + job.notes, 'small'));
     if (job.services) root.append(make('p', 'Client asked for: ' + String(job.services).replace(/;/g, ',').replace(/&amp;/g, '&'), 'small'));
     if (job.accepted) root.append(make('p', 'Booking confirmed ✓ The client got the yes email.', 'small approved'));
     else root.append(make('p', 'Not confirmed yet: ' + job.days.filter(d => d.blocks.some(b => b.status === 'approved')).length + ' of ' + job.days.length + ' days covered. The client gets the yes email when every day is covered.', 'small'));

@@ -380,7 +380,7 @@ function listJobs_() {
         days.push({ date: date, blocks: (byDay[s.key + '|' + date] || []).sort((x, y) => x.from - y.from || x.to - y.to) });
         date = nextDay_(date);
       }
-      return { key: s.key, accepted: Boolean(rows[s.row - 1][ACCEPTED_COL - 1]), client: s.client, pets: s.pets, services: s.services, start: s.start, end: s.end, change: s.change, was: s.was, offers: offers_()[s.key] || [], days: days, arrive: s.arrive, leave: s.leave };
+      return { key: s.key, accepted: Boolean(rows[s.row - 1][ACCEPTED_COL - 1]), client: s.client, pets: s.pets, services: s.services, notes: s.notes, start: s.start, end: s.end, change: s.change, was: s.was, offers: offers_()[s.key] || [], days: days, arrive: s.arrive, leave: s.leave };
     });
 }
 
