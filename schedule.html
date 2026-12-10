@@ -473,7 +473,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v59</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v60</div>
 </header>
 
 <main>
@@ -1041,10 +1041,18 @@ function wasOf(job) {   // the server's old dates, or (older changes) the dates 
   if (v && v !== job.start + '|' + job.end) { const p = v.split('|'); return { start: p[0], end: p[1] }; }
   return null;
 }
-function datesChanged(job) { const m = datesMap(), now = job.start + '|' + job.end; return m[job.key] !== undefined && m[job.key] !== now; }
+function wasSeen() { try { return JSON.parse(localStorage.getItem('tfh-wason-' + $('sitter').value)) || {}; } catch (err) { return {}; } }
+function recentWas(job) { return job.was && job.was.on && (Date.now() - Date.parse(job.was.on)) < 4 * 86400000; }   // server says: changed in the last 4 days
+function datesChanged(job) {
+  const m = datesMap(), now = job.start + '|' + job.end;
+  if (recentWas(job) && wasSeen()[job.key] !== job.was.on) return true;   // red dot until opened
+  return m[job.key] !== undefined && m[job.key] !== now;
+}
 function ackDates(jobList) {
   const m = datesMap(); let dirty = false;
   jobList.forEach(j => { const now = j.start + '|' + j.end; if (m[j.key] !== now) { m[j.key] = now; dirty = true; } });
+  const w = wasSeen(); jobList.forEach(j => { if (recentWas(j) && w[j.key] !== j.was.on) { w[j.key] = j.was.on; dirty = true; } });
+  if (dirty) { try { localStorage.setItem('tfh-wason-' + $('sitter').value, JSON.stringify(w)); } catch (err) {} }
   if (dirty) { try { localStorage.setItem('tfh-dates-' + $('sitter').value, JSON.stringify(m)); } catch (err) {} }
 }
 function needDays() {
