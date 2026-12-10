@@ -472,7 +472,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v44</div>
+  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v45</div>
 </header>
 
 <main>
@@ -741,7 +741,7 @@ function picker(job, day) {
   const who = () => adminOn() ? whoSel.value : '';
   if (adminOn()) {
     SITTERS.filter(n => n !== 'Mimi').forEach(n => whoSel.add(new Option(n === $('sitter').value ? n + ' (me)' : n, n)));   // Mimi is the one adding people
-    whoSel.value = whoSel.querySelector('[value="' + $('sitter').value + '"]') ? $('sitter').value : whoSel.options[0].value;
+    whoSel.value = whoSel.querySelector('[value="' + $('sitter').value + '"]') ? $('sitter').value : (whoSel.querySelector('[value="Grace"]') ? 'Grace' : whoSel.options[0].value);
     whoSel.addEventListener('change', showClash);
     const lab = make('label', 'Put this person on ' + niceDate(day.date) + ':'); lab.append(whoSel); box.append(lab);
   }
@@ -1128,22 +1128,14 @@ function drawStay(root, job) {
     someBtn.addEventListener('click', () => { planning = planning === job.key ? '' : job.key; draw(); });
     allBox.append(yesAll, someBtn);
     if (planning === job.key) allBox.append(planEditor(job, null));
-    if (adminOn()) {
-      const cant = make('button', "We can't do this job (tell the client)", 'plain wide danger'); cant.disabled = busy;
-      cant.addEventListener('click', () => {
-        if (confirm('Email ' + job.client + ' that we are NOT able to do ' + dateRange(job) + ' anymore, and move the stay to Cancelled?')) send('cantdo', { key: job.key });
-      });
-      allBox.append(cant);
-    }
-    if (!job.cancelled) root.append(allBox);
-    if (!job.cancelled && job.days.some(d => !d.blocks.some(b => b.status === 'approved'))) {   // anyone: days still open -> ask the family
-      const ask = make('button', 'Ask the family for help', 'plain wide'); ask.disabled = busy;
+    if (!job.cancelled && planning === job.key && job.days.some(d => !d.blocks.some(b => b.status === 'approved'))) {   // inside 'Only some days or hours': ask the family for the rest
+      const ask = make('button', 'Ask the family to cover the rest', 'plain wide'); ask.disabled = busy;
       ask.addEventListener('click', () => {
         helpFor = helpFor === job.key ? '' : job.key;
         helpPick = {}; job.days.forEach(d => { if (!d.blocks.some(b => b.status === 'approved')) helpPick[d.date] = true; });
         draw();
       });
-      root.append(ask);
+      allBox.append(ask);
       if (helpFor === job.key) {
         const box = make('div', '', 'card');
         box.append(make('h2', 'Which days do you need help with?'));
@@ -1159,9 +1151,17 @@ function drawStay(root, job) {
           if (!dates.length) { $('status').textContent = 'Tick at least one day.'; return; }
           if (confirm('Email the family that you need help on:\n\n' + dates.map(niceDate).join('\n') + '\n\nOK?')) { helpFor = ''; send('help', { key: job.key, dates }); }
         });
-        box.append(go2); root.append(box);
+        box.append(go2); allBox.append(box);
       }
     }
+    if (adminOn()) {
+      const cant = make('button', "We can't do this job (tell the client)", 'plain wide danger'); cant.disabled = busy;
+      cant.addEventListener('click', () => {
+        if (confirm('Email ' + job.client + ' that we are NOT able to do ' + dateRange(job) + ' anymore, and move the stay to Cancelled?')) send('cantdo', { key: job.key });
+      });
+      allBox.append(cant);
+    }
+    if (!job.cancelled) root.append(allBox);
     // My times on this job: change or drop one day, or the whole booking
     const myDaysHere = job.days.filter(d => d.blocks.some(b => b.sitter === me));
     if (me && myDaysHere.length && !job.cancelled) {
