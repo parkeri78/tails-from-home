@@ -466,13 +466,23 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
     button.danger { color: #ff8a80; background: transparent; border-color: #6b3b38; }
     .legend b.mineSw { background: #1f242b; border: 2px solid #c9b28f; }
   }
+  /* v75: use the phone screen better */
+  header { position: relative; padding-top: 10px !important; padding-bottom: 6px !important; }
+  header h1 { font-size: 1.5rem !important; margin: 0; }
+  main { padding-top: 6px; }
+  #who-box { display: block; margin: 0 0 4px; }
+  #who-box select { width: 100%; }
+  .hi:empty { display: none; }
+  .tabs { margin: 2px 0 8px; padding: 4px 0; }
+  #status { position: fixed; left: 12px; right: 12px; bottom: 84px; z-index: 60; min-height: 0; padding: 10px 14px; border-radius: 12px; background: #1c1c1e; color: #fff; box-shadow: 0 4px 16px #0006; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  #status.show { opacity: 1; }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="font-size:.8rem;opacity:.75;margin-top:4px">v74</div>
+  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v75</div>
 </header>
 
 <main>
@@ -483,7 +493,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   </div>
   <p id="status" aria-live="polite"></p>
   <div id="app" hidden>
-  <label id="who-box">Who are you?
+  <label id="who-box" aria-label="Who are you?">
     <select id="sitter">
       <option value="">Pick your name...</option>
       <option>Mimi</option><option>Parker</option><option>Grace</option><option>Hisa</option><option>Griffin</option>
@@ -594,9 +604,14 @@ function aloneGaps(job, extra) {
   const gaps = [];
   for (let i = 1; i < merged.length; i++) {
     const a = merged[i - 1], b = merged[i];
-    if (b.start - a.end <= MAX_ALONE) continue;
+    // Overnight stay: midnight to 6 AM the sitter is asleep there, so those hours don't count as alone
+    let alone = b.start - a.end;
+    if (/overnight/i.test(job.services || '')) {
+      for (let m = Math.floor(a.end / 1440) * 1440; m < b.start; m += 1440) alone -= Math.max(0, Math.min(b.start, m + 360) - Math.max(a.end, m));
+    }
+    if (alone <= MAX_ALONE) continue;
     const day = job.days[Math.min(job.days.length - 1, Math.floor((a.end - 1) / 1440))];
-    const hrs = Math.round((b.start - a.end) / 6) / 10;
+    const hrs = Math.round(alone / 6) / 10;
     gaps.push({ date: day.date, involvesExtra: a.extra || b.extra,
       text: 'Pet alone about ' + hrs + ' hours (' + clock(a.end % 1440) + ' to ' + clock(b.start % 1440) + ')' });
   }
@@ -606,14 +621,17 @@ function aloneGaps(job, extra) {
 // ---------- Talk to our Google Sheet ----------
 async function send(task, details = {}) {
   if (busy) return;
+  const quiet = Boolean(details.quiet); delete details.quiet;   // quiet = automatic refresh: no messages, no redraw unless something changed
+  let same = false;
   const code = $('code').value.trim();
   if (!code) { $('code-box').hidden = false; $('status').textContent = 'Type the family passcode ( ).'; return; }
-  busy = true; $('status').textContent = 'One moment...'; draw();
+  busy = true; if (!quiet) { $('status').textContent = 'One moment...'; draw(); }
   try {
     const res = await fetch(SCRIPT_URL, { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'text/plain' },
       body: JSON.stringify({ action: 'card', task: 'schedule-' + task, code, sitter: $('sitter').value, ...details }) });
     const data = await res.json();
     if (data.jobs) {
+      same = quiet && JSON.stringify(data.jobs) === JSON.stringify(jobs);
       jobs = data.jobs; isAdmin = data.admin; unlocked = true;
       try {
         localStorage.setItem(CODE_KEY, code);
@@ -625,6 +643,7 @@ async function send(task, details = {}) {
       $('status').textContent = data.ok ? done : PROBLEMS[data.error] || "That didn't work.";
       if (data.ok && data.driveNotes && data.driveNotes.length) $('status').textContent = ($('status').textContent + ' ' + data.driveNotes.join(' ')).trim();
       if (data.ok && data.busyAsked && data.busyAsked.length) $('status').textContent = 'Saved ✓ You are busy ' + data.busyAsked.map(niceDate).join(', ') + ', so the family was asked to cover those days.';
+      if (quiet && data.ok) $('status').textContent = '';
       if (data.conflict) $('status').textContent = '⚠ ' + data.conflict + '. ' + (data.ok ? 'Other days were saved.' : 'Nothing was saved.');
     } else {
       jobs = []; isAdmin = false;
@@ -635,12 +654,12 @@ async function send(task, details = {}) {
         $('code-box').hidden = true;
       }
       if (data.error === 'bad code') $('code-box').hidden = false;
-      $('status').textContent = PROBLEMS[data.error] || "That didn't work. Try Refresh.";
+      if (!quiet) $('status').textContent = PROBLEMS[data.error] || "That didn't work. Try Refresh.";
     }
   } catch (err) {
-    $('status').textContent = "Couldn't reach the schedule. Tap Refresh.";
+    if (!quiet) $('status').textContent = "Couldn't reach the schedule. Tap Refresh.";
   }
-  busy = false; draw();
+  busy = false; if (!same) draw();
 }
 
 // ---------- Show the jobs ----------
@@ -1231,7 +1250,7 @@ function draw() {
 
   {
     // Top tabs, like a phone app
-    const need = needDays().length + (localStorage.getItem('tfh-dates-' + me) ? jobs.filter(j => !j.cancelled && datesChanged(j)).length : 0);
+    const need = new Set(needDays().map(x => x.job.key)).size + (localStorage.getItem('tfh-dates-' + me) ? jobs.filter(j => !j.cancelled && datesChanged(j)).length : 0);
     // "New for me": jobs of mine that got approved since I last opened My jobs (like an Instagram red dot)
     const mineIds = [];
     jobs.filter(j => !j.cancelled).forEach(j => j.days.forEach(d => d.blocks.forEach(b => { if (b.sitter === me && b.status === 'approved') mineIds.push(j.key + '|' + d.date + '|' + b.id); })));
@@ -1247,7 +1266,7 @@ function draw() {
     { const m0 = datesMap(); ackDates(liveJobs.filter(j => m0[j.key] === undefined)); }   // first time we see a stay: remember it, not 'changed'
     // new stays that appear later are quietly remembered; a stay you open is marked as seen
     const offerCount = jobs.filter(j => !j.cancelled && (j.offers || []).some(o => o.sitter === me)).length;   // 'can you do the new days?' waiting for my answer
-    const news = (me ? mineIds.filter(x => seen.indexOf(x) === -1).length : 0) + toConfirm + myChanged.length + offerCount;
+    const news = (me ? new Set(mineIds.filter(x => seen.indexOf(x) === -1).map(x => x.split('|')[0])).size : 0) + toConfirm + myChanged.length + offerCount;
     if (view === 'easy' || !localStorage.getItem(SEEN)) { try { localStorage.setItem(SEEN, JSON.stringify(mineIds)); } catch (err) {} }
     // the number on the app's home-screen icon (works when the app is installed)
     try { if (navigator.setAppBadge) (need + news) ? navigator.setAppBadge(need + news) : navigator.clearAppBadge(); } catch (err) {}
@@ -1327,6 +1346,21 @@ $('sitter').addEventListener('change', () => {
 });
 $('code').addEventListener('change', () => send('list'));
 $('gate-go').addEventListener('click', () => send('list'));
+
+// Messages pop up at the bottom and fade away by themselves
+{
+  let toastTimer = 0;
+  new MutationObserver(() => {
+    const el = $('status'), text = el.textContent.trim();
+    clearTimeout(toastTimer);
+    el.classList.toggle('show', Boolean(text));
+    if (text && text !== 'One moment...') toastTimer = setTimeout(() => { el.classList.remove('show'); setTimeout(() => { if (!el.classList.contains('show')) el.textContent = ''; }, 400); }, text.length > 60 ? 7000 : 4000);
+  }).observe($('status'), { childList: true, characterData: true, subtree: true });
+}
+// Keep the page fresh by itself (no Refresh button needed). Waits while someone is picking hours.
+const idle = () => unlocked && !busy && !document.hidden && !picking && !planning && !helpFor && !document.querySelector('#screen select, #screen input');
+setInterval(() => { if (idle() && $('sitter').value) send('list', { quiet: true }); }, 25000);
+document.addEventListener('visibilitychange', () => { if (idle() && $('sitter').value) send('list', { quiet: true }); });
 
 try {
   $('code').value = localStorage.getItem(CODE_KEY) || '';

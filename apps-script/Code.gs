@@ -116,7 +116,8 @@ function doPost(e) {
         sendClient_({ to: email, subject: 'We got your request',
           body: 'Hi ' + (String(name).split(' ')[0] || 'there') + ',\n\nThanks for choosing Tails From Home. We got your request!\n\n' +
             'Pets: ' + petsText + '\nServices: ' + services + '\nDates: ' + clean_(d.start) + ' to ' + clean_(d.end) + '\n\n' +
-            'We are lining up your sitters and will email you again to confirm.\n\nWith love,\nThe Tails From Home Family' });
+            'We are lining up your sitters and will email you again to confirm.\n\n' + myLink_(bookings.getLastRow()) +
+            'With love,\nThe Tails From Home Family' });
       } catch (err) { console.error('client email: ' + err); }
     }
 
@@ -197,4 +198,12 @@ function clean_(v) {
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** 'Change dates or cancel' link for the booking in this row ('' if anything goes wrong). */
+function myLink_(row) {
+  try {
+    const st = readStays_().filter(x => x.row === row)[0];
+    return st ? 'Need to change your dates or cancel? Tap here:\n' + manageLink_(st.key) + '\n\n' : '';
+  } catch (err) { console.error('manage link: ' + err); return ''; }
 }

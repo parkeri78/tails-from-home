@@ -61,8 +61,26 @@ function syncCalendar_() {
     const hrs = rowMinutes_(v);
     if (!(hrs[1] > hrs[0])) return;
     const tag = [v[0], date, v[2], v[3], hrs[0] + '-' + hrs[1], emails[v[3]] ? 'mail' : 'nomail'].join('|');
-    want[tag] = { key: v[0], date: date, part: v[2], sitter: String(v[3]), from: hrs[0], to: hrs[1] };
+    want[tag] = { key: v[0], date: date, part: v[2], sitter: String(v[3]), from: hrs[0], to: hrs[1], tags: [tag] };
   });
+
+  // One invite per sitter per stay: join parts that touch or are only a night apart (8 hours or less)
+  const dayMin = ds => { const q = ds.split('-').map(Number); return Date.UTC(q[0], q[1] - 1, q[2]) / 60000; };
+  const groups = {};
+  Object.keys(want).forEach(tag => { const w = want[tag]; (groups[w.key + '|' + w.sitter] = groups[w.key + '|' + w.sitter] || []).push(w); });
+  const joined = {};
+  Object.keys(groups).forEach(g => {
+    const list = groups[g].map(w => ({ w: w, a: dayMin(w.date) + w.from, b: dayMin(w.date) + w.to })).sort((x, y) => x.a - y.a);
+    let cur = null;
+    const flush = () => { if (!cur) return; const w0 = cur.w; const m = { key: w0.key, date: w0.date, part: w0.part, sitter: w0.sitter, from: w0.from, to: w0.from + (cur.b - cur.a), tags: cur.tags, joined: cur.tags.length > 1 }; joined[cur.tags.join('~')] = m; cur = null; };
+    list.forEach(x => {
+      if (cur && x.a - cur.b <= 480) { cur.b = Math.max(cur.b, x.b); cur.tags.push(x.w.tags[0]); }
+      else { flush(); cur = { w: x.w, a: x.a, b: x.b, tags: [x.w.tags[0]] }; }
+    });
+    flush();
+  });
+  Object.keys(want).forEach(k => delete want[k]);
+  Object.keys(joined).forEach(k => want[k] = joined[k]);
 
   // what exists: events we made earlier (they carry a "TFH:" line in the description)
   const have = {};
@@ -87,13 +105,13 @@ function syncCalendar_() {
     const start = new Date(p[0], p[1] - 1, p[2], 0, w.from);
     const end = new Date(p[0], p[1] - 1, p[2], 0, w.to);   // minutes past 1440 roll over to the next day
     const options = { description: [
-      stay.client + ' · ' + blockText_(w.part) + ' · ' + stay.services,
+      stay.client + ' · ' + (w.joined ? 'all your days on this stay' : blockText_(w.part)) + ' · ' + stay.services,
       'Sitter: ' + w.sitter,
       '', 'If anything changes, the family schedule page is the boss.',
       '', 'TFH:' + tag
     ].join('\n'), location: addresses[w.key] };
     if (emails[w.sitter]) { options.guests = emails[w.sitter]; options.sendInvites = true; }
-    const ev = cal.createEvent('🐾 ' + stay.pets + ' – ' + blockText_(w.part) + ' (' + w.sitter + ')', start, end, options);
+    const ev = cal.createEvent('🐾 ' + stay.pets + ' – ' + (w.joined ? 'whole stay' : blockText_(w.part)) + ' (' + w.sitter + ')', start, end, options);
     ev.addPopupReminder(60);
     const col = colorOf(w.sitter); if (col) ev.setColor(col);
   });
@@ -125,7 +143,8 @@ function checkRsvps() {
       if (!m) return;
       const said = ev.getGuestList().some(g => g.getGuestStatus() === CalendarApp.GuestStatus.NO);
       if (!said) return;
-      const bits = m[1].split('|'), key = bits[0], date = bits[1], part = bits[2], sitter = bits[3];
+      m[1].split('~').forEach(piece => {
+      const bits = piece.split('|'), key = bits[0], date = bits[1], part = bits[2], sitter = bits[3];
       const row = findSlotRow_(sheet, key, { date: date, half: part });
       if (row && String(sheet.getRange(row, 4).getValue()) === sitter) {
         sheet.deleteRow(row);
@@ -137,6 +156,7 @@ function checkRsvps() {
           'Someone can take it here: ' + MANAGE_SITE + '/schedule.html'
         ].join('\n'));
       }
+      });
       ev.deleteEvent();
     });
   } finally {
