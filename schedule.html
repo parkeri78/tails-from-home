@@ -466,6 +466,33 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
     button.danger { color: #ff8a80; background: transparent; border-color: #6b3b38; }
     .legend b.mineSw { background: #1f242b; border: 2px solid #c9b28f; }
   }
+  /* v76: dates-changed look + cancelled box */
+  .big.changedb { background: #fff1dc; border-color: #e3b36b; border-left: 8px solid #d8902f; }
+  .big.changedb strong { color: #7a4a10; }
+  .card.changed { background: #fff1dc; border: 2px solid #e3b36b; border-left: 8px solid #d8902f; }
+  .card.changed h2 { color: #7a4a10; }
+  .card.changed .was { text-decoration: line-through; opacity: .6; }
+  .scell.newday { border: 2px dashed #d8902f !important; background: #fff1dc; }
+  .scell.newday::after { content: 'NEW'; position: absolute; top: 2px; right: 3px; font-size: .55rem; font-weight: 700; color: #fff; background: #d8902f; border-radius: 6px; padding: 0 4px; }
+  .scell.gone { opacity: .55; background: #eee; text-decoration: line-through; border: 1px dashed #aaa; }
+  .scell.gone::after { content: 'old'; position: absolute; top: 2px; right: 3px; font-size: .55rem; color: #777; }
+  .scell { position: relative; }
+  .card.cancelled { background: #fdecea; border: 2px solid #e8a9a3; border-left: 8px solid #c8372d; }
+  .card.cancelled h2 { color: #9b2218; }
+  .card.cancelled .slot { background: #fff; border-radius: 12px; padding: 8px 10px; }
+  .card.cancelled .restore { background: var(--green); color: #fff; border: 0; border-radius: 12px; font-weight: 700; }
+  @media (prefers-color-scheme: dark) {
+    .big.changedb { background: #2f2616; border-color: #6e5328; border-left-color: #e0a964; }
+    .big.changedb strong { color: #f0c98a; }
+    .card.changed { background: #2f2616; border-color: #6e5328; border-left-color: #e0a964; }
+    .card.changed h2 { color: #f0c98a; }
+    .scell.newday { background: #3a2c14; border-color: #e0a964 !important; }
+    .scell.newday::after { background: #e0a964; color: #1b1405; }
+    .scell.gone { background: #22262c; border-color: #555; }
+    .card.cancelled { background: #35201f; border-color: #7a3b36; border-left-color: #e5645a; }
+    .card.cancelled h2 { color: #ff9d94; }
+    .card.cancelled .slot { background: #251a1a; }
+  }
   /* v75: use the phone screen better */
   header { position: relative; padding-top: 10px !important; padding-bottom: 6px !important; }
   header h1 { font-size: 1.5rem !important; margin: 0; }
@@ -482,7 +509,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v75</div>
+  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v76</div>
 </header>
 
 <main>
@@ -878,7 +905,9 @@ function stayCal(job) {
     const n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
     for (let k = 1; k <= n; k++) {
       const date = iso(new Date(m.getFullYear(), m.getMonth(), k)), day = byDate[date];
-      const cell = make(day ? 'button' : 'div', '', 'cell scell' + (day ? '' : ' out') + (stayDay.key === job.key && stayDay.date === date ? ' sel' : ''));
+      const wasR = recentWas(job) ? job.was : null;   // changed lately: mark what is NEW and what is gone
+      const isNew = day && wasR && (date < wasR.start || date > wasR.end), isGone = !day && wasR && date >= wasR.start && date <= wasR.end;
+      const cell = make(day ? 'button' : 'div', '', 'cell scell' + (day ? '' : ' out') + (isNew ? ' newday' : '') + (isGone ? ' gone' : '') + (stayDay.key === job.key && stayDay.date === date ? ' sel' : ''));
       cell.append(make('span', String(k), 'n'));
       if (day) {
         if (!day.blocks.length) { cell.classList.add('needs'); }
@@ -1152,9 +1181,9 @@ function drawStay(root, job) {
     }
     const was = wasOf(job);
     if (was) {
-      const box = make('div', '', 'card');
-      box.append(make('h2', '⚠ Client changed the dates'));
-      box.append(make('p', 'Was: ' + niceDate(was.start) + ' to ' + niceDate(was.end), 'small'));
+      const box = make('div', '', 'card changed');
+      box.append(make('h2', '📅 The client moved the dates'));
+      box.append(make('p', 'Was: ' + niceDate(was.start) + ' to ' + niceDate(was.end), 'small was'));
       box.append(make('p', 'Now: ' + dateRange(job), 'small approved'));
       const newDays = job.days.filter(d => d.date < was.start || d.date > was.end);
       if (newDays.length) box.append(make('p', 'New days that need someone: ' + newDays.map(d => niceDate(d.date)).join(', '), 'small waiting'));
@@ -1304,11 +1333,11 @@ function draw() {
       const bb = bigButton((j.returning ? '⭐ ' : '') + j.pets + ' (' + j.client + ')', [
         [dateRange(j)],
         ...(j.days.some(d => d.blocks.some(b => b.sitter === me)) ? [['You: ' + (j.days.filter(d => d.blocks.some(b => b.sitter === me)).length > 3 ? j.days.filter(d => d.blocks.some(b => b.sitter === me)).length + ' days' : j.days.filter(d => d.blocks.some(b => b.sitter === me)).map(d => niceDate(d.date)).join(', ')) + ' ✓', 'ok']] : []),
-        ...(wasOf(j) ? [['⚠ Changed. Was ' + niceDate(wasOf(j).start) + ' to ' + niceDate(wasOf(j).end), 'need']] : []),
+        ...(wasOf(j) ? [['📅 Dates changed. Was ' + niceDate(wasOf(j).start) + ' to ' + niceDate(wasOf(j).end), 'need']] : []),
         n ? ['Needs someone: ' + (j.days.filter(d => !d.blocks.length).slice(0, 3).map(d => niceDate(d.date)).join(', ') + (n > 3 ? ' +' + (n - 3) + ' more' : '')), 'need'] : ['Covered ✓', 'ok']
       ], () => toggleStay(j.key));
       const isOpen = screen === 'days' && curKey === j.key; if (isOpen) bb.classList.add('open');
-      bb.classList.add(n ? 'needsb' : 'okb');
+      bb.classList.add(n ? 'needsb' : 'okb'); if (wasOf(j) && recentWas(j)) bb.classList.add('changedb');
       root.append(bb); if (isOpen) drawStay(root, j);
     };
     live.sort((a, b) => (b.returning ? 1 : 0) - (a.returning ? 1 : 0));   // returning clients first
@@ -1324,8 +1353,8 @@ function draw() {
     if (!live.length) root.append(make('p', 'No stays yet.', 'hi'));
     const gone = jobs.filter(x => x.cancelled);
     if (gone.length) {
-      const box = make('div', '', 'card');
-      box.append(make('h2', 'Cancelled (' + gone.length + ')'));
+      const box = make('div', '', 'card cancelled');
+      box.append(make('h2', '✕ Cancelled (' + gone.length + ')'));
       for (const j of gone) {
         const row = make('div', '', 'slot'), actions = make('div', '', 'actions');
         row.append(make('span', '✕ ' + j.pets + ' (' + j.client + ') · ' + dateRange(j) + ' · cancelled'));

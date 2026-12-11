@@ -143,7 +143,7 @@ function teamNames_(job) {
 function teamTextForClient_(job) {
   const names = teamNames_(job), phones = familyPhones_();
   const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
-  const out = ['Your Tails From Home team: ' + list + '.', list + ' will text you very soon to work out the final details. You can also text them any time:'];
+  const out = ['Your Tails From Home family: ' + list + '.', list + ' will text you very soon to work out the final details. You can also text them any time:'];
   names.forEach(n => out.push('  ' + n + (phones[n] ? ': ' + phones[n] : '')));
   return out.join('\n');
 }

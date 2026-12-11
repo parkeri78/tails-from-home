@@ -32,13 +32,28 @@
   .calnav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
   .calnav strong { font-size: 1.25rem; color: var(--navy); }
   .calnav button { width: 56px; min-height: 52px; margin: 0; padding: 0; font-size: 1.6rem; }
-  .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px 0; }
+  .cw { padding: 0 2px; }                                   /* one day + the band behind it (Airbnb style) */
+  .cw.rs { background: linear-gradient(to right, transparent 50%, var(--tan) 50%); }
+  .cw.re { background: linear-gradient(to left, transparent 50%, var(--tan) 50%); }
+  .cw.rm { background: var(--tan); }
+  .cw.os { background: linear-gradient(to right, transparent 50%, #ece9e3 50%); }   /* your CURRENT dates, in gray */
+  .cw.oe { background: linear-gradient(to left, transparent 50%, #ece9e3 50%); }
+  .cw.om { background: #ece9e3; }
+  .cw .day { width: 100%; }
+  .cw.rm .day { background: transparent; border-color: transparent; border-radius: 0; }
+  .cw.om .day:not(.end) { background: transparent; border-color: transparent; border-radius: 0; color: #8a857b; }
+  .cw .day.cur { border: 2px dashed #9a948a; color: #6b665c; background: #ece9e3; }
+  .legend2 { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; font-size: .9rem; color: #6b665c; margin: 10px 0 0; }
+  .legend2 i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; margin-right: 5px; }
+  .dim { opacity: .55; }
+  .dim h2 { color: #6b665c; }
   .dow { text-align: center; font-size: .8rem; font-weight: 700; color: #6b6760; }
-  .day { margin: 0; min-height: 48px; padding: 0; font-size: 1.05rem; font-weight: 700; color: var(--navy); background: #fff;
+  .day { margin: 0; min-height: 46px; padding: 0; font-size: 1.05rem; font-weight: 700; color: var(--navy); background: #fff;
          border: 1px solid #e3d6c0; border-radius: 10px; }
   .day:disabled { color: #bbb; background: #f6f3ee; border-color: #eee; opacity: 1; }
   .day.mid { background: var(--tan); }
-  .day.end { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .day.end { background: var(--navy); color: #fff; border-color: var(--navy); border-radius: 50%; }
   .blank { min-height: 48px; }
   .big { text-align: center; }
   .big .check { font-size: 3.5rem; line-height: 1; }
@@ -108,9 +123,9 @@ async function ask(task, extra = {}) {
 }
 
 function summary(root) {
-  const card = make('div', '', 'card');
-  card.append(make('h2', 'Your booking'), row('Pets', stay.pets), row('Dates', rangeText(stay.start, stay.end)));
-  if (stay.change) card.append(make('p', '⏳ Waiting for our OK: ' + rangeText(stay.change.start, stay.change.end), 'wait'));
+  const card = make('div', '', 'card' + (mode === 'pick' ? ' dim' : ''));
+  card.append(make('h2', mode === 'pick' ? 'Your booking now' : 'Your booking'), row('Pets', stay.pets), row('Dates', rangeText(stay.start, stay.end)));
+  if (stay.change) card.append(make('p', '⏳ Waiting for our family: ' + rangeText(stay.change.start, stay.change.end), 'wait'));
   root.append(card);
 }
 
@@ -133,17 +148,26 @@ function calendar(root) {
   for (let n = 1; n <= days; n++) {
     const date = iso(new Date(month.getFullYear(), month.getMonth(), n));
     const last = calEnd || calStart;
-    const cls = 'day' + (date === calStart || date === calEnd ? ' end' : calStart && last && date > calStart && date < last ? ' mid' : '');
-    const b = make('button', String(n), cls);
+    const isEnd = date === calStart || date === calEnd;
+    const inNew = calStart && last && date >= calStart && date <= last && calStart !== last;
+    const inOld = date >= stay.start && date <= stay.end;
+    const wrap = make('div', '', 'cw');
+    if (inNew) wrap.classList.add(date === calStart ? 'rs' : date === last ? 're' : 'rm');   // one band through all the new days
+    else if (inOld && !isEnd) wrap.classList.add(date === stay.start && date === stay.end ? 'x' : date === stay.start ? 'os' : date === stay.end ? 'oe' : 'om');
+    const b = make('button', String(n), 'day' + (isEnd ? ' end' : '') + (inOld && !isEnd && !inNew ? ' cur' : ''));
     b.disabled = busy || date < today();
     b.addEventListener('click', () => {
       if (!calStart || calEnd || date < calStart) { calStart = date; calEnd = ''; }
       else calEnd = date;
       draw();
     });
-    grid.append(b);
+    wrap.append(b); grid.append(wrap);
   }
   card.append(grid);
+  const lg = make('div', '', 'legend2');
+  const l1 = make('span'), d1 = make('i'); d1.style.background = 'var(--navy)'; l1.append(d1, 'New dates');
+  const l2 = make('span'), d2 = make('i'); d2.style.cssText = 'background:#ece9e3;border:2px dashed #9a948a;width:10px;height:10px'; l2.append(d2, 'Current dates: ' + rangeText(stay.start, stay.end));
+  lg.append(l1, l2); card.append(lg);
   if (calStart && calEnd) {
     card.append(make('p', rangeText(calStart, calEnd), 'step'));
   } else if (calStart) card.append(make('p', 'Just one day? Tap that same day again.', 'wait'));
@@ -168,7 +192,7 @@ function draw() {
   if (mode === 'sent-change') {
     const card = make('div', '', 'card big');
     card.append(make('div', '✓', 'check'), make('h2', 'Request sent!'),
-      make('p', stay.change ? rangeText(stay.change.start, stay.change.end) : ''), make('p', 'We will email you soon to say yes.'));
+      make('p', stay.change ? rangeText(stay.change.start, stay.change.end) : ''), make('p', 'Thank you! We saved your new dates. Our family is checking our calendars, and we will email you as soon as we are lined up for every day.'));
     root.append(card);
     root.append(btn('Back', 'plain small', () => { mode = 'home'; draw(); }));
     return;

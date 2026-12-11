@@ -91,6 +91,9 @@ function manage_(d) {
     sheet.getRange(stay.row, 9, 1, 2).setNumberFormat('@').setValues([[start, end]]);
     sheet.getRange(stay.row, CHANGE_COL).setNumberFormat('@').setValue('was:' + [oldStart, oldEnd, day_(new Date())].join('|'));
     stay.start = start; stay.end = end; stay.change = null;
+    // If the client was already told YES, un-confirm: they get a fresh "your new dates are confirmed" email once every new day is covered
+    const wasAccepted = Boolean(sheet.getRange(stay.row, ACCEPTED_COL).getValue());
+    if (wasAccepted) { sheet.getRange(stay.row, ACCEPTED_COL).clearContent(); markRescheduled_(key, true); }
     // anyone signed up for days that are no longer part of the stay is taken off (and told below)
     const sched = sheet_('Schedule', SCHEDULE_HEADERS), values = sched.getDataRange().getValues();
     const dropped = [], droppedBy = {}, keptBy = {};
@@ -110,6 +113,14 @@ function manage_(d) {
           '\n\n' + (droppedBy[who] ? 'Your old day is gone.' : 'New days were added.') + (newDays.length ? ' Can you do the new days (' + newDays.map(longDate_).join(', ') + ')? Open the schedule and tap Yes or No.' : ''));
       });
     } catch (err) { console.error('offers: ' + err); }
+    // maybe every day is still covered (for example the stay got shorter): then say yes right away
+    let confirmedNow = false;
+    try {
+      const j = listJobs_().filter(x => x.key === key)[0];
+      if (wasAccepted && j && !j.cancelled && !j.accepted && j.days.length && j.days.every(day => day.blocks.some(b => b.status === 'approved'))) {
+        confirmedNow = !acceptBooking_(j, { start: j.start, end: j.end, sitter: 'Family' });
+      }
+    } catch (err) { console.error('re-confirm: ' + err); }
     familyMail_('Client rescheduled: ' + stay.pets + ' (' + stay.client + ')', [
       stay.client + ' rescheduled the dates for ' + stay.pets + '. The schedule and calendar are already updated.',
       'Was: ' + longDate_(oldStart) + ' to ' + longDate_(oldEnd),
@@ -120,10 +131,10 @@ function manage_(d) {
       MANAGE_SITE + '/schedule.html'
     ].join('\n'));
     const to = stay.email || emailForPhone_(stay.phone);
-    if (/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) {
-      sendClient_({ to: to, subject: 'Your new dates are saved',
-        body: 'Hi ' + (stay.client || 'there') + ',\n\nYour new dates are saved.\nPets: ' + stay.pets + '\nNew dates: ' + longDate_(start) + ' to ' + longDate_(end) +
-          '\n\nWe will let you know once our team is lined up for every day.\nNeed to change or cancel again? Tap here:\n' + manageLink_(stay.key) + '\n\nWith love,\nThe Tails From Home Family' });
+    if (!confirmedNow && /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) {
+      sendClient_({ to: to, subject: 'We got your new dates: ' + niceShort_(start) + ' to ' + niceShort_(end),
+        body: 'Hi ' + (stay.client || 'there') + ',\n\nWe got your new dates. Thank you!\nPets: ' + stay.pets + '\nNew dates: ' + longDate_(start) + ' to ' + longDate_(end) +
+          '\n\nOur family is checking our calendars now. We will email you again as soon as we are lined up for every day.\nNeed to change or cancel again? Tap here:\n' + manageLink_(stay.key) + '\n\nWith love,\nThe Tails From Home Family' });
     }
     return json_({ ok: true, stay: showStay() });
   }
@@ -176,4 +187,21 @@ function restoreStay_(job) {
   if (!stay || !stay.cancelled) return 'list changed';
   bookings_().getRange(stay.row, CANCELLED_COL).clearContent();
   return '';
+}
+
+/** "2026-12-21" becomes "Dec 21" */
+function niceShort_(date) {
+  const p = String(date).split('-').map(Number);
+  return Utilities.formatDate(new Date(p[0], p[1] - 1, p[2], 12), Session.getScriptTimeZone(), 'MMM d');
+}
+
+/** Remember that a stay's dates were changed after it was confirmed, so the next yes email says "new dates confirmed". */
+function markRescheduled_(key, on) {
+  const props = PropertiesService.getScriptProperties();
+  let o = {}; try { o = JSON.parse(props.getProperty('RESCHEDULED') || '{}'); } catch (err) {}
+  if (on) o[key] = 1; else delete o[key];
+  props.setProperty('RESCHEDULED', JSON.stringify(o));
+}
+function wasRescheduled_(key) {
+  try { return Boolean(JSON.parse(PropertiesService.getScriptProperties().getProperty('RESCHEDULED') || '{}')[key]); } catch (err) { return false; }
 }

@@ -277,13 +277,15 @@ function acceptBooking_(job, d) {
   if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) return 'no booking email';
 
   SENT_TO_ = to.replace(/^(.).*(@.*)$/, '$1***$2');
+  const again = wasRescheduled_(stay.key);   // the client changed the dates after we said yes: say yes to the NEW dates
+  if (again) markRescheduled_(stay.key, false);
   sendClient_({
     to: to,
-    subject: 'Yes, we can do it! Your Tails From Home booking',
+    subject: again ? 'Your new dates are confirmed! Tails From Home' : 'Yes, we can do it! Your Tails From Home booking',
     body: [
       'Hi ' + (stay.client || 'there') + ',',
       '',
-      'Yes, we can do it! 🐾',
+      again ? 'Yes, your new dates work! 🐾' : 'Yes, we can do it! 🐾',
       '',
       'Pets: ' + stay.pets,
       'Help needed: ' + stay.services,
