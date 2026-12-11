@@ -494,7 +494,13 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
     .card.cancelled .slot { background: #251a1a; }
   }
   /* v77: stays are one connected bar on the calendar */
-  .calgrid { gap: 3px; }
+  .calgrid { gap: 3px; grid-auto-rows: auto; }
+  .calgrid .cell { min-height: max(76px, calc((100dvh - 400px) / 6)); }
+  .calgrid .cell .n { font-size: .95rem; padding: 2px 6px 4px 2px; }
+  .calgrid .strip { min-height: 40px; }
+  .calgrid .strip .pn { font-size: .7rem; }
+  .calgrid .bar i { height: 12px; }
+  .calcard { padding: 8px !important; }
   .calgrid .cell { overflow: visible; }
   .strip { display: flex; flex-direction: column; justify-content: center; min-height: 34px; margin: 3px -6px 0; padding: 2px 4px; background: #efe4d0; border-radius: 0; position: relative; }
   .strip.L { margin-left: 0; border-radius: 9px 0 0 9px; }
@@ -543,7 +549,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v77</div>
+  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v78</div>
 </header>
 
 <main>
@@ -980,7 +986,7 @@ function stayCal(job) {
 
 // ---------- Screens: 1) pick a stay  2) see its days ----------
 let screen = 'stays', curKey = '', curDate = '';
-let calSel = '';
+let calSel = '', calStay = '';   // calStay = a whole stay is open (tapped its bar)
 // A closed "More" box: basics stay short, tap to see the rest
 let okOpen = false;   // remembers if the 'Waiting for your OK' box was left open
 function more(title, ...kids) {
@@ -1048,18 +1054,21 @@ function blockRow(job, day, b) {
 }
 
 // One day of a stay: a simple row (date, client's times, who is there). Tap it to open and add your time.
+// "All day" unless the client asked for an arrive / leave time on this day
+function dayTimes(job, date) {
+  const [f, t] = usualHours(job, date);
+  if (f === 360 && t === 0) return 'All day';
+  return (f === 360 ? 'Morning' : 'From ' + clock(f)) + ' to ' + (t === 0 ? 'midnight' : clock(t));
+}
 function dayCard(job, day, withPets, adminDays) {
   const open = Boolean(picking && picking.key === job.key && picking.date === day.date);
   const card = make('div', '', 'part');
   const head = make('button', '', 'dayhead');
   head.append(make('strong', niceDate(day.date)));
   if (withPets) head.append(make('span', 'Pets: ' + job.pets + ' (' + job.client + ')' + (job.accepted ? '' : ' · not confirmed yet')));
-  if (job.notes) head.append(make('span', 'Notes: ' + job.notes, 'wish'));
-  if (job.services) head.append(make('span', 'Client asked for: ' + String(job.services).replace(/;/g, ',').replace(/&amp;/g, '&'), 'wish'));
-  if (job.arrive != null && day.date === job.start) head.append(make('span', 'Client wants us there at ' + clock(job.arrive), 'wish'));
-  if (job.leave != null && day.date === job.end) head.append(make('span', 'Client wants us to leave at ' + clock(job.leave), 'wish'));
-  { const h = usualHours(job, day.date); head.append(make('span', (day.date === job.start && job.arrive != null ? 'Be there at ' + clock(job.arrive) + ' · ' : '') + (day.date === job.end && job.leave != null ? 'Leave by ' + clock(job.leave) + ' · ' : '') + 'Usual hours: ' + hoursText(h), 'wish')); }
-  if (!day.blocks.length) head.append(make('span', 'Available job: nobody on this day yet', 'need'));
+  if (withPets && job.services) head.append(make('span', 'Client asked for: ' + String(job.services).replace(/;/g, ',').replace(/&amp;/g, '&'), 'wish'));
+  head.append(make('span', dayTimes(job, day.date), 'wish'));
+  if (!day.blocks.length) head.append(make('span', 'Needs someone', 'need'));
   else if (!adminDays) day.blocks.forEach(b => head.append(make('span', (b.status === 'approved' ? '✓ ' : '… ') + b.sitter + ' · ' + timeText(b), 'who ' + (b.status === 'approved' ? 'approved' : 'waiting'))));
   gapNotes(job, day.date).forEach(n => head.append(n));
   head.addEventListener('click', () => {
@@ -1128,7 +1137,7 @@ function shortRange(a, b) {
 function drawCalView(root) {
   const byDate = {};
   for (const job of jobs.filter(j => !j.cancelled)) for (const day of job.days) (byDate[day.date] = byDate[day.date] || []).push({ job, day });
-  const card = make('section', '', 'card');
+  const card = make('section', '', 'card calcard');
   const nav = make('div', '', 'calnav');
   const prev = make('button', '‹', 'plain'), next = make('button', '›', 'plain');
   prev.setAttribute('aria-label', 'Previous month'); next.setAttribute('aria-label', 'Next month');
@@ -1150,9 +1159,28 @@ function drawCalView(root) {
   // Tap a day -> the WHOLE stay opens: one summary, a connected bar of its days, then every day to scroll through
   const buildDayBox = () => {
     const box = make('div', '', 'daybox sheet');
-    const here = (byDate[calSel] || []).map(x => x.job);
-    if (!here.length) { box.append(make('h2', niceDate(calSel)), make('p', 'No stays on this day.', 'small')); }
     const me = $('sitter').value;
+    const whole = !!calStay;
+    const here = whole ? jobs.filter(j => j.key === calStay) : (byDate[calSel] || []).map(x => x.job);
+    if (!whole) box.append(make('h2', niceDate(calSel)));
+    if (!here.length) box.append(make('p', 'No stays on this day.', 'small'));
+    if (!whole) {   // just this one day: short and simple
+      for (const job of here) {
+        const day = job.days.filter(d => d.date === calSel)[0];
+        const w1 = make('div', '', 'calstay');
+        w1.append(dayCard(job, day, true));
+        if (!day.blocks.some(x => x.sitter === me)) {
+          const yes = make('button', 'Yes, I can do this day', 'bigyes'); yes.disabled = busy;
+          yes.addEventListener('click', () => { if (confirm('Say YES, you can do this day?\n\n' + job.pets + ' (' + job.client + ')\n' + niceDate(day.date) + ':  ' + dayTimes(job, day.date) + '\n\nOK?')) send('yes', { key: job.key, dates: [day.date], who: '' }); });
+          w1.append(yes);
+        }
+        const more1 = make('button', 'See the whole stay ›', 'plain wide');
+        more1.addEventListener('click', () => { calStay = job.key; draw(); });
+        w1.append(more1); box.append(w1);
+      }
+      const x1 = make('button', 'Close', 'plain sheetx'); x1.addEventListener('click', () => { calSel = ''; calStay = ''; picking = null; draw(); });
+      box.prepend(x1); return box;
+    }
     for (const job of here) {
       const wrap = make('div', '', 'calstay');
       wrap.append(make('h2', job.pets + ' (' + job.client + ')'));
@@ -1167,7 +1195,7 @@ function drawCalView(root) {
         chips.append(c);
       });
       wrap.append(chips);
-      if (job.services) wrap.append(make('p', 'Client asked for: ' + String(job.services).replace(/;/g, ',').replace(/&amp;/g, '&'), 'small'));
+      if (job.services) wrap.append(make('p', 'Asked for: ' + String(job.services).replace(/;/g, ',').replace(/&amp;/g, '&'), 'small'));
       if (job.notes) wrap.append(make('p', 'Notes: ' + job.notes, 'small'));
       const open = job.days.filter(d => !d.blocks.length && !d.blocks.some(x => x.sitter === me));
       if (open.length) {
@@ -1181,11 +1209,11 @@ function drawCalView(root) {
       wrap.append(whole);
       box.append(wrap);
     }
-    const x = make('button', 'Close', 'plain sheetx'); x.setAttribute('aria-label', 'Close'); x.addEventListener('click', () => { calSel = ''; picking = null; draw(); });
+    const x = make('button', 'Close', 'plain sheetx'); x.setAttribute('aria-label', 'Close'); x.addEventListener('click', () => { calSel = ''; calStay = ''; picking = null; draw(); });
     box.prepend(x);
     return box;
   };
-  const selKeys = new Set((byDate[calSel] || []).map(x => x.job.key));
+  const selKeys = new Set(calStay ? [calStay] : []);
   // stays that moved lately: their old days (now gone) show faded
   const ghosts = {};
   jobs.filter(j => !j.cancelled && recentWas(j)).forEach(j => { for (let t = j.was.start; t <= j.was.end; t = nextIso(t)) if (!j.days.some(d => d.date === t)) (ghosts[t] = ghosts[t] || []).push(j); });
@@ -1214,13 +1242,14 @@ function drawCalView(root) {
         bar.append(box);
       }
       strip.append(bar);
+      strip.addEventListener('click', ev => { ev.stopPropagation(); if (calStay === job.key) { calStay = ''; calSel = ''; } else { calStay = job.key; calSel = date; } picking = null; draw(); });
       cell.append(strip);
     }
     for (const j of ghosts[date] || []) {   // a day the stay used to have
       const g = make('div', '', 'strip gone L R'); g.append(make('span', petShort(j.pets) + ' (was)', 'pn')); cell.append(g);
     }
-    cell.addEventListener('click', () => {
-      calSel = calSel === date ? '' : date;
+    cell.addEventListener('click', () => {   // the date number: just this day
+      if (calSel === date && !calStay) calSel = ''; else { calSel = date; calStay = ''; }
       picking = null; draw();
     });
     grid.append(cell);
@@ -1239,23 +1268,23 @@ function drawCalView(root) {
 function drawStay(root, job) {
   const holder = make('div', '', 'staybody'); const realRoot = root; root = holder;
     const myOffer = (job.offers || []).filter(o => o.sitter === $('sitter').value)[0];
-    if (myOffer) {
-      const ob = make('div', '', 'card');
-      ob.append(make('h2', '⚠ Dates changed'), make('p', 'New days were added. Can you do ' + myOffer.dates.map(niceDate).join(', ') + '?', 'small'));
-      const yes = make('button', 'Yes, I can do it', 'bigyes'); yes.disabled = busy;
-      yes.addEventListener('click', () => send('offeryes', { key: job.key }));
-      const no = make('button', "No, I can't", 'plain wide'); no.disabled = busy;
-      no.addEventListener('click', () => send('offerno', { key: job.key }));
-      ob.append(yes, no); root.append(ob);
-    }
     const was = wasOf(job);
-    if (was) {
+    if (was || myOffer) {   // ONE short card: what moved, and (if asked) the Yes / No
       const box = make('div', '', 'card changed');
-      box.append(make('h2', '📅 The client moved the dates'));
-      box.append(make('p', 'Was: ' + niceDate(was.start) + ' to ' + niceDate(was.end), 'small was'));
-      box.append(make('p', 'Now: ' + dateRange(job), 'small approved'));
-      const newDays = job.days.filter(d => d.date < was.start || d.date > was.end);
-      if (newDays.length) box.append(make('p', 'New days that need someone: ' + newDays.map(d => niceDate(d.date)).join(', '), 'small waiting'));
+      box.append(make('h2', '📅 ' + job.pets + ': new dates'));
+      if (was) {
+        const line = make('p', '', 'small');
+        line.append(make('span', shortRange(was.start, was.end), 'was'), make('span', '  →  '), make('b', shortRange(job.start, job.end)));
+        box.append(line);
+      }
+      if (myOffer) {
+        box.append(make('p', 'Can you do ' + myOffer.dates.map(niceDate).join(', ') + '?', 'small'));
+        const yes = make('button', 'Yes, I can do it', 'bigyes'); yes.disabled = busy;
+        yes.addEventListener('click', () => send('offeryes', { key: job.key }));
+        const no = make('button', "No, I can't", 'plain wide'); no.disabled = busy;
+        no.addEventListener('click', () => send('offerno', { key: job.key }));
+        box.append(yes, no);
+      }
       root.append(box);
     }
     if (job.notes) root.append(make('p', 'Notes: ' + job.notes, 'small'));
