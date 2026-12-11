@@ -495,7 +495,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   }
   /* v77: stays are one connected bar on the calendar */
   .calgrid { gap: 3px; grid-auto-rows: auto; }
-  .calgrid .cell { min-height: max(76px, calc((100dvh - 400px) / 6)); }
+  .calgrid .cell { min-height: max(76px, calc((100dvh - 250px) / 6)); }
   .calgrid .cell .n { font-size: .95rem; padding: 2px 6px 4px 2px; }
   .calgrid .strip { min-height: 40px; }
   .calgrid .strip .pn { font-size: .7rem; }
@@ -533,6 +533,53 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
     .chip { background: #3a3022; color: #f1ebe0; } .chip.needs { background: #3a3117; }
     .movednote { color: #f0c98a; }
   }
+  /* v79: slim top bar + week view + day checklist */
+  header { padding: 2px 8px !important; }
+  header h1 { font-size: 1rem !important; }
+  #who-box { position: absolute; top: 3px; right: 42px; width: 112px; margin: 0; z-index: 30; }
+  #who-box select { width: 100%; padding: 2px 4px; min-height: 0; font-size: .8rem; border-radius: 8px; }
+  main { padding-left: 6px; padding-right: 6px; }
+  .topwrap { position: sticky; top: 0; z-index: 25; background: var(--cream); padding: 2px 0 4px; }
+  .topbar { display: flex; align-items: center; gap: 6px; }
+  .topbar .bartitle { flex: 1; text-align: center; font-size: 1.05rem; }
+  .topbar button { min-height: 38px; padding: 0 12px; margin: 0; width: auto; font-size: 1.1rem; position: relative; }
+  .topbar .hamb { font-size: 1.4rem; padding: 0 12px; }
+  .topbar .navbtn { padding: 0 14px; }
+  .topbar .spanbtn { font-size: .85rem; }
+  .hamb .badge { position: absolute; top: -4px; right: -4px; }
+  .menupanel { background: #fff; border-radius: 14px; padding: 8px; margin-top: 6px; box-shadow: 0 6px 20px #0003; display: grid; gap: 6px; }
+  .menupanel button { width: 100%; min-height: 44px; text-align: left; position: relative; }
+  .menupanel button.on { background: var(--navy); color: #fff; }
+  .menupanel .badge { position: static; margin-left: 8px; }
+  .calcard { margin-bottom: 70px; }
+  .daylist { margin-top: 8px; }
+  .dayrow { border-top: 1px solid #e6dcc9; padding: 8px 0; }
+  .dayrow.on { background: #fff6e4; }
+  .dr-main { display: flex; align-items: center; gap: 10px; }
+  .dr-main input[type=checkbox] { width: 26px; height: 26px; flex: none; accent-color: var(--green); }
+  .dr-txt { flex: 1; min-width: 0; } .dr-txt b { display: block; } .dr-txt span { display: block; font-size: .9rem; }
+  .dr-main .small { min-height: 34px; width: auto; padding: 0 10px; margin: 0; font-size: .8rem; }
+  .weeklist { display: grid; gap: 6px; }
+  .wrow { display: flex; gap: 8px; align-items: stretch; min-height: 64px; }
+  .wdate { width: 48px; flex: none; margin: 0; padding: 4px 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px; }
+  .wrow.today .wdate { background: var(--accent); color: #fff; }
+  .wrow.sel .wdate { box-shadow: inset 0 0 0 2px var(--navy); }
+  .wdate b { font-size: 1.2rem; } .wdate small { font-size: .7rem; }
+  .wbody { flex: 1; display: grid; gap: 4px; min-width: 0; }
+  .wempty { border-bottom: 1px dashed #d8ccb6; align-self: center; height: 0; }
+  .wstay { display: block; width: 100%; text-align: left; background: #efe4d0; color: #2a2a2a; border: 0; border-radius: 12px; padding: 6px 10px; margin: 0; min-height: 0; }
+  .wstay b { display: block; } .wstay > span { display: block; font-size: .8rem; opacity: .8; }
+  .wstay.needs { background: #fff3c4; } .wstay.newday { background: #ffe2b8; box-shadow: inset 0 0 0 2px #d8902f; }
+  .wstay.on { box-shadow: inset 0 0 0 3px var(--navy); }
+  .wstay.gone { background: transparent; border: 1px dashed #aaa; opacity: .65; text-decoration: line-through; }
+  .wwho { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .wchip { font-size: .72rem; font-weight: 700; padding: 1px 8px; border: 2px solid #888; border-radius: 999px; color: #fff; background: #888; }
+  .wchip.waiting { color: #2a2a2a; border-style: dashed; background: transparent !important; }
+  @media (prefers-color-scheme: dark) {
+    .menupanel { background: #22262c; } .dayrow { border-color: #3a3f47; } .dayrow.on { background: #2f2616; }
+    .wstay { background: #3a3022; color: #f1ebe0; } .wstay.needs { background: #3a3117; } .wstay.newday { background: #4a3314; box-shadow: inset 0 0 0 2px #e0a964; }
+    .wchip.waiting { color: #f1ebe0; } .wempty { border-color: #444; }
+  }
   /* v75: use the phone screen better */
   header { position: relative; padding-top: 10px !important; padding-bottom: 6px !important; }
   header h1 { font-size: 1.5rem !important; margin: 0; }
@@ -549,7 +596,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v78</div>
+  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v79</div>
 </header>
 
 <main>
@@ -986,6 +1033,34 @@ function stayCal(job) {
 
 // ---------- Screens: 1) pick a stay  2) see its days ----------
 let screen = 'stays', curKey = '', curDate = '';
+let menuOpen = false, menuBadge = 0, calSpan = 'month', stayOff = {};
+let weekStart = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - d.getDay()); return d; })();
+function legendEl() {
+  const legend = make('div', '', 'legend');
+  for (const name of SITTERS) { const item = make('span'), dot = make('b'); dot.style.background = COLORS[name]; item.append(dot, name); legend.append(item); }
+  const open = make('span'), od = make('b', '', 'nobody'); open.append(od, 'Needs someone'); legend.append(open);
+  return legend;
+}
+// Slim top bar: a 3-bar menu button (Calendar / Jobs / colors), plus whatever else the screen wants beside it
+function menuBar(extras) {
+  const wrap = make('div', '', 'topwrap');
+  const bar = make('div', '', 'topbar');
+  const hb = make('button', '☰', 'hamb plain'); hb.setAttribute('aria-label', 'Menu');
+  if (menuBadge) hb.append(make('b', menuBadge > 9 ? '9+' : String(menuBadge), 'badge'));
+  hb.addEventListener('click', () => { menuOpen = !menuOpen; draw(); });
+  bar.append(hb, ...extras); wrap.append(bar);
+  if (menuOpen) {
+    const m = make('div', '', 'menupanel');
+    [['cal', '📅  Calendar', 0], ['easy', '🐾  Jobs', menuBadge]].forEach(([id, label, n]) => {
+      const b = make('button', label, view === id ? 'on' : 'plain');
+      if (n) b.append(make('b', n > 9 ? '9+' : String(n), 'badge'));
+      b.addEventListener('click', () => { view = id; picking = null; screen = 'stays'; menuOpen = false; draw(); window.scrollTo(0, 0); });
+      m.append(b);
+    });
+    m.append(legendEl()); wrap.append(m);
+  }
+  return wrap;
+}
 let calSel = '', calStay = '';   // calStay = a whole stay is open (tapped its bar)
 // A closed "More" box: basics stay short, tap to see the rest
 let okOpen = false;   // remembers if the 'Waiting for your OK' box was left open
@@ -1058,7 +1133,8 @@ function blockRow(job, day, b) {
 function dayTimes(job, date) {
   const [f, t] = usualHours(job, date);
   if (f === 360 && t === 0) return 'All day';
-  return (f === 360 ? 'Morning' : 'From ' + clock(f)) + ' to ' + (t === 0 ? 'midnight' : clock(t));
+  if (f === 360) return 'Morning to ' + clock(t);
+  return clock(f) + ' to ' + (t === 0 ? 'end of day' : clock(t));
 }
 function dayCard(job, day, withPets, adminDays) {
   const open = Boolean(picking && picking.key === job.key && picking.date === day.date);
@@ -1138,21 +1214,16 @@ function drawCalView(root) {
   const byDate = {};
   for (const job of jobs.filter(j => !j.cancelled)) for (const day of job.days) (byDate[day.date] = byDate[day.date] || []).push({ job, day });
   const card = make('section', '', 'card calcard');
-  const nav = make('div', '', 'calnav');
-  const prev = make('button', '‹', 'plain'), next = make('button', '›', 'plain');
-  prev.setAttribute('aria-label', 'Previous month'); next.setAttribute('aria-label', 'Next month');
-  prev.addEventListener('click', () => { monthStart = new Date(monthStart.getFullYear(), monthStart.getMonth() - 1, 1); draw(); });
-  next.addEventListener('click', () => { monthStart = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 1); draw(); });
-  nav.append(prev, make('h2', monthStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })), next);
-  const legend = make('div', '', 'legend');
-  for (const name of SITTERS) {
-    const item = make('span'); const dot = make('b'); dot.style.background = COLORS[name];
-    item.append(dot, name); legend.append(item);
-  }
-  const open = make('span'); const od = make('b', '', 'nobody');
-  open.append(od, 'Available job'); legend.append(open);
-  { const k = make('span', '', 'key'); k.innerHTML = ICON.moon + ' Overnight &nbsp; ' + ICON.paw + ' Walk &nbsp; ' + ICON.house + ' Visit'; legend.append(k); }
-  card.append(nav, legend);
+  const week = calSpan === 'week';
+  const prev = make('button', '‹', 'plain navbtn'), next = make('button', '›', 'plain navbtn');
+  prev.setAttribute('aria-label', week ? 'Previous week' : 'Previous month'); next.setAttribute('aria-label', week ? 'Next week' : 'Next month');
+  const step = dir => { if (week) weekStart = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 7 * dir); else monthStart = new Date(monthStart.getFullYear(), monthStart.getMonth() + dir, 1); calSel = ''; calStay = ''; draw(); };
+  prev.addEventListener('click', () => step(-1)); next.addEventListener('click', () => step(1));
+  const wEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
+  const titleTxt = week ? shortRange(iso(weekStart), iso(wEnd)) : monthStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const span = make('button', week ? 'Month' : 'Week', 'plain spanbtn');
+  span.addEventListener('click', () => { calSpan = week ? 'month' : 'week'; calSel = ''; calStay = ''; if (!week) { weekStart = new Date(); weekStart.setHours(0, 0, 0, 0); weekStart.setDate(weekStart.getDate() - weekStart.getDay()); } draw(); });
+  root.append(menuBar([prev, make('strong', titleTxt, 'bartitle'), next, span]));
 
   const me0 = $('sitter').value;
   const stayRange = job => shortRange(job.start, job.end);
@@ -1186,24 +1257,39 @@ function drawCalView(root) {
       wrap.append(make('h2', job.pets + ' (' + job.client + ')'));
       wrap.append(make('p', dateRange(job) + (job.accepted ? ' · confirmed ✓' : ' · not confirmed yet'), 'small'));
       if (wasOf(job) && recentWas(job)) wrap.append(make('p', '📅 Moved from ' + shortRange(wasOf(job).start, wasOf(job).end), 'small movednote'));
-      const chips = make('div', '', 'chips');   // the whole stay as one connected bar
-      job.days.forEach((d, i) => {
-        const c = make('button', '', 'chip' + (i === 0 ? ' first' : '') + (i === job.days.length - 1 ? ' last' : '') + (d.date === calSel ? ' on' : '') + (!d.blocks.length ? ' needs' : ''));
-        c.append(make('b', String(Number(d.date.slice(8)))));
-        const dots = make('span', '', 'dots'); d.blocks.forEach(bk => { const i2 = make('i'); i2.style.background = COLORS[bk.sitter] || '#888'; dots.append(i2); }); c.append(dots);
-        c.addEventListener('click', () => { const el = document.getElementById('dc-' + job.key + d.date); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
-        chips.append(c);
-      });
-      wrap.append(chips);
       if (job.services) wrap.append(make('p', 'Asked for: ' + String(job.services).replace(/;/g, ',').replace(/&amp;/g, '&'), 'small'));
       if (job.notes) wrap.append(make('p', 'Notes: ' + job.notes, 'small'));
-      const open = job.days.filter(d => !d.blocks.length && !d.blocks.some(x => x.sitter === me));
-      if (open.length) {
-        const yes = make('button', open.length === 1 ? 'Yes, I can do ' + niceDate(open[0].date) : 'Yes, I can do all ' + open.length + ' open days', 'bigyes'); yes.disabled = busy;
-        yes.addEventListener('click', () => { if (confirm('Say YES, you can do ' + open.length + ' day(s)?\n\n' + job.pets + ' (' + job.client + ')\n' + open.map(d => niceDate(d.date) + ':  ' + hoursText(usualHours(job, d.date))).join('\n') + '\n\nOK?')) send('yes', { key: job.key, dates: open.map(d => d.date), who: '' }); });
+      // every open day is ticked; untick the ones you can't do
+      const offKey = d => job.key + '|' + d;
+      const mineD = d => d.blocks.some(x => x.sitter === me);
+      const canPick = job.days.filter(d => !d.blocks.length && !mineD(d));
+      const chosen = canPick.filter(d => !stayOff[offKey(d.date)]);
+      if (canPick.length) {
+        const yes = make('button', chosen.length ? 'Yes, I can do ' + (chosen.length === 1 ? niceDate(chosen[0].date) : 'these ' + chosen.length + ' days') : 'Tick the days you can do', 'bigyes'); yes.disabled = busy || !chosen.length;
+        yes.addEventListener('click', () => { if (confirm('Say YES, you can do ' + chosen.length + ' day(s)?\n\n' + job.pets + ' (' + job.client + ')\n' + chosen.map(d => niceDate(d.date) + ':  ' + dayTimes(job, d.date)).join('\n') + '\n\nOK?')) send('yes', { key: job.key, dates: chosen.map(d => d.date), who: '' }); });
         wrap.append(yes);
       }
-      job.days.forEach(d => { const dc = dayCard(job, d, false); dc.id = 'dc-' + job.key + d.date; wrap.append(dc); });
+      const list = make('div', '', 'daylist');
+      job.days.forEach(d => {
+        const row = make('div', '', 'dayrow' + (d.date === calSel ? ' on' : ''));
+        const pickable = canPick.indexOf(d) !== -1;
+        const main = make('div', '', 'dr-main');
+        if (pickable) {
+          const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !stayOff[offKey(d.date)];
+          cb.addEventListener('change', () => { stayOff[offKey(d.date)] = !cb.checked; draw(); });
+          main.append(cb);
+        }
+        const txt = make('div', '', 'dr-txt');
+        txt.append(make('b', niceDate(d.date)), make('span', dayTimes(job, d.date)));
+        txt.append(!d.blocks.length ? make('span', 'Needs someone', 'need') : make('span', d.blocks.map(x => (x.status === 'approved' ? '✓ ' : '… ') + x.sitter + ' · ' + timeText(x)).join('   '), mineD(d) ? 'approved' : ''));
+        main.append(txt);
+        const ct = make('button', picking && picking.key === job.key && picking.date === d.date ? 'Close' : 'Change time', 'plain small');
+        ct.addEventListener('click', () => { picking = (picking && picking.key === job.key && picking.date === d.date) ? null : { key: job.key, date: d.date }; draw(); });
+        main.append(ct); row.append(main);
+        if (picking && picking.key === job.key && picking.date === d.date) { if (d.blocks.length) { const who = make('div', '', 'whobox'); d.blocks.forEach(bk => who.append(blockRow(job, d, bk))); row.append(who); } row.append(picker(job, d)); }
+        list.append(row);
+      });
+      wrap.append(list);
       const whole = make('button', 'Open in Jobs ›', 'plain wide');
       whole.addEventListener('click', () => { view = 'easy'; screen = 'days'; curKey = job.key; picking = null; draw(); const el = document.querySelector('#screen .big.open'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
       wrap.append(whole);
@@ -1217,6 +1303,34 @@ function drawCalView(root) {
   // stays that moved lately: their old days (now gone) show faded
   const ghosts = {};
   jobs.filter(j => !j.cancelled && recentWas(j)).forEach(j => { for (let t = j.was.start; t <= j.was.end; t = nextIso(t)) if (!j.days.some(d => d.date === t)) (ghosts[t] = ghosts[t] || []).push(j); });
+  if (calSpan === 'week') {   // one tall row per day: more detail
+    const list = make('div', '', 'weeklist');
+    for (let i = 0; i < 7; i++) {
+      const dt = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i), date = iso(dt);
+      const row = make('div', '', 'wrow' + (date === iso(new Date()) ? ' today' : '') + (date === calSel && !calStay ? ' sel' : ''));
+      const dl = make('button', '', 'wdate'); dl.append(make('small', dt.toLocaleDateString('en-US', { weekday: 'short' })), make('b', String(dt.getDate())));
+      dl.addEventListener('click', () => { if (calSel === date && !calStay) calSel = ''; else { calSel = date; calStay = ''; } picking = null; draw(); });
+      const body = make('div', '', 'wbody');
+      for (const { job, day } of byDate[date] || []) {
+        const isNew = recentWas(job) && (date < job.was.start || date > job.was.end);
+        const st = make('button', '', 'wstay' + (!day.blocks.length ? ' needs' : '') + (isNew ? ' newday' : '') + (selKeys.has(job.key) ? ' on' : ''));
+        st.append(make('b', petShort(job.pets) + (isNew ? '  · NEW day' : '')), make('span', dayTimes(job, date)));
+        const who = make('div', '', 'wwho');
+        if (!day.blocks.length) who.append(make('span', 'Needs someone', 'need'));
+        day.blocks.forEach(bk => { const c = make('span', bk.sitter + ' ' + timeText(bk), 'wchip' + (bk.status !== 'approved' ? ' waiting' : '')); c.style.borderColor = COLORS[bk.sitter] || '#888'; c.style.background = bk.status === 'approved' ? COLORS[bk.sitter] : ''; who.append(c); });
+        st.append(who);
+        st.addEventListener('click', () => { if (calStay === job.key) { calStay = ''; calSel = ''; } else { calStay = job.key; calSel = date; } picking = null; draw(); });
+        body.append(st);
+      }
+      for (const j of jobs.filter(x => !x.cancelled && recentWas(x) && date >= x.was.start && date <= x.was.end && !x.days.some(d => d.date === date))) { const g = make('div', '', 'wstay gone'); g.append(make('b', petShort(j.pets) + ' (was)')); body.append(g); }
+      if (!body.childNodes.length) body.append(make('span', '', 'wempty'));
+      row.append(dl, body); list.append(row);
+    }
+    card.append(list);
+    if (calSel) card.append(buildDayBox());
+    root.append(card);
+    return;
+  }
   const grid = make('div', '', 'grid calgrid');
   ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(d => grid.append(make('div', d, 'dow')));
   for (let i = 0; i < monthStart.getDay(); i++) grid.append(make('div', '', 'cell blank'));
@@ -1397,14 +1511,8 @@ function draw() {
     if (view === 'easy' || !localStorage.getItem(SEEN)) { try { localStorage.setItem(SEEN, JSON.stringify(mineIds)); } catch (err) {} }
     // the number on the app's home-screen icon (works when the app is installed)
     try { if (navigator.setAppBadge) (need + news) ? navigator.setAppBadge(need + news) : navigator.clearAppBadge(); } catch (err) {}
-    const tabs = make('div', '', 'tabs');
-    [['cal', 'Calendar', 0], ['easy', 'Jobs', need + news]].forEach(([id, label, n]) => {
-      const t = make('button', label, view === id ? 'on' : 'plain');
-      if (n) t.append(make('b', n > 9 ? '9+' : String(n), 'badge'));
-      t.addEventListener('click', () => { view = id; picking = null; screen = 'stays'; draw(); window.scrollTo(0, 0); });
-      tabs.append(t);
-    });
-    root.append(tabs);
+    menuBadge = need + news;
+    if (view !== 'cal') root.append(menuBar([make('strong', view === 'easy' ? 'Jobs' : '', 'bartitle')]));
   }
   if (view === 'grabs') { drawDays(root, needDays(), 'Every day has someone ✓'); return; }
   if (view === 'mine') {
