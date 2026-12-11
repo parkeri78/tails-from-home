@@ -430,3 +430,23 @@ legend small, label small { font: 400 .8rem var(--sans); color: var(--muted); }
 .booking-form .remember { color: var(--text); }
 .booking-form .remember input { width: 28px; height: 28px; min-height: 0; flex: none; }
 .booking-form input.missing, .booking-form select.missing { border: 3px solid #b3261e; }
+
+/* ---- Booking form: drop-down calendar (Airbnb style) ---- */
+.datepick { background: #fff; border: 2px solid var(--navy); border-radius: 16px; padding: 14px; margin: 4px 0 16px; box-shadow: 0 8px 24px #0d284522; max-width: 420px; }
+.datepick[hidden] { display: none; }
+.dp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.dp-head strong { font-size: 1.15rem; color: var(--navy); }
+.dp-head button { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--navy); background: #fff; color: var(--navy); font-size: 1.4rem; cursor: pointer; }
+.dp-head button:disabled { opacity: .3; cursor: default; }
+.dp-tip { text-align: center; font-weight: 700; color: var(--navy); margin: 4px 0 8px; font-size: .95rem; }
+.dp-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 4px; }
+.dp-dow { text-align: center; font-size: .8rem; font-weight: 700; color: #6b665c; }
+.dp-cell { padding: 0 1px; }
+.dp-cell.rs { background: linear-gradient(to right, transparent 50%, var(--cream-dark) 50%); }
+.dp-cell.re { background: linear-gradient(to left, transparent 50%, var(--cream-dark) 50%); }
+.dp-cell.rm { background: var(--cream-dark); }
+.dp-cell button { width: 100%; height: 42px; border: 0; background: transparent; border-radius: 50%; font: 700 1rem Lato, sans-serif; color: var(--navy); cursor: pointer; }
+.dp-cell.rm button { border-radius: 0; }
+.dp-cell button:disabled { color: #bbb; cursor: default; }
+.dp-cell button.end { background: var(--navy); color: #fff; }
+select.time10 { font: inherit; }

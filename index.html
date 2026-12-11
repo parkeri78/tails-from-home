@@ -427,18 +427,19 @@
         <p class="error" id="service-error" hidden>Please pick at least one service.</p>
         <div class="form-row">
           <label>Start Date
-            <input type="date" name="start_date" required>
+            <input type="text" name="start_date" id="start-date" required inputmode="none" autocomplete="off" placeholder="Pick a date">
           </label>
           <label>End Date
-            <input type="date" name="end_date" required>
+            <input type="text" name="end_date" id="end-date" required inputmode="none" autocomplete="off" placeholder="Pick a date">
           </label>
         </div>
+        <div class="datepick" id="datepick" hidden></div>
         <div class="form-row">
           <label>What time should we arrive? <small>(first day, optional)</small>
-            <input type="time" name="arrive_time" step="300">
+            <select name="arrive_time" class="time10"></select>
           </label>
           <label>What time should we leave? <small>(last day, optional)</small>
-            <input type="time" name="leave_time" step="300">
+            <select name="leave_time" class="time10"></select>
           </label>
         </div>
       </fieldset>

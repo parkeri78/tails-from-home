@@ -218,8 +218,8 @@ form.addEventListener('submit', async e => {
     address:  form.elements.address.value.trim(),
     pets:     readPets(),
     services: services,
-    start:    form.elements.start_date.value,
-    end:      form.elements.end_date.value,
+    start:    form.elements.start_date.dataset.iso || '',
+    end:      form.elements.end_date.dataset.iso || '',
     arrive:   toMinutes(form.elements.arrive_time.value),
     leave:    toMinutes(form.elements.leave_time.value),
     meet:     form.elements.meet_and_greet.value,
@@ -316,3 +316,69 @@ function toMinutes(t) {
   const m = /^(\d{1,2}):(\d{2})/.exec(t || '');
   return m ? Number(m[1]) * 60 + Math.round(Number(m[2]) / 5) * 5 : '';
 }
+
+
+// ---------- Times: every 10 minutes ----------
+document.querySelectorAll('select.time10').forEach(sel => {
+  sel.append(new Option('Any time', ''));
+  for (let m = 5 * 60; m < 24 * 60; m += 10) {
+    const h = Math.floor(m / 60), mm = m % 60, h12 = h % 12 || 12;
+    sel.append(new Option(h12 + ':' + String(mm).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'), String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0')));
+  }
+});
+
+// ---------- Dates: a drop-down calendar (first tap = first day, second tap = last day) ----------
+(function () {
+  const box = document.getElementById('datepick'), a = document.getElementById('start-date'), b = document.getElementById('end-date');
+  if (!box || !a || !b) return;
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const parse = t => { const [y, m, d] = t.split('-').map(Number); return new Date(y, m - 1, d); };
+  const nice = t => parse(t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  let start = '', end = '', month = new Date(); month.setDate(1);
+  const today = iso(new Date());
+  function put() {
+    a.value = start ? nice(start) : ''; a.dataset.iso = start;
+    b.value = end ? nice(end) : ''; b.dataset.iso = end;
+    a.classList.remove('missing'); b.classList.remove('missing');
+  }
+  function draw() {
+    box.replaceChildren();
+    const head = document.createElement('div'); head.className = 'dp-head';
+    const prev = document.createElement('button'), next = document.createElement('button'), title = document.createElement('strong');
+    prev.type = next.type = 'button'; prev.textContent = '‹'; next.textContent = '›';
+    prev.setAttribute('aria-label', 'Earlier month'); next.setAttribute('aria-label', 'Later month');
+    prev.disabled = month <= new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    prev.onclick = () => { month = new Date(month.getFullYear(), month.getMonth() - 1, 1); draw(); };
+    next.onclick = () => { month = new Date(month.getFullYear(), month.getMonth() + 1, 1); draw(); };
+    title.textContent = month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    head.append(prev, title, next);
+    const tip = document.createElement('p'); tip.className = 'dp-tip';
+    tip.textContent = !start ? 'Tap your FIRST day' : !end ? 'Now tap your LAST day (same day again if it is just one day)' : '✓ ' + nice(start) + (start === end ? '' : '  →  ' + nice(end));
+    const grid = document.createElement('div'); grid.className = 'dp-grid';
+    ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(x => { const d = document.createElement('div'); d.className = 'dp-dow'; d.textContent = x; grid.append(d); });
+    for (let i = 0; i < month.getDay(); i++) grid.append(document.createElement('div'));
+    const n = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+    for (let k = 1; k <= n; k++) {
+      const date = iso(new Date(month.getFullYear(), month.getMonth(), k));
+      const wrap = document.createElement('div'), btn = document.createElement('button');
+      btn.type = 'button'; btn.textContent = k; btn.disabled = date < today;
+      wrap.className = 'dp-cell';
+      const last = end || start, edge = date === start || date === end;
+      if (start && last && start !== last && date >= start && date <= last) wrap.classList.add(date === start ? 'rs' : date === last ? 're' : 'rm');
+      if (edge) btn.classList.add('end');
+      btn.onclick = () => {
+        if (!start || end || date < start) { start = date; end = ''; } else end = date;
+        put(); draw();
+        if (start && end) setTimeout(() => { box.hidden = true; }, 350);
+      };
+      wrap.append(btn); grid.append(wrap);
+    }
+    box.append(head, tip, grid);
+  }
+  function open() { if (start) { month = parse(start); month.setDate(1); } box.hidden = false; draw(); }
+  [a, b].forEach(f => {
+    f.addEventListener('focus', open); f.addEventListener('click', open);
+    f.addEventListener('keydown', e => { if (e.key !== 'Tab') e.preventDefault(); });   // no typing: use the calendar
+  });
+  document.addEventListener('click', e => { if (!box.hidden && !box.contains(e.target) && e.target !== a && e.target !== b) box.hidden = true; });
+})();

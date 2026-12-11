@@ -119,6 +119,7 @@ function readStays_() {
       sitter: String(v[SITTER_COL - 1] || '').trim(),
       sent: Boolean(v[SENT_COL - 1]),
       cancelled: Boolean(v[CANCELLED_COL - 1]),
+      cancelledAt: v[CANCELLED_COL - 1] instanceof Date ? v[CANCELLED_COL - 1].getTime() : 0,
       change: parseChange_(v[CHANGE_COL - 1]),
       was: parseWas_(v[CHANGE_COL - 1]),
       arrive: typeof v[ARRIVE_COL - 1] === 'number' ? v[ARRIVE_COL - 1] : null,

@@ -54,7 +54,7 @@ function manage_(d) {
   const stay = readStays_().filter(s => s.key === key)[0];
   if (!stay) return json_({ ok: false, error: 'not found' });
   const sheet = bookings_();
-  const showStay = () => ({ pets: stay.pets, start: stay.start, end: stay.end, cancelled: stay.cancelled, change: stay.change });
+  const showStay = () => ({ pets: stay.pets, start: stay.start, end: stay.end, cancelled: stay.cancelled, change: stay.change, arrive: stay.arrive, leave: stay.leave });
 
   if (d.task === 'info') return json_({ ok: true, stay: showStay() });
 
@@ -88,6 +88,22 @@ function manage_(d) {
     if ((Date.parse(end) - Date.parse(start)) / 86400000 > 120) return json_({ ok: false, error: 'bad dates' });
     // 2026-12-10: no admin approval any more. New dates are saved right away.
     const oldStart = stay.start, oldEnd = stay.end;
+    const sameDates = start === oldStart && end === oldEnd;
+    // arrive / leave times (10-minute steps): saved with the change
+    if (d.arrive !== undefined || d.leave !== undefined) {
+      const ar = goodTod_(d.arrive), lv = goodTod_(d.leave);
+      sheet.getRange(1, ARRIVE_COL, 1, 2).setValues([['Arrive (min)', 'Leave (min)']]).setFontWeight('bold');
+      sheet.getRange(stay.row, ARRIVE_COL, 1, 2).setValues([[ar, lv]]);
+      stay.arrive = ar === '' ? null : ar; stay.leave = lv === '' ? null : lv;
+    }
+    if (sameDates) {   // only the times changed: no schedule shake-up, no "dates changed" card
+      const to0 = stay.email || emailForPhone_(stay.phone);
+      const tt = (stay.arrive != null ? 'Arrive: ' + clockText_(stay.arrive) : '') + (stay.leave != null ? (stay.arrive != null ? '\n' : '') + 'Leave: ' + clockText_(stay.leave) : '') || 'No set times';
+      familyMail_('Client changed times: ' + stay.pets + ' (' + stay.client + ')', stay.client + ' changed the times for ' + stay.pets + ' (' + longDate_(start) + ' to ' + longDate_(end) + ').\n' + tt + '\nThe schedule shows the new times.');
+      if (/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to0)) sendClient_({ to: to0, subject: 'We saved your new times',
+        body: 'Hi ' + (stay.client || 'there') + ',\n\nWe saved your new times for ' + stay.pets + '.\n' + tt + '\n\nNeed to change or cancel again? Tap here:\n' + manageLink_(stay.key) + '\n\nWith love,\nThe Tails From Home Family' });
+      return json_({ ok: true, stay: showStay() });
+    }
     sheet.getRange(stay.row, 9, 1, 2).setNumberFormat('@').setValues([[start, end]]);
     sheet.getRange(stay.row, CHANGE_COL).setNumberFormat('@').setValue('was:' + [oldStart, oldEnd, day_(new Date())].join('|'));
     stay.start = start; stay.end = end; stay.change = null;
@@ -204,4 +220,10 @@ function markRescheduled_(key, on) {
 }
 function wasRescheduled_(key) {
   try { return Boolean(JSON.parse(PropertiesService.getScriptProperties().getProperty('RESCHEDULED') || '{}')[key]); } catch (err) { return false; }
+}
+
+/** 1080 becomes "6:00 PM" */
+function clockText_(min) {
+  const h = Math.floor(min / 60) % 24, m = min % 60;
+  return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM');
 }

@@ -493,6 +493,40 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
     .card.cancelled h2 { color: #ff9d94; }
     .card.cancelled .slot { background: #251a1a; }
   }
+  /* v77: stays are one connected bar on the calendar */
+  .calgrid { gap: 3px; }
+  .calgrid .cell { overflow: visible; }
+  .strip { display: flex; flex-direction: column; justify-content: center; min-height: 34px; margin: 3px -6px 0; padding: 2px 4px; background: #efe4d0; border-radius: 0; position: relative; }
+  .strip.L { margin-left: 0; border-radius: 9px 0 0 9px; }
+  .strip.R { margin-right: 0; border-radius: 0 9px 9px 0; }
+  .strip.L.R { border-radius: 9px; }
+  .strip .pn { font-size: .62rem; font-weight: 700; color: #4a3a22; min-height: .7rem; }
+  .strip .svc { display: none; }
+  .strip .bar { margin-top: 1px; }
+  .strip.needs { background: #fff3c4; background-image: repeating-linear-gradient(135deg, transparent 0 6px, #f0d98a55 6px 12px); }
+  .strip.on { box-shadow: inset 0 0 0 2px var(--navy), 0 0 0 1px var(--navy); z-index: 1; }
+  .strip.newday { background: #ffe2b8; box-shadow: inset 0 0 0 2px #d8902f; }
+  .strip.newday .pn { color: #8a4b05; }
+  .strip.gone { background: transparent; border: 1px dashed #aaa; min-height: 28px; opacity: .7; }
+  .strip.gone .pn { text-decoration: line-through; color: #777; font-weight: 400; }
+  .calgrid .cell.needs { background: #fff; border: 1px solid #eadfcd; }
+  .chips { display: flex; margin: 8px 0 10px; }
+  .chip { flex: 1; min-width: 0; padding: 6px 0; border: 0; background: #efe4d0; color: #2a2a2a; border-radius: 0; font: 400 .8rem Lato, sans-serif; cursor: pointer; margin: 0; }
+  .chip.first { border-radius: 14px 0 0 14px; } .chip.last { border-radius: 0 14px 14px 0; } .chip.first.last { border-radius: 14px; }
+  .chip.needs { background: #fff3c4; }
+  .chip.on { box-shadow: inset 0 0 0 2px var(--navy); }
+  .chip b { display: block; font-size: .95rem; }
+  .chip .dots { display: flex; gap: 2px; justify-content: center; margin-top: 3px; min-height: 6px; }
+  .chip .dots i { width: 6px; height: 6px; border-radius: 50%; }
+  .movednote { color: #8a4b05; font-weight: 700; }
+  @media (prefers-color-scheme: dark) {
+    .strip { background: #3a3022; } .strip .pn { color: #f1ebe0; }
+    .strip.needs { background: #3a3117; background-image: repeating-linear-gradient(135deg, transparent 0 6px, #d9a40022 6px 12px); }
+    .strip.newday { background: #4a3314; box-shadow: inset 0 0 0 2px #e0a964; } .strip.newday .pn { color: #f0c98a; }
+    .strip.gone { border-color: #666; } .strip.gone .pn { color: #999; }
+    .chip { background: #3a3022; color: #f1ebe0; } .chip.needs { background: #3a3117; }
+    .movednote { color: #f0c98a; }
+  }
   /* v75: use the phone screen better */
   header { position: relative; padding-top: 10px !important; padding-bottom: 6px !important; }
   header h1 { font-size: 1.5rem !important; margin: 0; }
@@ -509,7 +543,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v76</div>
+  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v77</div>
 </header>
 
 <main>
@@ -561,7 +595,7 @@ let jobs = [], isAdmin = false, busy = false, unlocked = false;
 const adminOn = () => isAdmin;   // the server says yes to everyone with the family passcode
 let planning = '';   // the stay whose 'only some days or hours' list is open
 let picking = null;   // the part someone is choosing hours for: { key, date, half }
-let view = 'easy', monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let view = 'cal', monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 // One color per person. Open = white. Waiting for OK = dashed outline.
 const COLORS = { Mimi: '#007aff', Hisa: '#a2845e', Grace: '#ff2d55', Griffin: '#ff9500', Parker: '#34c759' };   // Apple Calendar system colors (Mimi always blue; same in Google Calendar)
 const INITIAL = { Mimi: 'M', Hisa: 'H', Grace: 'Gr', Griffin: 'Gf', Parker: 'P' };   // letters inside the boxes so color is not the only clue
@@ -1083,6 +1117,14 @@ function drawDays(root, list, emptyText) {
   list.forEach(({ job, day }) => root.append(dayCard(job, day, true)));
 }
 
+const nextIso = t => { const p = t.split('-').map(Number); return iso(new Date(p[0], p[1] - 1, p[2] + 1)); };
+// "Dec 20-22" or "Dec 30 - Jan 2"
+function shortRange(a, b) {
+  const f = t => { const p = t.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+  const x = f(a), y = f(b), mo = d => d.toLocaleDateString('en-US', { month: 'short' });
+  if (a === b) return mo(x) + ' ' + x.getDate();
+  return x.getMonth() === y.getMonth() ? mo(x) + ' ' + x.getDate() + '-' + y.getDate() : mo(x) + ' ' + x.getDate() + ' - ' + mo(y) + ' ' + y.getDate();
+}
 function drawCalView(root) {
   const byDate = {};
   for (const job of jobs.filter(j => !j.cancelled)) for (const day of job.days) (byDate[day.date] = byDate[day.date] || []).push({ job, day });
@@ -1104,51 +1146,78 @@ function drawCalView(root) {
   card.append(nav, legend);
 
   const me0 = $('sitter').value;
+  const stayRange = job => shortRange(job.start, job.end);
+  // Tap a day -> the WHOLE stay opens: one summary, a connected bar of its days, then every day to scroll through
   const buildDayBox = () => {
-    const box = make('div', '', 'daybox');
-    box.append(make('h2', niceDate(calSel)));
-    const here = byDate[calSel] || [];
-    if (!here.length) box.append(make('p', 'No stays on this day.', 'small'));
+    const box = make('div', '', 'daybox sheet');
+    const here = (byDate[calSel] || []).map(x => x.job);
+    if (!here.length) { box.append(make('h2', niceDate(calSel)), make('p', 'No stays on this day.', 'small')); }
     const me = $('sitter').value;
-    for (const { job, day } of here) {
+    for (const job of here) {
       const wrap = make('div', '', 'calstay');
-      wrap.append(dayCard(job, day, true));
-      if (day.blocks.some(x => x.sitter === me)) wrap.append(make('p', "✓ You're on this day. Tap the day above to change your hours.", 'small approved'));
-      else {
-        const yes = make('button', 'Yes, I can do this day', 'bigyes'); yes.disabled = busy;
-        yes.addEventListener('click', () => { if (confirm('Say YES, you can do this day?\n\n' + job.pets + ' (' + job.client + ')\n' + niceDate(day.date) + ':  ' + hoursText(usualHours(job, day.date)) + '\n\nOK?')) send('yes', { key: job.key, dates: [day.date], who: '' }); });
+      wrap.append(make('h2', job.pets + ' (' + job.client + ')'));
+      wrap.append(make('p', dateRange(job) + (job.accepted ? ' · confirmed ✓' : ' · not confirmed yet'), 'small'));
+      if (wasOf(job) && recentWas(job)) wrap.append(make('p', '📅 Moved from ' + shortRange(wasOf(job).start, wasOf(job).end), 'small movednote'));
+      const chips = make('div', '', 'chips');   // the whole stay as one connected bar
+      job.days.forEach((d, i) => {
+        const c = make('button', '', 'chip' + (i === 0 ? ' first' : '') + (i === job.days.length - 1 ? ' last' : '') + (d.date === calSel ? ' on' : '') + (!d.blocks.length ? ' needs' : ''));
+        c.append(make('b', String(Number(d.date.slice(8)))));
+        const dots = make('span', '', 'dots'); d.blocks.forEach(bk => { const i2 = make('i'); i2.style.background = COLORS[bk.sitter] || '#888'; dots.append(i2); }); c.append(dots);
+        c.addEventListener('click', () => { const el = document.getElementById('dc-' + job.key + d.date); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+        chips.append(c);
+      });
+      wrap.append(chips);
+      if (job.services) wrap.append(make('p', 'Client asked for: ' + String(job.services).replace(/;/g, ',').replace(/&amp;/g, '&'), 'small'));
+      if (job.notes) wrap.append(make('p', 'Notes: ' + job.notes, 'small'));
+      const open = job.days.filter(d => !d.blocks.length && !d.blocks.some(x => x.sitter === me));
+      if (open.length) {
+        const yes = make('button', open.length === 1 ? 'Yes, I can do ' + niceDate(open[0].date) : 'Yes, I can do all ' + open.length + ' open days', 'bigyes'); yes.disabled = busy;
+        yes.addEventListener('click', () => { if (confirm('Say YES, you can do ' + open.length + ' day(s)?\n\n' + job.pets + ' (' + job.client + ')\n' + open.map(d => niceDate(d.date) + ':  ' + hoursText(usualHours(job, d.date))).join('\n') + '\n\nOK?')) send('yes', { key: job.key, dates: open.map(d => d.date), who: '' }); });
         wrap.append(yes);
       }
-      const whole = make('button', 'Open the whole stay ›', 'plain wide');
+      job.days.forEach(d => { const dc = dayCard(job, d, false); dc.id = 'dc-' + job.key + d.date; wrap.append(dc); });
+      const whole = make('button', 'Open in Jobs ›', 'plain wide');
       whole.addEventListener('click', () => { view = 'easy'; screen = 'days'; curKey = job.key; picking = null; draw(); const el = document.querySelector('#screen .big.open'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
       wrap.append(whole);
       box.append(wrap);
     }
-    box.classList.add('sheet');
     const x = make('button', 'Close', 'plain sheetx'); x.setAttribute('aria-label', 'Close'); x.addEventListener('click', () => { calSel = ''; picking = null; draw(); });
     box.prepend(x);
     return box;
   };
-  const grid = make('div', '', 'grid');
+  const selKeys = new Set((byDate[calSel] || []).map(x => x.job.key));
+  // stays that moved lately: their old days (now gone) show faded
+  const ghosts = {};
+  jobs.filter(j => !j.cancelled && recentWas(j)).forEach(j => { for (let t = j.was.start; t <= j.was.end; t = nextIso(t)) if (!j.days.some(d => d.date === t)) (ghosts[t] = ghosts[t] || []).push(j); });
+  const grid = make('div', '', 'grid calgrid');
   ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(d => grid.append(make('div', d, 'dow')));
   for (let i = 0; i < monthStart.getDay(); i++) grid.append(make('div', '', 'cell blank'));
   const days = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
   for (let n = 1; n <= days; n++) {
     const date = iso(new Date(monthStart.getFullYear(), monthStart.getMonth(), n));
+    const dow = new Date(monthStart.getFullYear(), monthStart.getMonth(), n).getDay();
     const imOn = (byDate[date] || []).some(({ day }) => day.blocks.some(b => b.sitter === me0));
     const cell = make('button', '', 'cell' + (date === calSel ? ' sel' : '') + (imOn ? ' mine' : '') + (date === iso(new Date()) ? ' today' : ''));
     cell.append(make('span', String(n), 'n'));
     if ((byDate[date] || []).some(({ job }) => gapNotes(job, date).length)) cell.classList.add('warn');   // small red ! badge
     for (const { job, day } of byDate[date] || []) {
+      const first = date === job.start, lastDay = date === job.end;
+      const isNew = recentWas(job) && (date < job.was.start || date > job.was.end);
+      const strip = make('div', '', 'strip' + (first || dow === 0 ? ' L' : '') + (lastDay || dow === 6 ? ' R' : '') + (!day.blocks.length ? ' needs' : '') + (isNew ? ' newday' : '') + (selKeys.has(job.key) ? ' on' : ''));
+      const ic = svcIcons(job); if (ic && (first || dow === 0)) { const sv = make('span', '', 'svc'); sv.innerHTML = ic; strip.append(sv); }
+      const label = isNew ? 'NEW day' : (first || dow === 0 || n === 1) ? petShort(job.pets) : (!day.blocks.length ? '' : '');
+      strip.append(make('span', label, 'pn'));
       const bar = make('div', '', 'bar');
-      const ic = svcIcons(job); if (ic) { const sv = make('span', '', 'svc'); sv.innerHTML = ic; cell.append(sv); }
-      if (!day.blocks.length) cell.classList.add('needs');
       for (const b of day.blocks) {
         const box = make('i', '', b.status !== 'approved' ? 'waiting' : '');
         box.style.background = COLORS[b.sitter] || '#888';
         bar.append(box);
       }
-      cell.append(bar, make('span', petShort(job.pets), 'pn'));
+      strip.append(bar);
+      cell.append(strip);
+    }
+    for (const j of ghosts[date] || []) {   // a day the stay used to have
+      const g = make('div', '', 'strip gone L R'); g.append(make('span', petShort(j.pets) + ' (was)', 'pn')); cell.append(g);
     }
     cell.addEventListener('click', () => {
       calSel = calSel === date ? '' : date;
@@ -1156,7 +1225,7 @@ function drawCalView(root) {
     });
     grid.append(cell);
     const pos = monthStart.getDay() + n;   // which box in the grid this is (1-based)
-    if (calSel && (pos % 7 === 0 || n === days)) {   // end of a week: the tapped day opens right under its week
+    if (calSel && (pos % 7 === 0 || n === days)) {   // end of a week: the tapped stay opens right under its week
       const selN = Number(calSel.slice(8)), selOk = calSel.slice(0, 7) === date.slice(0, 7);
       if (selOk && Math.floor((monthStart.getDay() + selN - 1) / 7) === Math.floor((pos - 1) / 7)) card.append(buildDayBox());
     }
@@ -1300,7 +1369,7 @@ function draw() {
     // the number on the app's home-screen icon (works when the app is installed)
     try { if (navigator.setAppBadge) (need + news) ? navigator.setAppBadge(need + news) : navigator.clearAppBadge(); } catch (err) {}
     const tabs = make('div', '', 'tabs');
-    [['easy', 'Jobs', need + news], ['cal', 'Calendar', 0]].forEach(([id, label, n]) => {
+    [['cal', 'Calendar', 0], ['easy', 'Jobs', need + news]].forEach(([id, label, n]) => {
       const t = make('button', label, view === id ? 'on' : 'plain');
       if (n) t.append(make('b', n > 9 ? '9+' : String(n), 'badge'));
       t.addEventListener('click', () => { view = id; picking = null; screen = 'stays'; draw(); window.scrollTo(0, 0); });
@@ -1330,14 +1399,14 @@ function draw() {
     const live = jobs.filter(x => !x.cancelled);
     const drawRow = j => {
       const n = emptyDays(j);
+      const moved = wasOf(j) && recentWas(j);
+      const mineN = j.days.filter(d => d.blocks.some(b => b.sitter === me)).length;
       const bb = bigButton((j.returning ? '⭐ ' : '') + j.pets + ' (' + j.client + ')', [
-        [dateRange(j)],
-        ...(j.days.some(d => d.blocks.some(b => b.sitter === me)) ? [['You: ' + (j.days.filter(d => d.blocks.some(b => b.sitter === me)).length > 3 ? j.days.filter(d => d.blocks.some(b => b.sitter === me)).length + ' days' : j.days.filter(d => d.blocks.some(b => b.sitter === me)).map(d => niceDate(d.date)).join(', ')) + ' ✓', 'ok']] : []),
-        ...(wasOf(j) ? [['📅 Dates changed. Was ' + niceDate(wasOf(j).start) + ' to ' + niceDate(wasOf(j).end), 'need']] : []),
-        n ? ['Needs someone: ' + (j.days.filter(d => !d.blocks.length).slice(0, 3).map(d => niceDate(d.date)).join(', ') + (n > 3 ? ' +' + (n - 3) + ' more' : '')), 'need'] : ['Covered ✓', 'ok']
+        [dateRange(j) + (moved ? '  ·  📅 moved from ' + shortRange(wasOf(j).start, wasOf(j).end) : ''), moved ? 'need' : ''],
+        [(n ? 'Needs someone: ' + (j.days.filter(d => !d.blocks.length).slice(0, 2).map(d => niceDate(d.date)).join(', ') + (n > 2 ? ' +' + (n - 2) + ' more' : '')) : 'Covered ✓') + (mineN ? '  ·  You: ' + mineN + (mineN === 1 ? ' day ✓' : ' days ✓') : ''), n ? 'need' : 'ok']
       ], () => toggleStay(j.key));
       const isOpen = screen === 'days' && curKey === j.key; if (isOpen) bb.classList.add('open');
-      bb.classList.add(n ? 'needsb' : 'okb'); if (wasOf(j) && recentWas(j)) bb.classList.add('changedb');
+      bb.classList.add(n ? 'needsb' : 'okb'); if (moved) bb.classList.add('changedb');
       root.append(bb); if (isOpen) drawStay(root, j);
     };
     live.sort((a, b) => (b.returning ? 1 : 0) - (a.returning ? 1 : 0));   // returning clients first
@@ -1351,7 +1420,7 @@ function draw() {
     if (myOk.length) { root.append(make('h2', 'My jobs')); myOk.forEach(drawRow); }
     if (otherOk.length) { root.append(make('h2', 'All covered')); otherOk.forEach(drawRow); }
     if (!live.length) root.append(make('p', 'No stays yet.', 'hi'));
-    const gone = jobs.filter(x => x.cancelled);
+    const gone = jobs.filter(x => x.cancelled && x.cancelledAt && Date.now() - x.cancelledAt < 86400000);   // gone after 1 day
     if (gone.length) {
       const box = make('div', '', 'card cancelled');
       box.append(make('h2', '✕ Cancelled (' + gone.length + ')'));

@@ -44,6 +44,8 @@
   .cw.rm .day { background: transparent; border-color: transparent; border-radius: 0; }
   .cw.om .day:not(.end) { background: transparent; border-color: transparent; border-radius: 0; color: #8a857b; }
   .cw .day.cur { border: 2px dashed #9a948a; color: #6b665c; background: #ece9e3; }
+  .tlabel { display: block; margin: 8px 0; font-weight: 700; color: var(--navy); }
+  .tlabel select { display: block; width: 100%; margin-top: 4px; padding: 12px; font: 400 1.1rem Lato, sans-serif; border: 2px solid #e3d6c0; border-radius: 12px; background: #fff; }
   .legend2 { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; font-size: .9rem; color: #6b665c; margin: 10px 0 0; }
   .legend2 i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; margin-right: 5px; }
   .dim { opacity: .55; }
@@ -83,6 +85,7 @@ const $ = id => document.getElementById(id);
 let stay = null, busy = false;
 let mode = 'home';                 // home | pick | cancel | sent-change | sent-cancel
 let calStart = '', calEnd = '', month = null;
+let arriveMin = '', leaveMin = '';   // minutes after midnight, '' = any time
 
 function make(tag, text, className) {
   const el = document.createElement(tag);
@@ -172,7 +175,27 @@ function calendar(root) {
     card.append(make('p', rangeText(calStart, calEnd), 'step'));
   } else if (calStart) card.append(make('p', 'Just one day? Tap that same day again.', 'wait'));
   root.append(card);
-  if (calStart && calEnd) root.append(btn('Send my new dates', '', () => ask('change', { start: calStart, end: calEnd })));
+  if (calStart && calEnd) {
+    // arrival / leave times, every 10 minutes
+    const tc = make('div', '', 'card');
+    tc.append(make('p', 'Times (optional)', 'step'));
+    const timeSel = (label, val, set) => {
+      const wrap = make('label', '', 'tlabel'); wrap.append(make('span', label));
+      const sel = document.createElement('select');
+      sel.append(new Option('Any time', ''));
+      const opts = [];
+      for (let m = 5 * 60; m < 24 * 60; m += 10) opts.push(m);
+      if (val !== '' && opts.indexOf(val) === -1) { opts.push(val); opts.sort((x, y) => x - y); }   // an older time that is not on the 10-minute list
+      opts.forEach(m => { const h = Math.floor(m / 60), mm = m % 60; sel.append(new Option((h % 12 || 12) + ':' + String(mm).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'), String(m))); });
+      sel.value = String(val);
+      sel.addEventListener('change', () => set(sel.value === '' ? '' : Number(sel.value)));
+      wrap.append(sel); return wrap;
+    };
+    tc.append(timeSel('Arrive on ' + nice(calStart), arriveMin, v => { arriveMin = v; }), timeSel('Leave on ' + nice(calEnd), leaveMin, v => { leaveMin = v; }));
+    root.append(tc);
+    const same = calStart === stay.start && calEnd === stay.end;
+    root.append(btn(same ? 'Save my new times' : 'Send my new dates', '', () => ask('change', { start: calStart, end: calEnd, arrive: arriveMin, leave: leaveMin })));
+  }
   if (calStart) root.append(btn('Start over', 'plain small', () => { calStart = calEnd = ''; draw(); }));
   root.append(btn('Back', 'plain small', () => { mode = 'home'; $('msg').textContent = ''; draw(); }));
 }
@@ -208,7 +231,8 @@ function draw() {
   }
   root.append(
     btn('📅  Change my dates', '', () => {
-      mode = 'pick'; calStart = calEnd = ''; month = parse((stay.change || stay).start); month.setDate(1);
+      mode = 'pick'; calStart = stay.start; calEnd = stay.end; arriveMin = stay.arrive != null ? stay.arrive : ''; leaveMin = stay.leave != null ? stay.leave : '';
+      month = parse((stay.change || stay).start); month.setDate(1);
       if (month < new Date(new Date().getFullYear(), new Date().getMonth(), 1)) month = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
       $('msg').textContent = ''; draw();
     }),
