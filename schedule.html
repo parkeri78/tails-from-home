@@ -737,6 +737,11 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .calgrid .cell .n::after { font-size: .6rem; }
   .calgrid .cell.warn::after, .calgrid .cell .warnb { top: 2px; right: 3px; }
   .calgrid .cell { min-height: max(104px, calc((100dvh - 78px) / 6)); }
+  /* v93: more info inside month days */
+  .calgrid .strip { min-height: 46px; padding: 3px 4px; }
+  .calgrid .strip .pn { font-size: .68rem; }
+  .calgrid .strip .stm { font-size: .6rem; font-weight: 700; opacity: .75; line-height: 1.1; margin-top: 2px; white-space: nowrap; }
+  .calgrid .bar i { height: 11px; }
 </style>
 </head>
 <body>
@@ -763,7 +768,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <script>
 // Same web address as in script.js
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
-const VER = 'v92';
+const VER = 'v93';
 const ABBR = { Mimi: 'M', Parker: 'P', Grace: 'Gr', Hisa: 'Hi', Griffin: 'Gf' };
 const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
 const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
@@ -1561,7 +1566,7 @@ function drawCalView(root) {
       const isNew = recentWas(job) && (date < job.was.start || date > job.was.end);
       const strip = make('div', '', 'strip' + (first || dow === 0 ? ' L' : '') + (lastDay || dow === 6 ? ' R' : '') + (!day.blocks.length ? ' needs' : '') + (isNew ? ' newday' : '') + (selKeys.has(job.key) ? ' on' : ''));
       const ic = svcIcons(job); if (ic && (first || dow === 0)) { const sv = make('span', '', 'svc'); sv.innerHTML = ic; strip.append(sv); }
-      const label = isNew ? petShort(job.pets) + ' ✦' : (first || dow === 0 || n === 1) ? petShort(job.pets) : (!day.blocks.length ? '' : '');
+      const label = isNew ? petShort(job.pets) + ' ✦' : petShort(job.pets);
       strip.append(make('span', label, 'pn'));
       const bar = make('div', '', 'bar');
       for (const b of day.blocks) {
@@ -1570,6 +1575,8 @@ function drawCalView(root) {
         bar.append(box);
       }
       strip.append(bar);
+      const tm = first && job.arrive != null ? 'in ' + clock(job.arrive).replace(':00', '').replace(' ', '').toLowerCase() : (lastDay && job.leave != null ? 'out ' + clock(job.leave).replace(':00', '').replace(' ', '').toLowerCase() : (!day.blocks.length ? 'needs' : ''));
+      if (tm) strip.append(make('span', tm, 'stm'));
       strip.addEventListener('click', ev => { ev.stopPropagation(); if (calStay === job.key) { calStay = ''; calSel = ''; } else { calStay = job.key; calSel = date; } picking = null; draw(); });
       cell.append(strip);
     }
@@ -1607,11 +1614,7 @@ function drawStay(root, job) {
       }
       if (myOffer) {
         box.append(make('p', 'Can you do ' + myOffer.dates.map(niceDate).join(', ') + '?', 'small'));
-        const yes = make('button', 'Yes, I can do it', 'bigyes'); yes.disabled = busy;
-        yes.addEventListener('click', () => send('offeryes', { key: job.key }));
-        const no = make('button', "No, I can't", 'plain wide'); no.disabled = busy;
-        no.addEventListener('click', () => send('offerno', { key: job.key }));
-        box.append(yes, no);
+        box.append(make('p', 'Look at the calendar below, then answer at the bottom.', 'small'));
       }
       root.append(box);
     }
@@ -1625,21 +1628,23 @@ function drawStay(root, job) {
     const me = $('sitter').value;
     const allBox = make('div', '', 'card');
     const onIt = !!me && job.days.some(d => d.blocks.some(b => b.sitter === me));
-    allBox.append(make('h2', onIt ? "You're on this job ✓" : (myOffer ? 'Only some days or hours?' : 'Can you do these dates?')));
+    allBox.append(make('h2', onIt ? "You're on this job ✓" : 'Can you do these dates?'));
     const wishes = [];
     if (job.arrive != null) wishes.push('First day: from ' + clock(job.arrive));
     if (job.leave != null) wishes.push('last day: until ' + clock(job.leave));
     allBox.append(make('p', onIt ? 'Need something different? Pick below.' : (wishes.length ? wishes.join(', ') + '. ' : '') + 'Full days unless you change it.', 'small'));
     const yesAll = make('button', 'Yes, I can do it', 'bigyes'); yesAll.disabled = busy;
     yesAll.addEventListener('click', () => {
+      if (myOffer) { send('offeryes', { key: job.key }); return; }   // answering the 'new dates' question
       const lines = job.days.map(d => niceDate(d.date) + ':  ' + hoursText(usualHours(job, d.date)));
       if (confirm('Say YES, you can do this job?\n\n' + job.pets + ' (' + job.client + ')\n' + lines.join('\n') + '\n\nThe client gets the yes email once every day has someone.' + '\n\nOK?'))
         send('yes', { key: job.key, who: '' });
     });
     const someBtn = make('button', onIt ? 'Change my hours' : 'Only some days or hours', 'plain wide'); someBtn.disabled = busy;
     someBtn.addEventListener('click', () => { planning = planning === job.key ? '' : job.key; draw(); });
-    if (!onIt && !myOffer) allBox.append(yesAll);   // the new-dates card above already has a Yes
+    if (!onIt || myOffer) allBox.append(yesAll);
     allBox.append(someBtn);
+    if (myOffer) { const noOffer = make('button', "No, I can't do the new days", 'plain wide'); noOffer.disabled = busy; noOffer.addEventListener('click', () => send('offerno', { key: job.key })); allBox.append(noOffer); }
     if (planning === job.key) allBox.append(planEditor(job));
     if (!job.cancelled && (onIt || planning === job.key) && job.days.some(d => !d.blocks.some(b => b.status === 'approved'))) {   // inside 'Only some days or hours': ask the family for the rest
       const ask = make('button', 'Ask the family to cover the rest', 'plain wide'); ask.disabled = busy;
