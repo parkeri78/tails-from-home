@@ -722,6 +722,12 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .topwrap { padding-top: 0; padding-bottom: 2px; }
   .calcard { padding: 6px 4px; }
   .calgrid .cell { min-height: max(108px, calc((100dvh - 78px) / 6)); }
+  /* v91: week view = floating rounded tiles (no big box); fade-only zoom */
+  .calcard.weekmode { background: transparent !important; box-shadow: none !important; border: 0 !important; padding: 4px 0 0; }
+  .topwrap { position: sticky; }
+  .topwrap::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 14px; background: linear-gradient(var(--cream), transparent); pointer-events: none; }
+  .calcard.zin > .calgrid, .calcard.zin > .weeklist, .calcard.zout > .calgrid, .calcard.zout > .weeklist { animation: zfade .4s ease-out; will-change: opacity; transform: none; }
+  @keyframes zfade { from { opacity: 0; } to { opacity: 1; } }
 </style>
 </head>
 <body>
@@ -748,7 +754,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <script>
 // Same web address as in script.js
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
-const VER = 'v90';
+const VER = 'v91';
 const ABBR = { Mimi: 'M', Parker: 'P', Grace: 'Gr', Hisa: 'Hi', Griffin: 'Gf' };
 const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
 const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
@@ -1240,7 +1246,7 @@ window.addEventListener('scroll', () => {   // week view: the month name follows
   document.addEventListener('touchmove', e => {
     if (view !== 'cal' || !d0 || done || e.touches.length !== 2) return;
     lastR = dist(e.touches) / d0;
-    const c = card(); if (c) { c.style.transform = 'scale(' + Math.max(0.7, Math.min(1.6, lastR)) + ')'; c.style.opacity = String(Math.max(0.55, 1 - Math.abs(lastR - 1) * 0.6)); }   // the calendar follows your fingers
+    const c = card(); if (c) { c.style.opacity = String(Math.max(0.15, 1 - Math.abs(lastR - 1) * 2.5)); }   // the calendar follows your fingers
   }, { passive: true });
   document.addEventListener('wheel', e => {   // computer: Ctrl + scroll wheel
     if (view !== 'cal' || !e.ctrlKey) return;
@@ -1402,8 +1408,8 @@ function drawCalView(root) {
   const anim = zoomAnim; zoomAnim = '';
   const byDate = {};
   for (const job of jobs.filter(j => !j.cancelled)) for (const day of job.days) (byDate[day.date] = byDate[day.date] || []).push({ job, day });
-  const card = make('section', '', 'card calcard' + (anim ? ' ' + anim : ''));
   const week = calSpan === 'week';
+  const card = make('section', '', 'card calcard' + (week ? ' weekmode' : '') + (anim ? ' ' + anim : ''));
   const prev = make('button', '‹', 'plain navbtn'), next = make('button', '›', 'plain navbtn');
   prev.setAttribute('aria-label', week ? 'Previous week' : 'Previous month'); next.setAttribute('aria-label', week ? 'Next week' : 'Next month');
   const step = dir => { if (week) weekStart = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 7 * dir); else monthStart = new Date(monthStart.getFullYear(), monthStart.getMonth() + dir, 1); calSel = ''; calStay = ''; draw(); };
