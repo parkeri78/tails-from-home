@@ -728,6 +728,15 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .topwrap::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 14px; background: linear-gradient(var(--cream), transparent); pointer-events: none; }
   .calcard.zin > .calgrid, .calcard.zin > .weeklist, .calcard.zout > .calgrid, .calcard.zout > .weeklist { animation: zfade .4s ease-out; will-change: opacity; transform: none; }
   @keyframes zfade { from { opacity: 0; } to { opacity: 1; } }
+  /* v92: no swipe-back / pull-refresh bounce; small day number in the corner */
+  html, body { overscroll-behavior: none; }
+  .calgrid .cell { padding: 15px 2px 2px; }
+  .calgrid .cell .n { position: absolute; top: 2px; left: 4px; padding: 0 !important; margin: 0; font-size: .72rem !important; line-height: 16px; min-width: 16px; height: 16px; text-align: center; border-radius: 8px; }
+  .calgrid .cell.today .n { background: #1b3357; color: #fff; }
+  @media (prefers-color-scheme: dark) { .calgrid .cell.today .n { background: #8fb4e0; color: #10141a; } }
+  .calgrid .cell .n::after { font-size: .6rem; }
+  .calgrid .cell.warn::after, .calgrid .cell .warnb { top: 2px; right: 3px; }
+  .calgrid .cell { min-height: max(104px, calc((100dvh - 78px) / 6)); }
 </style>
 </head>
 <body>
@@ -754,7 +763,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <script>
 // Same web address as in script.js
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
-const VER = 'v91';
+const VER = 'v92';
 const ABBR = { Mimi: 'M', Parker: 'P', Grace: 'Gr', Hisa: 'Hi', Griffin: 'Gf' };
 const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
 const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
@@ -1217,6 +1226,8 @@ function zoomTo(span, date) {
   if (span === 'month') window.scrollTo(0, 0);
 }
 let zoomAnim = '';
+// An accidental swipe-back should not leave the page: keep one extra history step and put it back
+try { history.pushState({ tfh: 1 }, ''); window.addEventListener('popstate', () => { history.pushState({ tfh: 1 }, ''); }); } catch (err) {}
 let titleTick = 0;
 window.addEventListener('scroll', () => {   // week view: the month name follows what you scroll past
   if (view !== 'cal' || calSpan !== 'week' || titleTick) return;
