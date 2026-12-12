@@ -681,14 +681,26 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   @keyframes zout { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: none; } }
   input, select, textarea, #who-box select { font-size: 16px !important; }   /* iPhone zooms the page when a box under 16px is tapped */
   #who-box select { padding: 0 4px; }
+  /* v88: name picker inside the menu, version under the title, softer zoom */
+  header { display: none; }
+  body { padding-top: env(safe-area-inset-top); }
+  #app > #who-box { display: none; }
+  #app.noname > #who-box { display: block; position: static; width: auto; margin: 14px 8px; }
+  .menupanel #who-box { position: static; width: auto; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .menupanel #who-box select { flex: 1; width: auto; margin: 0; padding: 8px; border-radius: 10px; }
+  .menutip { margin: 4px 6px 2px; }
+  .bartitle[data-v]::after { content: attr(data-v); display: block; font-size: .6rem; font-weight: 400; opacity: .5; line-height: 1; }
+  .backbtn { font-size: .95rem !important; font-weight: 700; white-space: nowrap; }
+  .calcard.zin { animation: zin .5s cubic-bezier(.22, 1, .36, 1); transform-origin: 50% 25%; }
+  .calcard.zout { animation: zout .5s cubic-bezier(.22, 1, .36, 1); transform-origin: 50% 25%; }
+  @keyframes zin { from { opacity: 0; transform: scale(.78); } to { opacity: 1; transform: none; } }
+  @keyframes zout { from { opacity: 0; transform: scale(1.3); } to { opacity: 1; transform: none; } }
+  .menupanel button.on { background: #1b3357 !important; color: #fff !important; }
+  @media (prefers-color-scheme: dark) { .menupanel button.on { background: #3b5a85 !important; } }
 </style>
 </head>
 <body>
 
-<header>
-  <h1>Family Schedule</h1>
-  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v87</div>
-</header>
 
 <main>
   <p id="hi" class="hi"></p>
@@ -698,7 +710,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   </div>
   <p id="status" aria-live="polite"></p>
   <div id="app" hidden>
-  <label id="who-box" aria-label="Who are you?">
+  <label id="who-box" aria-label="Who are you?"><span class="whol">Who are you?</span>
     <select id="sitter">
       <option value="">Pick your name...</option>
       <option>Mimi</option><option>Parker</option><option>Grace</option><option>Hisa</option><option>Griffin</option>
@@ -711,6 +723,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <script>
 // Same web address as in script.js
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
+const VER = 'v88';
 const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
 const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
 const PROBLEMS = {
@@ -1143,14 +1156,17 @@ function menuBar(extras) {
   if (view === 'cal') wrap.append(legendEl());
   if (menuOpen) {
     const m = make('div', '', 'menupanel');
+    m.append($('who-box'));
     [['cal', '📅  Calendar', 0], ['easy', '🐾  Jobs', menuBadge], ['card', '✉️  Card maker', 0]].forEach(([id, label, n]) => {
       const b = make('button', label, view === id ? 'on' : 'plain');
       if (n) b.append(make('b', n > 9 ? '9+' : String(n), 'badge'));
       b.addEventListener('click', () => { if (id === 'card') { location.href = 'card.html'; return; } view = id; picking = null; screen = 'stays'; menuOpen = false; draw(); window.scrollTo(0, 0); });
       m.append(b);
     });
+    m.append(make('p', 'Tip: pinch the calendar to switch between month and weeks. ' + VER, 'small menutip'));
     wrap.append(m);
   }
+  extras.forEach(e => { if (e.classList && e.classList.contains('bartitle')) e.dataset.v = VER; });   // tiny version label under the title
   return wrap;
 }
 let weekScrolled = false;
@@ -1167,19 +1183,24 @@ function zoomTo(span, date) {
 let zoomAnim = '';
 ['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));   // iPhone Safari: no page zoom
 (function pinchZoom() {   // spread two fingers = week by week, pinch together = month (like the iPhone calendar)
-  let d0 = 0, date0 = '', done = false;
+  let d0 = 0, date0 = '', done = false, lastR = 1;
   const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   const dateAt = t => { const el = document.elementFromPoint((t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); const h = el && el.closest('[data-date]'); return h ? h.dataset.date : ''; };
   const card = () => document.querySelector('.calcard');
-  const reset = () => { const c = card(); if (c) { c.style.transition = 'transform .25s ease'; c.style.transform = ''; } };
+  const reset = () => { const c = card(); if (c) { c.style.transition = 'transform .3s ease, opacity .3s ease'; c.style.transform = ''; c.style.opacity = ''; } };
   document.addEventListener('touchstart', e => { if (view === 'cal' && e.touches.length === 2) { d0 = dist(e.touches); date0 = dateAt(e.touches); done = false; const c = card(); if (c) { c.style.transition = 'none'; c.style.transformOrigin = ((e.touches[0].clientX + e.touches[1].clientX) / 2 - c.getBoundingClientRect().left) + 'px ' + ((e.touches[0].clientY + e.touches[1].clientY) / 2 - c.getBoundingClientRect().top) + 'px'; } } else d0 = 0; }, { passive: true });
-  document.addEventListener('touchend', e => { if (d0 && !done && e.touches.length < 2) reset(); if (e.touches.length === 0) d0 = 0; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (d0 && !done && e.touches.length < 2) {   // fingers lifted: switch if you pinched far enough, else glide back
+      if (lastR > 1.25 && calSpan === 'month') { done = true; zoomTo('week', date0); }
+      else if (lastR < 0.8 && calSpan === 'week') { done = true; zoomTo('month', date0); }
+      else reset();
+    }
+    if (e.touches.length === 0) { d0 = 0; lastR = 1; }
+  }, { passive: true });
   document.addEventListener('touchmove', e => {
     if (view !== 'cal' || !d0 || done || e.touches.length !== 2) return;
-    const r = dist(e.touches) / d0;
-    const c = card(); if (c) c.style.transform = 'scale(' + Math.max(0.85, Math.min(1.25, r)) + ')';   // the calendar follows your fingers
-    if (r > 1.35 && calSpan === 'month') { done = true; zoomTo('week', date0); }
-    else if (r < 0.74 && calSpan === 'week') { done = true; zoomTo('month', date0); }
+    lastR = dist(e.touches) / d0;
+    const c = card(); if (c) { c.style.transform = 'scale(' + Math.max(0.7, Math.min(1.6, lastR)) + ')'; c.style.opacity = String(Math.max(0.55, 1 - Math.abs(lastR - 1) * 0.6)); }   // the calendar follows your fingers
   }, { passive: true });
   document.addEventListener('wheel', e => {   // computer: Ctrl + scroll wheel
     if (view !== 'cal' || !e.ctrlKey) return;
@@ -1351,7 +1372,9 @@ function drawCalView(root) {
   const titleTxt = week ? shortRange(iso(weekStart), iso(wEnd)) : monthStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   const span = make('button', week ? 'Month' : 'Week', 'plain spanbtn');
   span.addEventListener('click', () => { calSpan = week ? 'month' : 'week'; weekScrolled = false; calSel = ''; calStay = ''; if (!week) { weekStart = new Date(); weekStart.setHours(0, 0, 0, 0); weekStart.setDate(weekStart.getDate() - weekStart.getDay()); } draw(); });
-  root.append(menuBar(week ? [make('strong', 'Weeks: scroll, pinch to zoom out', 'bartitle')] : [prev, make('strong', titleTxt, 'bartitle'), next]));
+  const back = make('button', '‹ Month', 'plain backbtn'); back.setAttribute('aria-label', 'Back to month');
+  back.addEventListener('click', () => { const el = document.elementFromPoint(window.innerWidth / 2, 170), h = el && el.closest('[data-date]'); zoomTo('month', h ? h.dataset.date : ''); });
+  root.append(menuBar(week ? [back, make('strong', 'Weeks', 'bartitle')] : [prev, make('strong', titleTxt, 'bartitle'), next]));
 
   const me0 = $('sitter').value;
   const stayRange = job => shortRange(job.start, job.end);
@@ -1621,9 +1644,10 @@ function drawStay(root, job) {
 
 function draw() {
   const root = $('screen'), me = $('sitter').value;
+  $('app').insertBefore($('who-box'), root); $('app').classList.toggle('noname', !me);   // the name picker lives in the ☰ menu once you picked a name
   root.replaceChildren();
   $('app').hidden = !unlocked;   // nothing shows until the family passcode is accepted
-  if (!me) { root.append(make('p', 'Pick your name above to see the stays.', 'hi')); return; }
+  if (!me) { root.append(make('p', 'Pick your name to see the stays.', 'hi')); return; }
   let job = jobs.find(j => j.key === curKey);
   if (screen !== 'stays' && (!job || job.cancelled)) screen = 'stays';
 
