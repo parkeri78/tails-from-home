@@ -124,8 +124,12 @@ function syncCalendar_() {
       description: ['New job: nobody has said yes to this day yet.', 'Open the family schedule and tap the stay: ' + SCHEDULE_URL, '', 'TFH:' + tag].join('\n') });
     ev.setColor(EC.GRAY);
   });
+  // viewers of a shared calendar only see the calendar's own color, so the sitter's color goes in the title as a dot (same colors as the schedule page)
+  const DOT = { Mimi: '🔵', Parker: '🟢', Grace: '🩷', Hisa: '🟣', Griffin: '🟠' };
+  const titleOf = w => (DOT[w.sitter] || '🐾') + ' ' + (stayByKey[w.key] ? stayByKey[w.key].pets : '') + ' – ' + (w.joined ? 'whole stay' : blockText_(w.part)) + ' (' + w.sitter + ')';
   Object.keys(want).forEach(tag => {
     if (have[tag]) {
+      try { const t = titleOf(want[tag]); if (have[tag].getTitle() !== t) have[tag].setTitle(t); } catch (err) { console.error('title: ' + err); }
       const col = colorOf(want[tag].sitter);
       try { if (col && String(have[tag].getColor()) !== String(col)) have[tag].setColor(col); } catch (err) { console.error('color: ' + err); }
       return;
@@ -142,7 +146,7 @@ function syncCalendar_() {
       '', 'TFH:' + tag
     ].join('\n'), location: addresses[w.key] };
     // 2026-12-12: no more invites. Everyone sees this on the shared 'TFH Booked' calendar (each sitter has a color).
-    const ev = cal.createEvent('🐾 ' + stay.pets + ' – ' + (w.joined ? 'whole stay' : blockText_(w.part)) + ' (' + w.sitter + ')', start, end, options);
+    const ev = cal.createEvent(titleOf(w), start, end, options);
     ev.addPopupReminder(60);
     const col = colorOf(w.sitter); if (col) ev.setColor(col);
   });
