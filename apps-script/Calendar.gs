@@ -106,12 +106,14 @@ function syncCalendar_() {
     if (want[m[1]] && !have[m[1]]) have[m[1]] = ev;
     else ev.deleteEvent();                 // no longer approved, or changed sitter, or a duplicate (old 'new job' events moved to their own calendar)
   });
-  ncal.getEvents(new Date(now.getTime() - 24 * 60 * 60 * 1000), until).forEach(ev => {
-    const m = /TFH:(\S+)/.exec(ev.getDescription() || '');
-    if (!m) return;
-    if (needs[m[1]] && !have[m[1]]) have[m[1]] = ev;
-    else ev.deleteEvent();
-  });
+  try {   // a brand-new calendar can take a moment before Google lets us read it: never let that stop the sync
+    ncal.getEvents(new Date(now.getTime() - 24 * 60 * 60 * 1000), until).forEach(ev => {
+      const m = /TFH:(\S+)/.exec(ev.getDescription() || '');
+      if (!m) return;
+      if (needs[m[1]] && !have[m[1]]) have[m[1]] = ev;
+      else ev.deleteEvent();
+    });
+  } catch (err) { console.error('new jobs calendar read: ' + err); }
 
   // same colors as the schedule page: Mimi is always blue
   const EC = CalendarApp.EventColor, colorOf = n => ({ Mimi: EC.BLUE, Hisa: EC.MAUVE, Grace: EC.PALE_RED, Griffin: EC.ORANGE, Parker: EC.GREEN })[n];
