@@ -618,13 +618,15 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
     .scell.newday { background: #1b2230; border-color: #cfe0f5 !important; }
     .scell.newday::after { background: #cfe0f5; color: #10141a; }
   }
+  .card > .card.merged { box-shadow: none; padding: 12px 0 0; margin: 12px 0 0; border: 0; border-top: 1px solid #e4e7ec; border-radius: 0; background: transparent !important; }
+  @media (prefers-color-scheme: dark) { .card > .card.merged { border-top-color: #2a3039; } }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v80</div>
+  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v81</div>
 </header>
 
 <main>
@@ -1000,7 +1002,6 @@ let helpFor = '', helpPick = {};   // 'Ask the family for help': which stay, whi
 let stayDay = { key: '', date: '' };   // the day tapped on a stay's calendar
 function stayCal(job) {
   const me = $('sitter').value, card = make('section', '', 'card');
-  card.append(make('h2', 'Calendar'));
   const legend = make('div', '', 'legend');
   SITTERS.forEach(name => { const it = make('span'), dot = make('b'); dot.style.background = COLORS[name]; it.append(dot, name); legend.append(it); });
   const need = make('span'), nd = make('b', '', 'nobody'); need.append(nd, 'Needs someone');
@@ -1440,7 +1441,8 @@ function drawStay(root, job) {
     if (job.services) root.append(make('p', 'Client asked for: ' + String(job.services).replace(/;/g, ',').replace(/&amp;/g, '&'), 'small'));
     if (job.accepted) root.append(make('p', 'Booking confirmed ✓ The client got the yes email.', 'small approved'));
     else root.append(make('p', 'Not confirmed yet: ' + job.days.filter(d => d.blocks.some(b => b.status === 'approved')).length + ' of ' + job.days.length + ' days covered. The client gets the yes email when every day is covered.', 'small'));
-    if (!job.cancelled) root.append(stayCal(job));   // calendar first, so you see the dates before you answer
+    let calCard = null;
+    if (!job.cancelled) { calCard = stayCal(job); root.append(calCard); }   // calendar first, so you see the dates before you answer
     // "Can you do Dec 13-20?"  ->  "Yes!"
     const me = $('sitter').value;
     const allBox = make('div', '', 'card');
@@ -1494,7 +1496,9 @@ function drawStay(root, job) {
       });
       allBox.append(cant);
     }
-    if (!job.cancelled) root.append(allBox);
+    if (!job.cancelled) {   // one box: the calendar, then the question under it
+      if (calCard) { allBox.classList.add('merged'); calCard.append(allBox); } else root.append(allBox);
+    }
     // My times on this job: change or drop one day, or the whole booking
     const myDaysHere = job.days.filter(d => d.blocks.some(b => b.sitter === me));
     if (me && myDaysHere.length && !job.cancelled) {
