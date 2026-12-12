@@ -471,3 +471,10 @@ select.time10 { font: inherit; }
 .datehead { font: 700 1.1rem Lato, sans-serif; color: var(--navy); margin: 14px 0 6px; }
 .datewrap:has(input.missing) .datepick { border-color: #b3261e; border-width: 3px; }
 .datepick { max-width: none; }
+
+/* v98: slider removed. Two rows of day-by-day arrows. */
+.dp-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.dp-rowlab { flex: 1; text-align: center; line-height: 1.2; }
+.dp-rowlab small { display: block; color: #6b665c; font-size: .8rem; }
+.dp-rowlab b { color: var(--navy); }
+.dp-row button { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--navy); background: #fff; color: var(--navy); font-size: 1.5rem; cursor: pointer; padding: 0; }

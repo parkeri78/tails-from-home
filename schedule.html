@@ -761,6 +761,10 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .svcrow { display: inline-flex; gap: 6px; margin-left: 10px; vertical-align: middle; color: #8e8e93; }
   .svcrow svg { width: 16px; height: 16px; }
   .calstay .rowdates { margin: 2px 0 10px; }
+  /* v98: no star, no ✦, no outline on days with people. Dashed box = dates changed. */
+  .scell.newday::after { content: none !important; }
+  .legend b.chgSw { width: 14px; height: 14px; border: 2px dashed #1b3357; border-radius: 4px; background: none; display: inline-block; vertical-align: -2px; margin-right: 4px; }
+  @media (prefers-color-scheme: dark) { .legend b.chgSw { border-color: #cfe0f5; } }
 </style>
 </head>
 <body>
@@ -787,7 +791,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <script>
 // Same web address as in script.js
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
-const VER = 'v97';
+const VER = 'v98';
 const ABBR = { Mimi: 'M', Parker: 'P', Grace: 'Gr', Hisa: 'Hi', Griffin: 'Gf' };
 const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
 const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
@@ -1145,8 +1149,7 @@ function stayCal(job) {
   const legend = make('div', '', 'legend');
   SITTERS.forEach(name => { const it = make('span'), dot = make('b'); dot.style.background = COLORS[name]; it.append(dot, ABBR[name]); it.title = name; legend.append(it); });
   const need = make('span'), nd = make('b', '', 'nobody'); need.append(nd, 'Needs someone');
-  const mineL = make('span'), md = make('b', '', 'mineSw'); mineL.append(md, '★ You');
-  const nw = make('span'), nwd = make('b', '✦', 'newSw'); nw.append(nwd, 'New day'); legend.append(need, nw, mineL); card.append(legend);
+    const nw = make('span'), nwd = make('b', '', 'chgSw'); nw.append(nwd, 'Dates changed'); legend.append(need, nw); card.append(legend);
   const byDate = {}; job.days.forEach(d => { byDate[d.date] = d; });
   const others = {};   // other stays on the greyed days (faint hint only)
   jobs.filter(j => !j.cancelled && j.key !== job.key).forEach(j => j.days.forEach(d => { (others[d.date] = others[d.date] || []).push({ j, d }); }));
@@ -1167,7 +1170,6 @@ function stayCal(job) {
       if (day) {
         if (!day.blocks.length) { cell.classList.add('needs'); }
         else {
-          if (day.blocks.some(b => b.sitter === me)) cell.classList.add('mine');
           const bar = make('div', '', 'bar');
           day.blocks.forEach(b => { const i = make('i', '', b.status !== 'approved' ? 'waiting' : ''); i.style.background = COLORS[b.sitter] || '#888'; bar.append(i); });
           cell.append(bar);
@@ -1175,7 +1177,6 @@ function stayCal(job) {
       }
       else if (others[date]) {   // not this stay, but another one is on this day: a faint hint
         const here = others[date];
-        if (here.some(x => x.d.blocks.some(b => b.sitter === me))) cell.classList.add('omine');
         const bar = make('div', '', 'bar');
         here.forEach(x => (x.d.blocks.length ? x.d.blocks : [{ sitter: '' }]).forEach(b => { const i = make('i'); i.style.background = COLORS[b.sitter] || '#fff'; bar.append(i); }));
         cell.append(bar, make('span', here.map(x => x.j.pets).join(', '), 'pn'));
@@ -1206,7 +1207,7 @@ let weekStart = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate
 function legendEl() {
   const legend = make('div', '', 'legend');
   for (const name of SITTERS) { const item = make('span'), dot = make('b'); dot.style.background = COLORS[name]; item.append(dot, ABBR[name]); item.title = name; legend.append(item); }
-  const open = make('span'), od = make('b', '', 'nobody'); open.append(od, 'Needs someone'); const nw = make('span'), nwd = make('b', '✦', 'newSw'); nw.append(nwd, 'New day'); legend.append(open, nw);
+  const open = make('span'), od = make('b', '', 'nobody'); open.append(od, 'Needs someone'); const nw = make('span'), nwd = make('b', '', 'chgSw'); nw.append(nwd, 'Dates changed'); legend.append(open, nw);
   return legend;
 }
 // Slim top bar: a 3-bar menu button (Calendar / Jobs / colors), plus whatever else the screen wants beside it
@@ -1586,7 +1587,7 @@ function drawCalView(root) {
       const isNew = recentWas(job) && (date < job.was.start || date > job.was.end);
       const strip = make('div', '', 'strip' + (first || dow === 0 ? ' L' : '') + (lastDay || dow === 6 ? ' R' : '') + (!day.blocks.length ? ' needs' : '') + (isNew ? ' newday' : '') + (selKeys.has(job.key) ? ' on' : ''));
       const ic = svcIcons(job); if (ic && (first || dow === 0)) { const sv = make('span', '', 'svc'); sv.innerHTML = ic; strip.append(sv); }
-      const label = isNew ? petShort(job.pets) + ' ✦' : petShort(job.pets);
+      const label = petShort(job.pets);
       strip.append(make('span', label, 'pn'));
       const bar = make('div', '', 'bar');
       for (const b of day.blocks) {

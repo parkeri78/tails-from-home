@@ -376,53 +376,28 @@ document.querySelectorAll('select.time10').forEach(sel => {
     box.append(head, tip, grid, slider);
     syncSlider();
   }
-  // ----- Slider: two labeled dots (Start, End). Tap a dot to pick it, then drag it or use the arrows. -----
-  const SPAN = 180;   // days the slider covers, starting today
+  // ----- Day-by-day arrows: move the first day or the last day one day at a time -----
   const addDays = (t, n) => { const d = parse(t); d.setDate(d.getDate() + n); return iso(d); };
-  const dayIdx = t => Math.round((parse(t) - parse(today)) / 86400000);
-  let which = 'start';
-  const slider = document.createElement('div'); slider.className = 'dp-slider';
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
-  const sTip = mk('p', 'dp-stip'), track = mk('div', 'dp-track'), fill = mk('div', 'dp-fill');
-  const hS = mk('button', 'dp-dot s'), hE = mk('button', 'dp-dot e');
-  hS.type = hE.type = 'button';
-  hS.append(mk('span', 'dp-dotlabel', '')); hE.append(mk('span', 'dp-dotlabel', ''));
-  const nudge = mk('div', 'dp-nudge'), back = mk('button', '', '‹ 1 day'), fwd = mk('button', '', '1 day ›');
-  back.type = fwd.type = 'button';
-  nudge.append(back, fwd);
-  track.append(fill, hS, hE); slider.append(sTip, track, nudge);
-  const pct = i => (Math.max(0, Math.min(SPAN - 1, i)) / (SPAN - 1) * 100) + '%';
+  const slider = mk('div', 'dp-slider');
+  const rows = {};
+  ['start', 'end'].forEach(w => {
+    const row = mk('div', 'dp-row'), lab = mk('span', 'dp-rowlab'), back = mk('button', '', '‹'), fwd = mk('button', '', '›');
+    back.type = fwd.type = 'button'; back.setAttribute('aria-label', 'One day earlier'); fwd.setAttribute('aria-label', 'One day later');
+    lab.append(mk('small', '', w === 'start' ? 'First day' : 'Last day'), mk('b'));
+    const go = n => {
+      if (w === 'start') { if (!start) return; start = addDays(start, n); if (start < today) start = today; if (end && end < start) end = start; }
+      else { if (!end) end = start; end = addDays(end, n); if (end < start) end = start; }
+      month = parse(w === 'start' ? start : end); month.setDate(1); put(); draw();
+    };
+    back.onclick = () => go(-1); fwd.onclick = () => go(1);
+    row.append(back, lab, fwd); slider.append(row); rows[w] = lab.lastChild;
+  });
   function syncSlider() {
     slider.hidden = !start;
     if (!start) return;
-    const si = dayIdx(start), ei = end ? dayIdx(end) : si;
-    hS.style.left = pct(si); hE.style.left = pct(ei); hE.hidden = !end;
-    fill.style.left = pct(si); fill.style.width = (Math.max(0, Math.min(SPAN - 1, ei) - Math.max(0, si)) / (SPAN - 1) * 100) + '%';
-    hS.classList.toggle('sel', which === 'start'); hE.classList.toggle('sel', which === 'end');
-    sTip.textContent = 'Drag a dot, or tap a dot and use the arrows.';
-    hS.firstChild.textContent = nice(start).replace(/^\w+, /, ''); hE.firstChild.textContent = nice(end || start).replace(/^\w+, /, '');
+    rows.start.textContent = nice(start); rows.end.textContent = end ? nice(end) : '(tap a last day)';
   }
-  function setDay(idx) {
-    idx = Math.max(0, Math.min(SPAN - 1, idx));
-    const date = addDays(today, idx);
-    if (which === 'start') { start = date; if (end && end < start) end = start; }
-    else { if (date < start) { start = date; } end = date; }
-    month = parse(which === 'start' ? start : end); month.setDate(1);
-    put(); draw();
-  }
-  const idxAt = x => { const r = track.getBoundingClientRect(); if (!r.width) return start ? dayIdx(start) : 0; return Math.round(Math.max(0, Math.min(1, (x - r.left) / r.width)) * (SPAN - 1)); };
-  let dragging = false;
-  track.addEventListener('pointerdown', e => {
-    if (e.target === hS || hS.contains(e.target)) which = 'start';
-    else if ((e.target === hE || hE.contains(e.target)) && end) which = 'end';
-    else { if (!end && which === 'end') which = 'start'; }
-    dragging = true; e.preventDefault(); setDay(idxAt(e.clientX));
-  });
-  window.addEventListener('pointermove', e => { if (dragging) setDay(idxAt(e.clientX)); });
-  window.addEventListener('pointerup', () => { dragging = false; });
-  const step = n => { const cur = which === 'end' && end ? end : start; if (cur) setDay(dayIdx(cur) + n); };
-  back.onclick = () => step(-1); fwd.onclick = () => step(1);
-  // tapping a calendar day also tells the slider which dot to move next
 
   box.hidden = false; draw();   // the calendar + slider are always showing
 })();
