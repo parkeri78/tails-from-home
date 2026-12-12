@@ -14,7 +14,8 @@
  * The Apps Script time zone must be Eastern: Project Settings -> Time zone.
  */
 
-const CALENDAR_NAME = 'Tails From Home';
+const CALENDAR_NAME = 'Dog Sitting Schedule';   // renamed 2026-12-12 (the old name looked like the account's main calendar)
+const OLD_CALENDAR_NAME = 'Tails From Home';
 // Usual hours for each part (24-hour clock). Overnight ends the next morning. A sitter can pick their own hours on the schedule page.
 const PART_HOURS = { Morning: [7, 10], Afternoon: [12, 15], Night: [18, 21], Overnight: [21, 31] };
 
@@ -37,7 +38,7 @@ function familyEmails_() {
 }
 
 function tfhCalendar_() {
-  return CalendarApp.getCalendarsByName(CALENDAR_NAME)[0] || CalendarApp.createCalendar(CALENDAR_NAME);
+  return CalendarApp.getCalendarsByName(CALENDAR_NAME)[0] || CalendarApp.getCalendarsByName(OLD_CALENDAR_NAME)[0] || CalendarApp.createCalendar(CALENDAR_NAME);
 }
 
 /** Makes the calendar match the Schedule tab. Safe to run again and again. */
