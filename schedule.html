@@ -675,13 +675,19 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .calcard { touch-action: pan-x pan-y; }
   .wrow, .wkhead { scroll-margin-top: 96px; }
   .spanbtn { display: none; }
+  /* v87: smooth zoom, no iPhone auto-zoom */
+  .calcard.zin { animation: zin .28s ease-out; } .calcard.zout { animation: zout .28s ease-out; }
+  @keyframes zin { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+  @keyframes zout { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: none; } }
+  input, select, textarea, #who-box select { font-size: 16px !important; }   /* iPhone zooms the page when a box under 16px is tapped */
+  #who-box select { padding: 0 4px; }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v86</div>
+  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v87</div>
 </header>
 
 <main>
@@ -1154,18 +1160,24 @@ function zoomTo(span, date) {
   calSpan = span; calSel = ''; calStay = ''; weekScrolled = false;
   zoomDate = date || iso(new Date());
   if (span === 'month') { const p = zoomDate.split('-').map(Number); monthStart = new Date(p[0], p[1] - 1, 1); }
+  zoomAnim = span === 'week' ? 'zin' : 'zout';
   draw();
   if (span === 'month') window.scrollTo(0, 0);
 }
+let zoomAnim = '';
 ['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));   // iPhone Safari: no page zoom
 (function pinchZoom() {   // spread two fingers = week by week, pinch together = month (like the iPhone calendar)
   let d0 = 0, date0 = '', done = false;
   const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   const dateAt = t => { const el = document.elementFromPoint((t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); const h = el && el.closest('[data-date]'); return h ? h.dataset.date : ''; };
-  document.addEventListener('touchstart', e => { if (view === 'cal' && e.touches.length === 2) { d0 = dist(e.touches); date0 = dateAt(e.touches); done = false; } else d0 = 0; }, { passive: true });
+  const card = () => document.querySelector('.calcard');
+  const reset = () => { const c = card(); if (c) { c.style.transition = 'transform .25s ease'; c.style.transform = ''; } };
+  document.addEventListener('touchstart', e => { if (view === 'cal' && e.touches.length === 2) { d0 = dist(e.touches); date0 = dateAt(e.touches); done = false; const c = card(); if (c) { c.style.transition = 'none'; c.style.transformOrigin = ((e.touches[0].clientX + e.touches[1].clientX) / 2 - c.getBoundingClientRect().left) + 'px ' + ((e.touches[0].clientY + e.touches[1].clientY) / 2 - c.getBoundingClientRect().top) + 'px'; } } else d0 = 0; }, { passive: true });
+  document.addEventListener('touchend', e => { if (d0 && !done && e.touches.length < 2) reset(); if (e.touches.length === 0) d0 = 0; }, { passive: true });
   document.addEventListener('touchmove', e => {
     if (view !== 'cal' || !d0 || done || e.touches.length !== 2) return;
     const r = dist(e.touches) / d0;
+    const c = card(); if (c) c.style.transform = 'scale(' + Math.max(0.85, Math.min(1.25, r)) + ')';   // the calendar follows your fingers
     if (r > 1.35 && calSpan === 'month') { done = true; zoomTo('week', date0); }
     else if (r < 0.74 && calSpan === 'week') { done = true; zoomTo('month', date0); }
   }, { passive: true });
@@ -1326,9 +1338,10 @@ function shortRange(a, b) {
   return x.getMonth() === y.getMonth() ? mo(x) + ' ' + x.getDate() + '-' + y.getDate() : mo(x) + ' ' + x.getDate() + ' - ' + mo(y) + ' ' + y.getDate();
 }
 function drawCalView(root) {
+  const anim = zoomAnim; zoomAnim = '';
   const byDate = {};
   for (const job of jobs.filter(j => !j.cancelled)) for (const day of job.days) (byDate[day.date] = byDate[day.date] || []).push({ job, day });
-  const card = make('section', '', 'card calcard');
+  const card = make('section', '', 'card calcard' + (anim ? ' ' + anim : ''));
   const week = calSpan === 'week';
   const prev = make('button', '‹', 'plain navbtn'), next = make('button', '›', 'plain navbtn');
   prev.setAttribute('aria-label', week ? 'Previous week' : 'Previous month'); next.setAttribute('aria-label', week ? 'Next week' : 'Next month');
