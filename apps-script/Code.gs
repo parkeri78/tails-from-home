@@ -121,6 +121,7 @@ function doPost(e) {
       } catch (err) { console.error('client email: ' + err); }
     }
 
+    try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); }   // the new stay shows on the calendar as 'NEEDS SOMEONE'
     return json_({ ok: true, firstName: String(name).split(' ')[0] });
   } catch (err) {
     return json_({ ok: false, error: String(err) });

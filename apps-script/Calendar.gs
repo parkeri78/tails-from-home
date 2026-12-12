@@ -82,17 +82,33 @@ function syncCalendar_() {
   Object.keys(want).forEach(k => delete want[k]);
   Object.keys(joined).forEach(k => want[k] = joined[k]);
 
+  // days nobody has said yes to yet: a gray all-day 'NEEDS SOMEONE' event (no invite), gone as soon as someone is on it
+  const needs = {};
+  try {
+    listJobs_().filter(j => !j.cancelled).forEach(j => j.days.forEach(dy => {
+      if (dy.date < today || dy.blocks.some(b => b.status === 'approved')) return;
+      needs['NEED|' + j.key + '|' + dy.date] = { job: j, date: dy.date };
+    }));
+  } catch (err) { console.error('needs: ' + err); }
+
   // what exists: events we made earlier (they carry a "TFH:" line in the description)
   const have = {};
   cal.getEvents(new Date(now.getTime() - 24 * 60 * 60 * 1000), until).forEach(ev => {
     const m = /TFH:(\S+)/.exec(ev.getDescription() || '');
     if (!m) return;
-    if (want[m[1]] && !have[m[1]]) have[m[1]] = ev;
+    if ((want[m[1]] || needs[m[1]]) && !have[m[1]]) have[m[1]] = ev;
     else ev.deleteEvent();                 // no longer approved, or changed sitter, or a duplicate
   });
 
   // same colors as the schedule page: Mimi is always blue
-  const EC = CalendarApp.EventColor, colorOf = n => ({ Mimi: EC.BLUE, Hisa: EC.GRAY, Grace: EC.RED, Griffin: EC.ORANGE, Parker: EC.GREEN })[n];
+  const EC = CalendarApp.EventColor, colorOf = n => ({ Mimi: EC.BLUE, Hisa: EC.MAUVE, Grace: EC.PALE_RED, Griffin: EC.ORANGE, Parker: EC.GREEN })[n];
+  Object.keys(needs).forEach(tag => {
+    if (have[tag]) return;
+    const n = needs[tag], p = n.date.split('-').map(Number);
+    const ev = cal.createAllDayEvent('⚠️ NEEDS SOMEONE: ' + n.job.pets + ' (' + n.job.client + ')', new Date(p[0], p[1] - 1, p[2]), {
+      description: ['Nobody has said yes to this day yet.', 'Open the family schedule and tap the stay: ' + SCHEDULE_URL, '', 'TFH:' + tag].join('\n') });
+    ev.setColor(EC.GRAY);
+  });
   Object.keys(want).forEach(tag => {
     if (have[tag]) {
       const col = colorOf(want[tag].sitter);
