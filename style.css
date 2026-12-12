@@ -464,3 +464,10 @@ select.time10 { font: inherit; }
 .dp-dotlabel { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 4px; font: 700 .75rem Lato, sans-serif; color: #fff; padding: 1px 7px; border-radius: 8px; background: inherit; white-space: nowrap; pointer-events: none; }
 .dp-nudge { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
 .dp-nudge button { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 2px solid var(--navy); background: #fff; color: var(--navy); font: 700 1rem Lato, sans-serif; cursor: pointer; }
+
+/* Dates: one calendar + slider, always showing (the two text boxes are hidden helpers) */
+.sr-only { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.datewrap { position: relative; }
+.datehead { font: 700 1.1rem Lato, sans-serif; color: var(--navy); margin: 14px 0 6px; }
+.datewrap:has(input.missing) .datepick { border-color: #b3261e; border-width: 3px; }
+.datepick { max-width: none; }

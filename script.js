@@ -370,7 +370,6 @@ document.querySelectorAll('select.time10').forEach(sel => {
       btn.onclick = () => {
         if (!start || end || date < start) { start = date; end = ''; which = 'start'; } else { end = date; which = 'end'; }
         put(); draw();
-        if (start && end) setTimeout(() => { box.hidden = true; }, 350);
       };
       wrap.append(btn); grid.append(wrap);
     }
@@ -387,7 +386,7 @@ document.querySelectorAll('select.time10').forEach(sel => {
   const sTip = mk('p', 'dp-stip'), track = mk('div', 'dp-track'), fill = mk('div', 'dp-fill');
   const hS = mk('button', 'dp-dot s'), hE = mk('button', 'dp-dot e');
   hS.type = hE.type = 'button';
-  hS.append(mk('span', 'dp-dotlabel', 'Start')); hE.append(mk('span', 'dp-dotlabel', 'End'));
+  hS.append(mk('span', 'dp-dotlabel', '')); hE.append(mk('span', 'dp-dotlabel', ''));
   const nudge = mk('div', 'dp-nudge'), back = mk('button', '', '‹ 1 day'), fwd = mk('button', '', '1 day ›');
   back.type = fwd.type = 'button';
   nudge.append(back, fwd);
@@ -400,7 +399,8 @@ document.querySelectorAll('select.time10').forEach(sel => {
     hS.style.left = pct(si); hE.style.left = pct(ei); hE.hidden = !end;
     fill.style.left = pct(si); fill.style.width = (Math.max(0, Math.min(SPAN - 1, ei) - Math.max(0, si)) / (SPAN - 1) * 100) + '%';
     hS.classList.toggle('sel', which === 'start'); hE.classList.toggle('sel', which === 'end');
-    sTip.textContent = 'Moving the ' + (which === 'start' ? 'START' : 'END') + ' date. Tap a dot to switch, then drag it or use the arrows.';
+    sTip.textContent = 'Drag a dot, or tap a dot and use the arrows.';
+    hS.firstChild.textContent = nice(start).replace(/^\w+, /, ''); hE.firstChild.textContent = nice(end || start).replace(/^\w+, /, '');
   }
   function setDay(idx) {
     idx = Math.max(0, Math.min(SPAN - 1, idx));
@@ -424,36 +424,7 @@ document.querySelectorAll('select.time10').forEach(sel => {
   back.onclick = () => step(-1); fwd.onclick = () => step(1);
   // tapping a calendar day also tells the slider which dot to move next
 
-  // ----- Typing the dates is allowed too: "12/14", "dec 14", "12/14/2026" -----
-  function typed(text) {
-    text = String(text || '').trim(); if (!text) return '';
-    const yr = new Date().getFullYear(); let d = null;
-    const m = text.match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?$/);
-    if (m) { let y = m[3] ? Number(m[3]) : yr; if (y < 100) y += 2000; d = new Date(y, Number(m[1]) - 1, Number(m[2])); if (d.getMonth() !== Number(m[1]) - 1) d = null; }
-    else if (/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(text)) { const t = Date.parse(text.replace(/^[A-Za-z]{3},?\s+(?=[A-Za-z])/, '') + (/\d{4}/.test(text) ? '' : ' ' + yr)); if (!isNaN(t)) d = new Date(t); }
-    if (!d || isNaN(d)) return '';
-    let r = iso(d);
-    if (r < today && !/\d{4}/.test(text) && !(m && m[3])) { d.setFullYear(yr + 1); r = iso(d); }   // "Jan 3" in December means next year
-    return r < today || dayIdx(r) > 366 ? '' : r;
-  }
-  function commit(field) {
-    const val = typed(field.value), isStart = field === a;
-    if (!val) { put(); return; }   // not understood: put the old value back
-    if (isStart) { start = val; if (end && end < start) end = start; which = 'start'; }
-    else { if (!start || val < start) start = val; end = val; which = 'end'; }
-    month = parse(isStart ? start : end); month.setDate(1);
-    put(); if (!box.hidden) draw();
-  }
-  [a, b].forEach(f => {
-    f.readOnly = false; f.setAttribute('inputmode', 'text'); f.placeholder = 'Type or tap (e.g. 12/14)';
-    f.addEventListener('change', () => commit(f));
-    f.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(f); f.blur(); } });
-  });
-  function open() { if (start) { month = parse(start); month.setDate(1); } box.hidden = false; draw(); }
-  [a, b].forEach(f => {
-    f.addEventListener('focus', open); f.addEventListener('click', open);
-  });
-  document.addEventListener('click', e => { if (!box.hidden && !box.contains(e.target) && e.target !== a && e.target !== b) box.hidden = true; });
+  box.hidden = false; draw();   // the calendar + slider are always showing
 })();
 
 // Pets: picking a size narrows the breed suggestions (people can still type anything)

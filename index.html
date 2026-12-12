@@ -417,15 +417,12 @@
           <input type="text" name="other_service" id="other-text" maxlength="100" placeholder="e.g. feed the fish, turn on lights">
         </label>
         <p class="error" id="service-error" hidden>Please pick at least one service.</p>
-        <div class="form-row">
-          <label>Start Date
-            <input type="text" name="start_date" id="start-date" required inputmode="text" autocomplete="off" placeholder="Type or tap">
-          </label>
-          <label>End Date
-            <input type="text" name="end_date" id="end-date" required inputmode="text" autocomplete="off" placeholder="Type or tap">
-          </label>
+        <p class="datehead">When do you need us?</p>
+        <div class="datewrap">
+          <input type="text" name="start_date" id="start-date" class="sr-only" required tabindex="-1" autocomplete="off" aria-label="First day">
+          <input type="text" name="end_date" id="end-date" class="sr-only" required tabindex="-1" autocomplete="off" aria-label="Last day">
+          <div class="datepick" id="datepick"></div>
         </div>
-        <div class="datepick" id="datepick" hidden></div>
         <div class="form-row">
           <label>What time should we arrive? <small>(first day, optional)</small>
             <select name="arrive_time" class="time10"></select>
