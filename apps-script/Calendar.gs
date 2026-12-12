@@ -14,8 +14,9 @@
  * The Apps Script time zone must be Eastern: Project Settings -> Time zone.
  */
 
-const CALENDAR_NAME = 'Family Schedule';   // renamed 2026-12-12 (the old name looked like the account's main calendar)
+const CALENDAR_NAME = 'TFH Booked';   // renamed 2026-12-12 (the old name looked like the account's main calendar)
 const OLD_CALENDAR_NAME = 'Tails From Home';
+const NEEDS_CALENDAR_NAME = 'TFH New Jobs';   // days nobody has said yes to yet (kept apart so it is easy to switch on/off)
 // Usual hours for each part (24-hour clock). Overnight ends the next morning. A sitter can pick their own hours on the schedule page.
 const PART_HOURS = { Morning: [7, 10], Afternoon: [12, 15], Night: [18, 21], Overnight: [21, 31] };
 
@@ -38,7 +39,11 @@ function familyEmails_() {
 }
 
 function tfhCalendar_() {
-  return CalendarApp.getCalendarsByName(CALENDAR_NAME)[0] || CalendarApp.getCalendarsByName('Dog Sitting Schedule')[0] || CalendarApp.getCalendarsByName(OLD_CALENDAR_NAME)[0] || CalendarApp.createCalendar(CALENDAR_NAME);
+  return CalendarApp.getCalendarsByName(CALENDAR_NAME)[0] || CalendarApp.getCalendarsByName('Dog Sitting Schedule')[0] || CalendarApp.getCalendarsByName('Family Schedule')[0] || CalendarApp.getCalendarsByName(OLD_CALENDAR_NAME)[0] || CalendarApp.createCalendar(CALENDAR_NAME);
+}
+
+function needsCalendar_() {
+  return CalendarApp.getCalendarsByName(NEEDS_CALENDAR_NAME)[0] || CalendarApp.createCalendar(NEEDS_CALENDAR_NAME);
 }
 
 /** Makes the calendar match the Schedule tab. Safe to run again and again. */
@@ -94,11 +99,18 @@ function syncCalendar_() {
 
   // what exists: events we made earlier (they carry a "TFH:" line in the description)
   const have = {};
+  const ncal = needsCalendar_();
   cal.getEvents(new Date(now.getTime() - 24 * 60 * 60 * 1000), until).forEach(ev => {
     const m = /TFH:(\S+)/.exec(ev.getDescription() || '');
     if (!m) return;
-    if ((want[m[1]] || needs[m[1]]) && !have[m[1]]) have[m[1]] = ev;
-    else ev.deleteEvent();                 // no longer approved, or changed sitter, or a duplicate
+    if (want[m[1]] && !have[m[1]]) have[m[1]] = ev;
+    else ev.deleteEvent();                 // no longer approved, or changed sitter, or a duplicate (old 'new job' events moved to their own calendar)
+  });
+  ncal.getEvents(new Date(now.getTime() - 24 * 60 * 60 * 1000), until).forEach(ev => {
+    const m = /TFH:(\S+)/.exec(ev.getDescription() || '');
+    if (!m) return;
+    if (needs[m[1]] && !have[m[1]]) have[m[1]] = ev;
+    else ev.deleteEvent();
   });
 
   // same colors as the schedule page: Mimi is always blue
@@ -106,7 +118,7 @@ function syncCalendar_() {
   Object.keys(needs).forEach(tag => {
     const n = needs[tag], p = n.date.split('-').map(Number), title = '🆕 NEW JOB: ' + n.job.pets + ' (' + n.job.client + ')';
     if (have[tag]) { try { if (have[tag].getTitle() !== title) have[tag].setTitle(title); } catch (err) {} return; }
-    const ev = cal.createAllDayEvent(title, new Date(p[0], p[1] - 1, p[2]), {
+    const ev = ncal.createAllDayEvent(title, new Date(p[0], p[1] - 1, p[2]), {
       description: ['New job: nobody has said yes to this day yet.', 'Open the family schedule and tap the stay: ' + SCHEDULE_URL, '', 'TFH:' + tag].join('\n') });
     ev.setColor(EC.GRAY);
   });
