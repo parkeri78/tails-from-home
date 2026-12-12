@@ -171,13 +171,34 @@ function parsePets_(text) {
  */
 function sendClient_(o) {
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const html = esc(o.body).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">Tap here</a>').replace(/\n/g, '<br>');
+  const NAVY = '#1f3a5f', SAND = '#f7f0e3';
+  const blocks = String(o.body).split(/\n\n+/).map(b => b.trim()).filter(String);
+  const out = blocks.map((b, i) => {
+    const lines = b.split('\n');
+    const link = b.match(/(https?:\/\/[^\s<]+)/);
+    // a block with a link becomes a big button
+    if (link) {
+      const before = esc(b.replace(link[1], '').replace(/[:\s]+$/, '').trim());
+      return (before ? '<p style="margin:18px 0 10px;color:#555">' + before + '</p>' : '') +
+        '<p style="margin:0 0 6px;text-align:center"><a href="' + link[1] + '" style="display:inline-block;background:' + NAVY + ';color:#ffffff;text-decoration:none;font-weight:700;padding:13px 26px;border-radius:999px">Change dates or cancel</a></p>';
+    }
+    // "Label: value" lines become a neat details card
+    if (lines.length >= 2 && lines.every(l => /^[A-Za-z][A-Za-z &']{0,24}: .+/.test(l))) {
+      return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' + SAND + ';border-radius:12px;margin:14px 0"><tr><td style="padding:12px 16px">' +
+        lines.map(l => { const k = l.indexOf(': '); return '<div style="padding:5px 0"><span style="display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#8a7f6a">' + esc(l.slice(0, k)) + '</span><span style="font-size:16px;font-weight:700;color:' + NAVY + '">' + esc(l.slice(k + 2)) + '</span></div>'; }).join('') +
+        '</td></tr></table>';
+    }
+    if (i === 0 && /^Hi /.test(b)) return '<p style="margin:0 0 10px;font-size:20px;font-weight:700;color:' + NAVY + '">' + esc(b) + '</p>';
+    if (/^With love/i.test(b)) return '<p style="margin:20px 0 0;color:#555">' + esc(lines[0]) + '<br><b style="color:' + NAVY + '">' + esc(lines.slice(1).join(' ')) + '</b></p>';
+    return '<p style="margin:10px 0">' + lines.map(esc).join('<br>') + '</p>';
+  }).join('');
   MailApp.sendEmail({
     to: o.to, name: 'Tails From Home', replyTo: Session.getEffectiveUser().getEmail(),
     subject: String(o.subject).replace(/[^\x20-\x7E]/g, '').trim(), body: o.body,
-    htmlBody: '<div style="background:#f7f0e3;padding:16px"><div style="max-width:520px;margin:0 auto;background:#fffdf9;border-radius:12px;padding:20px;font:16px/1.5 Lato,Arial,sans-serif;color:#2a2a2a">' +
-      '<div style="text-align:center;margin-bottom:14px"><img src="https://parkeri78.github.io/tails-from-home/photos/card-logo.png" alt="Tails From Home" width="150" style="max-width:60%;height:auto"></div>' + html +
-      '<div style="margin-top:16px;padding-top:10px;border-top:1px solid #e6e0d4;font-size:13px;color:#6b665c">Every tail deserves to feel at home.</div></div></div>'
+    htmlBody: '<div style="background:' + SAND + ';padding:16px 12px"><div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;font:16px/1.5 Lato,Arial,sans-serif;color:#2a2a2a">' +
+      '<div style="background:#fffdf9;text-align:center;padding:18px 0 10px;border-bottom:4px solid ' + NAVY + '"><img src="https://parkeri78.github.io/tails-from-home/photos/card-logo.png" alt="Tails From Home" width="140" style="max-width:55%;height:auto"></div>' +
+      '<div style="padding:22px 22px 18px">' + out + '</div>' +
+      '<div style="padding:12px 22px 18px;text-align:center;font-size:13px;color:#8a7f6a">Every tail deserves to feel at home.</div></div></div>'
   });
 }
 

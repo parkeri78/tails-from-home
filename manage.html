@@ -201,7 +201,7 @@ function calendar(root) {
   } else if (calStart) card.append(make('p', 'Just one day? Tap that same day again.', 'wait'));
   root.append(card);
   if (calStart && calEnd) {
-    // arrival / leave times, every 10 minutes
+    // arrival / leave times, every 30 minutes
     const tc = make('div', '', 'card');
     tc.append(make('p', 'Times (optional)', 'step'));
     const timeSel = (label, val, set) => {
@@ -209,8 +209,8 @@ function calendar(root) {
       const sel = document.createElement('select');
       sel.append(new Option('Any time', ''));
       const opts = [];
-      for (let m = 5 * 60; m < 24 * 60; m += 10) opts.push(m);
-      if (val !== '' && opts.indexOf(val) === -1) { opts.push(val); opts.sort((x, y) => x - y); }   // an older time that is not on the 10-minute list
+      for (let m = 5 * 60; m < 24 * 60; m += 30) opts.push(m);
+      if (val !== '' && opts.indexOf(val) === -1) { opts.push(val); opts.sort((x, y) => x - y); }   // an older time that is not on the 30-minute list
       opts.forEach(m => { const h = Math.floor(m / 60), mm = m % 60; sel.append(new Option((h % 12 || 12) + ':' + String(mm).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'), String(m))); });
       sel.value = String(val);
       sel.addEventListener('change', () => set(sel.value === '' ? '' : Number(sel.value)));

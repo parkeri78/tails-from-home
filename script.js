@@ -319,10 +319,10 @@ function toMinutes(t) {
 }
 
 
-// ---------- Times: every 10 minutes ----------
+// ---------- Times: every 30 minutes ----------
 document.querySelectorAll('select.time10').forEach(sel => {
   sel.append(new Option('Any time', ''));
-  for (let m = 5 * 60; m < 24 * 60; m += 10) {
+  for (let m = 5 * 60; m < 24 * 60; m += 30) {
     const h = Math.floor(m / 60), mm = m % 60, h12 = h % 12 || 12;
     sel.append(new Option(h12 + ':' + String(mm).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'), String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0')));
   }
