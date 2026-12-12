@@ -768,7 +768,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <script>
 // Same web address as in script.js
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
-const VER = 'v93';
+const VER = 'v94';
 const ABBR = { Mimi: 'M', Parker: 'P', Grace: 'Gr', Hisa: 'Hi', Griffin: 'Gf' };
 const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
 const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
@@ -1127,8 +1127,6 @@ function stayCal(job) {
   const need = make('span'), nd = make('b', '', 'nobody'); need.append(nd, 'Needs someone');
   const mineL = make('span'), md = make('b', '', 'mineSw'); mineL.append(md, '★ You');
   const nw = make('span'), nwd = make('b', '✦', 'newSw'); nw.append(nwd, 'New day'); legend.append(need, nw, mineL); card.append(legend);
-  card.append(make('p', 'Tap a day to see who is on it' + ', or say Yes for yourself.', 'small'));
-  if (recentWas(job)) { const nd = job.days.filter(d => d.date < job.was.start || d.date > job.was.end).map(d => d.date); if (nd.length) card.append(make('p', '✦ New day = the client just added ' + nd.map(niceDate).join(', ') + '. Dashed gray = a day that was dropped.', 'small newnote')); }
   const byDate = {}; job.days.forEach(d => { byDate[d.date] = d; });
   const others = {};   // other stays on the greyed days (faint hint only)
   jobs.filter(j => !j.cancelled && j.key !== job.key).forEach(j => j.days.forEach(d => { (others[d.date] = others[d.date] || []).push({ j, d }); }));
@@ -1604,24 +1602,9 @@ function drawStay(root, job) {
   const holder = make('div', '', 'staybody'); const realRoot = root; root = holder;
     const myOffer = (job.offers || []).filter(o => o.sitter === $('sitter').value)[0];
     const was = wasOf(job);
-    if (was || myOffer) {   // ONE short card: what moved, and (if asked) the Yes / No
-      const box = make('div', '', 'card changed');
-      box.append(make('h2', '📅 ' + job.pets + ': new dates'));
-      if (was) {
-        const line = make('p', '', 'small');
-        line.append(make('span', shortRange(was.start, was.end), 'was'), make('span', '  →  '), make('b', shortRange(job.start, job.end)));
-        box.append(line);
-      }
-      if (myOffer) {
-        box.append(make('p', 'Can you do ' + myOffer.dates.map(niceDate).join(', ') + '?', 'small'));
-        box.append(make('p', 'Look at the calendar below, then answer at the bottom.', 'small'));
-      }
-      root.append(box);
-    }
+    // (the old 'new dates' card is gone: the ✦ days on the calendar and the answer buttons below say it all)
     if (job.notes) root.append(make('p', 'Notes: ' + job.notes, 'small'));
     if (job.services) root.append(make('p', 'Client asked for: ' + String(job.services).replace(/;/g, ',').replace(/&amp;/g, '&'), 'small'));
-    if (job.accepted) root.append(make('p', 'Booking confirmed ✓ The client got the yes email.', 'small approved'));
-    else root.append(make('p', 'Not confirmed yet: ' + job.days.filter(d => d.blocks.some(b => b.status === 'approved')).length + ' of ' + job.days.length + ' days covered. The client gets the yes email when every day is covered.', 'small'));
     let calCard = null;
     if (!job.cancelled) { calCard = stayCal(job); root.append(calCard); }   // calendar first, so you see the dates before you answer
     // "Can you do Dec 13-20?"  ->  "Yes!"
@@ -1629,10 +1612,6 @@ function drawStay(root, job) {
     const allBox = make('div', '', 'card');
     const onIt = !!me && job.days.some(d => d.blocks.some(b => b.sitter === me));
     allBox.append(make('h2', onIt ? "You're on this job ✓" : 'Can you do these dates?'));
-    const wishes = [];
-    if (job.arrive != null) wishes.push('First day: from ' + clock(job.arrive));
-    if (job.leave != null) wishes.push('last day: until ' + clock(job.leave));
-    allBox.append(make('p', onIt ? 'Need something different? Pick below.' : (wishes.length ? wishes.join(', ') + '. ' : '') + 'Full days unless you change it.', 'small'));
     const yesAll = make('button', 'Yes, I can do it', 'bigyes'); yesAll.disabled = busy;
     yesAll.addEventListener('click', () => {
       if (myOffer) { send('offeryes', { key: job.key }); return; }   // answering the 'new dates' question
@@ -1644,7 +1623,7 @@ function drawStay(root, job) {
     someBtn.addEventListener('click', () => { planning = planning === job.key ? '' : job.key; draw(); });
     if (!onIt || myOffer) allBox.append(yesAll);
     allBox.append(someBtn);
-    if (myOffer) { const noOffer = make('button', "No, I can't do the new days", 'plain wide'); noOffer.disabled = busy; noOffer.addEventListener('click', () => send('offerno', { key: job.key })); allBox.append(noOffer); }
+    if (myOffer) { const noOffer = make('button', "No, I can't", 'plain wide'); noOffer.disabled = busy; noOffer.addEventListener('click', () => send('offerno', { key: job.key })); allBox.append(noOffer); }
     if (planning === job.key) allBox.append(planEditor(job));
     if (!job.cancelled && (onIt || planning === job.key) && job.days.some(d => !d.blocks.some(b => b.status === 'approved'))) {   // inside 'Only some days or hours': ask the family for the rest
       const ask = make('button', 'Ask the family to cover the rest', 'plain wide'); ask.disabled = busy;
@@ -1672,7 +1651,7 @@ function drawStay(root, job) {
         box.append(go2); allBox.append(box);
       }
     }
-    if (adminOn()) {
+    if (adminOn() && !myOffer) {
       const cant = make('button', "We can't do this job (tell the client)", 'plain wide danger'); cant.disabled = busy;
       cant.addEventListener('click', () => {
         if (confirm('Email ' + job.client + ' that we are NOT able to do ' + dateRange(job) + ' anymore, and move the stay to Cancelled?')) send('cantdo', { key: job.key });
