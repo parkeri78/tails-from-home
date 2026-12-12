@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta name="robots" content="noindex">
 <title>Your Booking | Tails From Home</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
@@ -48,6 +48,13 @@
   .tlabel select { display: block; width: 100%; margin-top: 4px; padding: 12px; font: 400 1.1rem Lato, sans-serif; border: 2px solid #e3d6c0; border-radius: 12px; background: #fff; }
   .legend2 { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; font-size: .9rem; color: #6b665c; margin: 10px 0 0; }
   .legend2 i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; margin-right: 5px; }
+  html, body, button, select { touch-action: manipulation; }   /* no zoom on double-tap */
+  .arrows { margin-top: 12px; border-top: 1px solid #eee3d2; padding-top: 6px; }
+  .arow { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .arow button { width: 56px; min-height: 52px; margin: 0; padding: 0; font-size: 1.6rem; flex: none; }
+  .arow span { flex: 1; text-align: center; line-height: 1.2; }
+  .arow small { display: block; color: #6b665c; font-size: .85rem; }
+  .arow b { color: var(--navy); }
   .dim { opacity: .55; }
   .dim h2 { color: #6b665c; }
   .dow { text-align: center; font-size: .8rem; font-weight: 700; color: #6b6760; }
@@ -167,6 +174,24 @@ function calendar(root) {
     wrap.append(b); grid.append(wrap);
   }
   card.append(grid);
+  if (calStart) {   // move the first or last day one day at a time
+    const box = make('div', '', 'arrows');
+    const arrowRow = (label, which) => {
+      const r = make('div', '', 'arow'), val = which === 'start' ? calStart : (calEnd || calStart);
+      const go = n => {
+        const d = parse(which === 'start' ? calStart : (calEnd || calStart)); d.setDate(d.getDate() + n);
+        let v = iso(d); if (v < today()) v = today();
+        if (which === 'start') { calStart = v; if (calEnd && calEnd < calStart) calEnd = calStart; }
+        else { calEnd = v < calStart ? calStart : v; }
+        month = parse(which === 'start' ? calStart : calEnd); month.setDate(1); draw();
+      };
+      const sp = make('span'); sp.append(make('small', label), make('b', nice(val)));
+      r.append(btn('‹', 'plain', () => go(-1)), sp, btn('›', 'plain', () => go(1)));
+      return r;
+    };
+    box.append(arrowRow('First day', 'start'), arrowRow('Last day', 'end'));
+    card.append(box);
+  }
   const lg = make('div', '', 'legend2');
   const l1 = make('span'), d1 = make('i'); d1.style.background = 'var(--navy)'; l1.append(d1, 'New dates');
   const l2 = make('span'), d2 = make('i'); d2.style.cssText = 'background:#ece9e3;border:2px dashed #9a948a;width:10px;height:10px'; l2.append(d2, 'Current dates: ' + rangeText(stay.start, stay.end));
@@ -214,8 +239,8 @@ function draw() {
   }
   if (mode === 'sent-change') {
     const card = make('div', '', 'card big');
-    card.append(make('div', '✓', 'check'), make('h2', 'Request sent!'),
-      make('p', stay.change ? rangeText(stay.change.start, stay.change.end) : ''), make('p', 'Thank you! We saved your new dates. Our family is checking our calendars, and we will email you as soon as we are lined up for every day.'));
+    card.append(make('div', '✓', 'check'), make('h2', 'Dates saved!'),
+      make('p', stay.change ? rangeText(stay.change.start, stay.change.end) : ''), make('p', 'Thank you! Our family is checking our calendars. We will email you when we are lined up for every day.'));
     root.append(card);
     root.append(btn('Back', 'plain small', () => { mode = 'home'; draw(); }));
     return;
