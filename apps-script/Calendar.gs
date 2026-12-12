@@ -103,10 +103,10 @@ function syncCalendar_() {
   // same colors as the schedule page: Mimi is always blue
   const EC = CalendarApp.EventColor, colorOf = n => ({ Mimi: EC.BLUE, Hisa: EC.MAUVE, Grace: EC.PALE_RED, Griffin: EC.ORANGE, Parker: EC.GREEN })[n];
   Object.keys(needs).forEach(tag => {
-    if (have[tag]) return;
-    const n = needs[tag], p = n.date.split('-').map(Number);
-    const ev = cal.createAllDayEvent('⚠️ NEEDS SOMEONE: ' + n.job.pets + ' (' + n.job.client + ')', new Date(p[0], p[1] - 1, p[2]), {
-      description: ['Nobody has said yes to this day yet.', 'Open the family schedule and tap the stay: ' + SCHEDULE_URL, '', 'TFH:' + tag].join('\n') });
+    const n = needs[tag], p = n.date.split('-').map(Number), title = '🆕 NEW JOB: ' + n.job.pets + ' (' + n.job.client + ')';
+    if (have[tag]) { try { if (have[tag].getTitle() !== title) have[tag].setTitle(title); } catch (err) {} return; }
+    const ev = cal.createAllDayEvent(title, new Date(p[0], p[1] - 1, p[2]), {
+      description: ['New job: nobody has said yes to this day yet.', 'Open the family schedule and tap the stay: ' + SCHEDULE_URL, '', 'TFH:' + tag].join('\n') });
     ev.setColor(EC.GRAY);
   });
   Object.keys(want).forEach(tag => {

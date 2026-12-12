@@ -791,7 +791,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <script>
 // Same web address as in script.js
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
-const VER = 'v101';
+const VER = 'v102';
 const ABBR = { Mimi: 'M', Parker: 'P', Grace: 'Gr', Hisa: 'Hi', Griffin: 'Gf' };
 const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
 const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
@@ -1168,7 +1168,7 @@ function stayCal(job) {
     for (let k = 1; k <= n; k++) {
       const date = iso(new Date(m.getFullYear(), m.getMonth(), k)), day = byDate[date];
       const wasR = recentWas(job) ? job.was : null;   // changed lately: mark what is NEW and what is gone
-      const isNew = day && wasR && (date < wasR.start || date > wasR.end), isGone = !day && wasR && date >= wasR.start && date <= wasR.end;
+      const isNew = day && !day.blocks.some(b => b.status === 'approved') && wasR && (date < wasR.start || date > wasR.end), isGone = !day && wasR && date >= wasR.start && date <= wasR.end;
       const cell = make(day ? 'button' : 'div', '', 'cell scell' + (day ? '' : ' out') + (isNew ? ' newday' : '') + (isGone ? ' gone' : '') + (stayDay.key === job.key && stayDay.date === date ? ' sel' : ''));
       cell.append(make('span', String(k), 'n'));
       if (day) {
@@ -1552,7 +1552,7 @@ function drawCalView(root) {
       dl.addEventListener('click', () => { if (calSel === date && !calStay) calSel = ''; else { calSel = date; calStay = ''; } picking = null; draw(); });
       const body = make('div', '', 'wbody');
       for (const { job, day } of byDate[date] || []) {
-        const isNew = recentWas(job) && (date < job.was.start || date > job.was.end);
+        const isNew = recentWas(job) && !day.blocks.some(b => b.status === 'approved') && (date < job.was.start || date > job.was.end);   // once someone said yes, no dashed outline
         const st = make('button', '', 'wstay' + (!day.blocks.length ? ' needs' : '') + (isNew ? ' newday' : '') + (selKeys.has(job.key) ? ' on' : ''));
         st.append(make('b', petShort(job.pets) + (isNew ? '  · NEW day' : '')), make('span', dayTimes(job, date)));
         const who = make('div', '', 'wwho');
@@ -1588,7 +1588,7 @@ function drawCalView(root) {
     if ((byDate[date] || []).some(({ job }) => gapNotes(job, date).length)) cell.classList.add('warn');   // small red ! badge
     for (const { job, day } of byDate[date] || []) {
       const first = date === job.start, lastDay = date === job.end;
-      const isNew = recentWas(job) && (date < job.was.start || date > job.was.end);
+      const isNew = recentWas(job) && !day.blocks.some(b => b.status === 'approved') && (date < job.was.start || date > job.was.end);
       const strip = make('div', '', 'strip' + (first || dow === 0 ? ' L' : '') + (lastDay || dow === 6 ? ' R' : '') + (!day.blocks.length ? ' needs' : '') + (isNew ? ' newday' : '') + (selKeys.has(job.key) ? ' on' : ''));
       const ic = svcIcons(job); if (ic && (first || dow === 0)) { const sv = make('span', '', 'svc'); sv.innerHTML = ic; strip.append(sv); }
       const label = petShort(job.pets);
