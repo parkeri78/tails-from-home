@@ -666,13 +666,17 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .calgrid .strip.L { margin-left: 0; } .calgrid .strip.R { margin-right: 0; }
   .calgrid .strip .pn { font-size: .7rem; }
   @media (prefers-color-scheme: dark) { .legend b.newSw, .newnote { color: #cfe0f5; } }
+  /* v85: no icons in the calendar, even taller grid */
+  .strip .svc { display: none !important; }
+  .calgrid .cell { min-height: max(108px, calc((100dvh - 92px) / 6)); }
+  .calcard { margin-bottom: 4px; padding-bottom: 6px; }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v84</div>
+  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v85</div>
 </header>
 
 <main>
