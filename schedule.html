@@ -742,6 +742,22 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .calgrid .strip .pn { font-size: .68rem; }
   .calgrid .strip .stm { font-size: .6rem; font-weight: 700; opacity: .75; line-height: 1.1; margin-top: 2px; white-space: nowrap; }
   .calgrid .bar i { height: 11px; }
+  /* v95: calmer stay rows: plain dates, gray 'was', colored status chips */
+  .big .rowdates { margin: 2px 0 6px; }
+  .big .rd-main { font-weight: 700; font-size: 1.02rem; color: #1c1c1e; }
+  .big .rd-was { margin-left: 10px; font-size: .85rem; color: #8e8e93; text-decoration: line-through; }
+  .rowchips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rchip { font-size: .8rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+  .need-chip { background: #fde8ea; color: #b42330; }
+  .ok-chip { background: #e2f3e7; color: #1f7a3a; }
+  .me-chip { background: #e6edf7; color: #1b3357; }
+  .movednote { color: #8e8e93 !important; font-weight: 400 !important; }
+  .canhead { display: flex; align-items: center; justify-content: space-between; }
+  .clearx { width: 28px; height: 28px; min-height: 0; padding: 0; margin: 0; border-radius: 50%; background: #8e8e9333; color: #8e8e93; font-size: .85rem; }
+  @media (prefers-color-scheme: dark) {
+    .big .rd-main { color: #f1ebe0; }
+    .need-chip { background: #3a1d21; color: #ff9aa2; } .ok-chip { background: #1d3326; color: #8fd3a1; } .me-chip { background: #25344a; color: #cfe0f5; }
+  }
 </style>
 </head>
 <body>
@@ -768,7 +784,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <script>
 // Same web address as in script.js
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
-const VER = 'v94';
+const VER = 'v95';
 const ABBR = { Mimi: 'M', Parker: 'P', Grace: 'Gr', Hisa: 'Hi', Griffin: 'Gf' };
 const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
 const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
@@ -1741,12 +1757,19 @@ function draw() {
       const n = emptyDays(j);
       const moved = wasOf(j) && recentWas(j);
       const mineN = j.days.filter(d => d.blocks.some(b => b.sitter === me)).length;
-      const bb = bigButton((j.returning ? '⭐ ' : '') + j.pets + ' (' + j.client + ')', [
-        [dateRange(j) + (moved ? '  ·  📅 moved from ' + shortRange(wasOf(j).start, wasOf(j).end) : ''), moved ? 'need' : ''],
-        [(n ? 'Needs someone: ' + (j.days.filter(d => !d.blocks.length).slice(0, 2).map(d => niceDate(d.date)).join(', ') + (n > 2 ? ' +' + (n - 2) + ' more' : '')) : 'Covered ✓') + (mineN ? '  ·  You: ' + mineN + (mineN === 1 ? ' day ✓' : ' days ✓') : ''), n ? 'need' : 'ok']
-      ], () => toggleStay(j.key));
+      const bb = make('button', '', 'big');
+      bb.append(make('strong', (j.returning ? '⭐ ' : '') + j.pets + ' (' + j.client + ')'));
+      const dl = make('div', '', 'rowdates');   // dates stay plain; the old dates are gray + crossed out
+      dl.append(make('span', shortRange(j.start, j.end), 'rd-main'));
+      if (moved) dl.append(make('span', shortRange(wasOf(j).start, wasOf(j).end), 'rd-was'));
+      bb.append(dl);
+      const chips = make('div', '', 'rowchips');   // colored chips say the status, no sentences
+      if (n) chips.append(make('span', n + (n === 1 ? ' day open' : ' days open'), 'rchip need-chip')); else chips.append(make('span', 'Covered ✓', 'rchip ok-chip'));
+      if (mineN) chips.append(make('span', 'You: ' + mineN + (mineN === 1 ? ' day' : ' days'), 'rchip me-chip'));
+      bb.append(chips);
+      bb.addEventListener('click', () => toggleStay(j.key));
       const isOpen = screen === 'days' && curKey === j.key; if (isOpen) bb.classList.add('open');
-      bb.classList.add(n ? 'needsb' : 'okb'); if (moved) bb.classList.add('changedb');
+      bb.classList.add(n ? 'needsb' : 'okb');
       root.append(bb); if (isOpen) drawStay(root, j);
     };
     live.sort((a, b) => (b.returning ? 1 : 0) - (a.returning ? 1 : 0));   // returning clients first
@@ -1760,10 +1783,14 @@ function draw() {
     if (myOk.length) { root.append(make('h2', 'My jobs')); myOk.forEach(drawRow); }
     if (otherOk.length) { root.append(make('h2', 'All covered')); otherOk.forEach(drawRow); }
     if (!live.length) root.append(make('p', 'No stays yet.', 'hi'));
-    const gone = jobs.filter(x => x.cancelled && x.cancelledAt && Date.now() - x.cancelledAt < 86400000);   // gone after 1 day
+    let cleared = []; try { cleared = JSON.parse(localStorage.getItem('tfh-clear-' + me)) || []; } catch (err) {}   // each person clears their own
+    const gone = jobs.filter(x => x.cancelled && x.cancelledAt && Date.now() - x.cancelledAt < 86400000 && cleared.indexOf(x.key) === -1);   // gone after 1 day
     if (gone.length) {
       const box = make('div', '', 'card cancelled');
-      box.append(make('h2', '✕ Cancelled (' + gone.length + ')'));
+      const hd = make('div', '', 'canhead'); hd.append(make('h2', '✕ Cancelled (' + gone.length + ')'));
+      const clr = make('button', '✕', 'clearx'); clr.setAttribute('aria-label', 'Clear cancelled');
+      clr.addEventListener('click', () => { try { localStorage.setItem('tfh-clear-' + me, JSON.stringify(cleared.concat(gone.map(x => x.key)))); } catch (err) {} draw(); });
+      hd.append(clr); box.append(hd);
       for (const j of gone) {
         const row = make('div', '', 'slot'), actions = make('div', '', 'actions');
         row.append(make('span', '✕ ' + j.pets + ' (' + j.client + ') · ' + dateRange(j) + ' · cancelled'));
