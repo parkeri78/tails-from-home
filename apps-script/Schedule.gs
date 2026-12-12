@@ -36,7 +36,13 @@ function schedule_(d) {
   try {   // sitters who just got OK'd on an already-confirmed booking: one email each with the details + calendar file
     const groups = {};
     AUTO_OK_.forEach(x => { const k = x.job.key + '|' + x.who; (groups[k] = groups[k] || { job: x.job, who: x.who, blocks: [] }).blocks.push(x.block); });
-    Object.keys(groups).forEach(k => mailSitterJob_(groups[k].job, groups[k].who, groups[k].blocks, 'Hi ' + groups[k].who + '! You are on this booking. Here are the details. 🐾'));
+    Object.keys(groups).forEach(k => {
+      const g = groups[k];
+      if (AUTO_SENT_ && g.job.key === d.key) return;   // the stay was just confirmed: everyone already got the details email
+      mailSitterJob_(g.job, g.who, g.blocks, g.job.accepted
+        ? 'Hi ' + g.who + '! You are on this booking. Here are the details. 🐾'
+        : 'Hi ' + g.who + '! You confirmed these days. Thank you! 🐾\nWe will tell the client yes once every day has someone.');
+    });
   } catch (err) { console.error('sitter email: ' + err); }
   try { sendAssignedEmails_(); } catch (err) { console.error('assigned emails: ' + err); }
   // keep the Google Calendar copy up to date; if Calendar.gs is missing or fails, the schedule still works
@@ -48,6 +54,7 @@ function schedule_(d) {
 function changeSchedule_(d, admin) {
   const job = listJobs_().filter(j => j.key === d.key)[0];
   if (!job) return 'list changed';
+  if (d.task === 'schedule-clearcal') return '';   // someone cleared a cancelled stay: the calendar sync below removes any leftovers
   if (d.task === 'schedule-offerno') {   // "No": the family is emailed that these days need someone
     const offer = (offers_()[job.key] || []).filter(x => x.sitter === d.sitter)[0];
     clearOffer_(job.key, d.sitter);
@@ -238,7 +245,7 @@ function addBlock_(sheet, job, day, from, to, who, admin, actor) {
   const status = assigned ? 'assigned' : 'approved';   // a sitter saying yes is OK right away (no waiting for Mimi); Mimi can still remove anyone
   if (status === 'assigned') noteAssigned_(job, actor, who, day.date, from, to);
   sheet.appendRow([job.key, day.date, id, who, status, clean_(job.client), clean_(job.pets), new Date(), from, to]);
-  if (status === 'approved' && job.accepted) AUTO_OK_.push({ job: job, who: who, block: { date: day.date, id: id, from: from, to: to } });   // client already told yes: sitter gets the details email
+  if (status === 'approved') AUTO_OK_.push({ job: job, who: who, block: { date: day.date, id: id, from: from, to: to } });   // client already told yes: sitter gets the details email
   try { driveNote_(job, who, day.date, from, to); } catch (err) { console.error('drive time: ' + err); }   // never blocks saving
   return true;
 }

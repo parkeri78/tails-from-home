@@ -69,9 +69,9 @@ function mailSitterJob_(job, sitter, blocks, intro) {
   if (!to || !blocks.length) return false;
   const times = blocks.map(b => '- ' + longDate_(b.date) + ', ' + minText_(b.from) + ' to ' + minText_(b.to) + (b.to > 1440 ? ' (next day)' : '')).join('\n');
   MailApp.sendEmail({
-    to: to, name: 'Tails From Home', subject: 'Your job: ' + job.pets + ' (' + job.client + ')',
+    to: to, name: 'Tails From Home', subject: 'You are on: ' + job.pets + ' (' + job.client + ')',
     body: [intro, '', 'YOUR TIMES', times, '', 'TEAM', teamLines_(job), '', 'CLIENT', clientInfoText_(job), '',
-      'To do: text the client to say hi.', 'Calendar invite is attached (tap it).', SCHEDULE_URL].join('\n'),
+      'To do: text the client to say hi.', 'ADD TO YOUR CALENDAR: tap the attached file (tails-from-home-job.ics).', 'Schedule: ' + SCHEDULE_URL].join('\n'),
     attachments: [Utilities.newBlob(icsFor_(job, blocks), 'text/calendar', 'tails-from-home-job.ics')]
   });
   return true;

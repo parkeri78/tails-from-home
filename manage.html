@@ -7,16 +7,21 @@
 <title>Your Booking | Tails From Home</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  :root { --navy: #0d2845; --cream: #fdf6ee; --accent: #9a5f2b; --green: #56662f; --tan: #f1e4d0; }
+  :root { --navy: #1b3357; --cream: #f7f0e3; --accent: #9a5f2b; --green: #56662f; --tan: #f1e4d0; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; background: var(--cream); color: #2a2a2a; font: 20px/1.45 Lato, 'Segoe UI', sans-serif; }
-  header { background: var(--navy); color: var(--cream); text-align: center; padding: 16px; }
+  body { margin: 0; background: #fffdf9; color: #2a2a2a; font: 20px/1.45 Lato, 'Segoe UI', sans-serif; }
+  header { background: var(--navy); color: var(--cream); padding: 12px 16px; }
+  .brand { display: flex; align-items: center; justify-content: center; gap: 12px; line-height: 1; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; }
+  .brand svg { width: 52px; height: 46px; }
+  .brand-top { display: block; font-size: 1.05rem; letter-spacing: 4px; }
+  .brand-top em { font-weight: 600; letter-spacing: 1px; color: #e0b88a; }
+  .brand-bottom { display: block; font-size: 1.75rem; letter-spacing: 5px; }
   h1, h2 { font-family: 'Cormorant Garamond', Georgia, serif; color: var(--navy); line-height: 1.2; margin: 0 0 8px; }
   h1 { color: var(--cream); font-size: 2rem; }
   h2 { font-size: 1.7rem; }
   main { max-width: 520px; margin: 0 auto; padding: 16px; }
-  .card { background: #fff; border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 3px 14px #0001; }
+  .card { background: #fff; border: 1px solid #efe4d0; border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 3px 14px #0001; }
   .card p { margin: 4px 0; }
   .row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; }
   .row b { color: var(--navy); }
@@ -71,7 +76,10 @@
 </style>
 </head>
 <body>
-<header><h1>Tails From Home</h1></header>
+<header><div class="brand">
+  <svg viewBox="0 0 64 56" aria-hidden="true"><polyline points="5,26 32,5 59,26" fill="none" stroke="#f7f0e3" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><rect x="45" y="7" width="6" height="11" fill="#f7f0e3"/><g fill="#d39a5c"><ellipse cx="32" cy="39" rx="9" ry="7.5"/><circle cx="21.5" cy="28.5" r="3.6"/><circle cx="28" cy="23.5" r="3.6"/><circle cx="36" cy="23.5" r="3.6"/><circle cx="42.5" cy="28.5" r="3.6"/></g></svg>
+  <span><span class="brand-top">TAILS <em>from</em></span><span class="brand-bottom">HOME</span></span>
+</div></header>
 <main>
   <p id="msg" aria-live="polite">One moment...</p>
   <div id="screen"></div>

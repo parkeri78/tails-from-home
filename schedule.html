@@ -791,7 +791,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <script>
 // Same web address as in script.js
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
-const VER = 'v100';
+const VER = 'v101';
 const ABBR = { Mimi: 'M', Parker: 'P', Grace: 'Gr', Hisa: 'Hi', Griffin: 'Gf' };
 const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
 const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
@@ -907,17 +907,21 @@ function aloneGaps(job, extra) {
 }
 
 // ---------- Talk to our Google Sheet ----------
+let seq = 0;
 async function send(task, details = {}) {
   if (busy) return;
-  const quiet = Boolean(details.quiet); delete details.quiet;   // quiet = automatic refresh: no messages, no redraw unless something changed
+  const quiet = Boolean(details.quiet); delete details.quiet;
+  const mySeq = quiet ? seq : ++seq;   // a tap by the person wins over an older background refresh   // quiet = automatic refresh: no messages, no redraw unless something changed
   let same = false;
   const code = $('code').value.trim();
   if (!code) { $('code-box').hidden = false; $('status').textContent = 'Type the family passcode ( ).'; return; }
-  busy = true; if (!quiet) { $('status').textContent = 'One moment...'; draw(); }
+  if (!quiet) { busy = true; $('status').textContent = 'One moment...'; draw(); }   // background refreshes never lock the buttons
   try {
-    const res = await fetch(SCRIPT_URL, { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify({ action: 'card', task: 'schedule-' + task, code, sitter: $('sitter').value, ...details }) });
-    const data = await res.json();
+    const ask = () => fetch(SCRIPT_URL, { method: 'POST', signal: AbortSignal.timeout(25000), headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'card', task: 'schedule-' + task, code, sitter: $('sitter').value, ...details }) }).then(r => r.json());
+    let data;
+    try { data = await ask(); } catch (e1) { if (task === 'list') data = await ask(); else throw e1; }   // the first try can be slow (waking up): quietly try again
+    if (quiet && mySeq !== seq) return;   // the person tapped something meanwhile: ignore this old answer
     if (data.jobs) {
       same = quiet && JSON.stringify(data.jobs) === JSON.stringify(jobs);
       jobs = data.jobs; isAdmin = data.admin; unlocked = true;
@@ -947,7 +951,7 @@ async function send(task, details = {}) {
   } catch (err) {
     if (!quiet) $('status').textContent = "Couldn't reach the schedule. Tap Refresh.";
   }
-  busy = false; if (!same) draw();
+  if (!quiet) busy = false; if (!same) draw();
 }
 
 // ---------- Show the jobs ----------
@@ -1504,7 +1508,7 @@ function drawCalView(root) {
       }
       const list = make('div', '', 'daylist');
       job.days.forEach(d => {
-        const row = make('div', '', 'dayrow' + (d.date === calSel ? ' on' : ''));
+        const row = make('div', '', 'dayrow');
         const pickable = canPick.indexOf(d) !== -1;
         const main = make('div', '', 'dr-main');
         if (pickable) {
@@ -1799,7 +1803,7 @@ function draw() {
       const box = make('div', '', 'card cancelled');
       const hd = make('div', '', 'canhead'); hd.append(make('h2', '✕ Cancelled (' + gone.length + ')'));
       const clr = make('button', '✕', 'clearx'); clr.setAttribute('aria-label', 'Clear cancelled');
-      clr.addEventListener('click', () => { try { localStorage.setItem('tfh-clear-' + me, JSON.stringify(cleared.concat(gone.map(x => x.key)))); } catch (err) {} draw(); });
+      clr.addEventListener('click', () => { try { localStorage.setItem('tfh-clear-' + me, JSON.stringify(cleared.concat(gone.map(x => x.key)))); } catch (err) {} send('clearcal', { key: gone[0].key, quiet: true }); draw(); });
       hd.append(clr); box.append(hd);
       for (const j of gone) {
         const row = make('div', '', 'slot'), actions = make('div', '', 'actions');
