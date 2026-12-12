@@ -60,6 +60,7 @@ function addPet() {
   const copy = petsBox.querySelector('[data-pet]').cloneNode(true);
   copy.querySelectorAll('input').forEach(f => f.value = '');
   copy.querySelector('select').selectedIndex = 0;
+  const cb = copy.querySelector('input[name$="_breed"]'); if (cb) { cb.setAttribute('list', 'breed-all'); cb.placeholder = 'Pick a size first, then the breed'; }
   petsBox.appendChild(copy);
   renumberPets();
   return copy;
@@ -454,3 +455,12 @@ document.querySelectorAll('select.time10').forEach(sel => {
   });
   document.addEventListener('click', e => { if (!box.hidden && !box.contains(e.target) && e.target !== a && e.target !== b) box.hidden = true; });
 })();
+
+// Pets: picking a size narrows the breed suggestions (people can still type anything)
+document.addEventListener('change', e => {
+  if (!e.target.matches || !e.target.matches('select[name$="_size"]')) return;
+  const pet = e.target.closest('[data-pet]'), breed = pet && pet.querySelector('input[name$="_breed"]');
+  if (!breed) return;
+  breed.setAttribute('list', 'breed-' + e.target.value);
+  breed.placeholder = 'Breed (tap to see ideas, or type)';
+});

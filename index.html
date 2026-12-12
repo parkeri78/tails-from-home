@@ -371,19 +371,19 @@
               <label>Pet Name
                 <input type="text" name="pet_1_name" required>
               </label>
-              <label><span>Type / Breed <small>(pick or type)</small></span>
-                <input type="text" name="pet_1_breed" list="breed-list" placeholder="Dog, Cat, Rabbit... (add the breed if you like)" required>
-              </label>
-            </div>
-            <div class="form-row">
               <label>Size
                 <select name="pet_1_size" required>
                   <option value="" disabled selected>Pick a size…</option>
-                  <option value="Tiny">Tiny (under 5 lbs): hamster, bird, fish, small snake</option>
-                  <option value="Small">Small (5-25 lbs): cat, rabbit, small dog</option>
+                  <option value="Tiny">Tiny (under 5 lbs)</option>
+                  <option value="Small">Small (5-25 lbs)</option>
                   <option value="Medium">Medium (25-50 lbs)</option>
                   <option value="Large">Large (50+ lbs)</option>
                 </select>
+              </label>
+            </div>
+            <div class="form-row">
+              <label><span>Breed <small>(pick or type)</small></span>
+                <input type="text" name="pet_1_breed" list="breed-all" placeholder="Pick a size first, then the breed" required>
               </label>
               <label><span>Age <small>(optional)</small></span>
                 <input type="text" name="pet_1_age" placeholder="e.g. 3 years">
@@ -394,9 +394,11 @@
         <button type="button" class="btn btn-outline btn-small" id="add-pet">+ Add another pet</button>
 
         <!-- Pet type + dog breed suggestions. People can still type anything. -->
-        <datalist id="breed-list">
-          <option value="Dog"><option value="Cat"><option value="Rabbit"><option value="Bird"><option value="Snake"><option value="Lizard"><option value="Small pet (hamster, guinea pig)"><option value="Fish">
-        </datalist>
+        <datalist id="breed-all"><option value="Dog"><option value="Cat"><option value="Rabbit"><option value="Bird"><option value="Snake"><option value="Lizard"><option value="Hamster"><option value="Guinea Pig"><option value="Fish"></datalist>
+        <datalist id="breed-Tiny"><option value="Cat"><option value="Rabbit"><option value="Bird"><option value="Hamster"><option value="Guinea Pig"><option value="Fish"><option value="Snake"><option value="Lizard"><option value="Chihuahua"><option value="Yorkshire Terrier"><option value="Pomeranian"><option value="Maltese"><option value="Toy Poodle"><option value="Mixed breed dog"></datalist>
+        <datalist id="breed-Small"><option value="Cat"><option value="Rabbit"><option value="Mixed breed dog"><option value="Dachshund"><option value="Shih Tzu"><option value="Pug"><option value="French Bulldog"><option value="Boston Terrier"><option value="Beagle"><option value="Cavalier King Charles Spaniel"><option value="Pembroke Welsh Corgi"><option value="Havanese"><option value="Miniature Schnauzer"><option value="Cocker Spaniel"><option value="Jack Russell Terrier"><option value="Bichon Frise"><option value="West Highland Terrier"><option value="Miniature Poodle"><option value="Shiba Inu"><option value="Chihuahua"><option value="Yorkshire Terrier"><option value="Turtle"></datalist>
+        <datalist id="breed-Medium"><option value="Mixed breed dog"><option value="Cat"><option value="Beagle"><option value="Bulldog"><option value="Border Collie"><option value="Australian Shepherd"><option value="Cocker Spaniel"><option value="English Springer Spaniel"><option value="Boxer"><option value="Pembroke Welsh Corgi"><option value="Standard Poodle"><option value="Siberian Husky"><option value="Pit Bull"><option value="Basset Hound"><option value="Whippet"><option value="Brittany"><option value="Shiba Inu"><option value="Collie"><option value="Staffordshire Terrier"><option value="Soft Coated Wheaten Terrier"><option value="Australian Cattle Dog"><option value="Labrador Retriever"></datalist>
+        <datalist id="breed-Large"><option value="Mixed breed dog"><option value="Labrador Retriever"><option value="Golden Retriever"><option value="German Shepherd"><option value="Rottweiler"><option value="Great Dane"><option value="Bernese Mountain Dog"><option value="Goldendoodle"><option value="Labradoodle"><option value="Siberian Husky"><option value="Boxer"><option value="Doberman"><option value="Newfoundland"><option value="Saint Bernard"><option value="Mastiff"><option value="Great Pyrenees"><option value="Weimaraner"><option value="Vizsla"><option value="Bloodhound"><option value="Rhodesian Ridgeback"><option value="Standard Poodle"><option value="Pit Bull"><option value="Australian Shepherd"><option value="Cane Corso"><option value="Irish Wolfhound"><option value="Akita"><option value="Alaskan Malamute"><option value="Greyhound"><option value="German Shorthaired Pointer"></datalist>
       </fieldset>
 
       <fieldset>

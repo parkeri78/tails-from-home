@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="color-scheme" content="light dark">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <link rel="manifest" href="family.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0d2845">
@@ -72,13 +72,6 @@
   .tabbar { background: #ffffff; border-top: 1px solid #e6e0d4; }
   .tabbar a.on { color: #1b3357; box-shadow: inset 0 3px 0 #5b7a99; }
 
-  /* Hamburger menu (same as the Schedule page) */
-  header { position: relative; }
-  #hamb { background: #eceff3; color: #1b3357; width: 44px; height: 44px; padding: 0; font-size: 1.4rem; margin: 0 0 6px; }
-  #menu { position: absolute; left: 16px; top: 64px; z-index: 60; background: #fff; border-radius: 14px; padding: 8px; box-shadow: 0 6px 20px #0003; display: grid; gap: 4px; min-width: 200px; }
-  #menu a { padding: 12px 14px; border-radius: 10px; text-decoration: none; color: #1b3357; font-weight: 700; }
-  #menu a.on { background: #1b3357; color: #fff; }
-  #manual > summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
 
   /* ---- Dark mode: follows the phone / Chrome setting ---- */
   @media (prefers-color-scheme: dark) {
@@ -100,19 +93,44 @@
     #preview { background: #1f242b; border-color: #333b46; }
     label { color: #f1ebe0; }
   }
+
+  /* ---- v4: same layout as the Calendar + Jobs pages (slim top bar, ☰ menu, 640px column) ---- */
+  html, body, button, a, summary, select, input, label { touch-action: manipulation; }   /* no zoom on double-tap */
+  body { padding-bottom: 24px; }
+  main { max-width: 640px; grid-template-columns: 1fr; padding: 12px; gap: 14px; }
+  .topwrap { position: sticky; top: 0; z-index: 25; background: #fbfaf7; padding: 2px 8px 4px; max-width: 640px; margin: 0 auto; }
+  .topbar { display: flex; align-items: center; gap: 6px; }
+  .topbar .bartitle { flex: 1; text-align: center; font: 700 1.05rem 'Cormorant Garamond', Georgia, serif; color: #1b3357; line-height: 1.1; }
+  .topbar .bartitle small { display: block; font: 400 .65rem Lato, sans-serif; opacity: .6; }
+  .topspace { width: 50px; }
+  #hamb { width: auto; min-height: 38px; margin: 0; padding: 0 12px; font-size: 1.4rem; background: #eceff3; color: #1b3357; }
+  .menupanel { background: #fff; border-radius: 14px; padding: 8px; margin-top: 6px; box-shadow: 0 6px 20px #0003; display: grid; gap: 6px; }
+  .menupanel a { display: block; min-height: 44px; box-sizing: border-box; padding: 10px 14px; border-radius: 999px; text-decoration: none; color: #1b3357; background: #eceff3; font-weight: 700; }
+  .menupanel a.on { background: #1b3357; color: #fff; }
+  #manual > summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+  @media (prefers-color-scheme: dark) {
+    .topwrap { background: #15181d; }
+    .topbar .bartitle { color: #f1ebe0; }
+    #hamb, .menupanel a { background: #262c34; color: #8fb4e0; }
+    .menupanel { background: #1f242b; }
+    .menupanel a.on { background: #8fb4e0; color: #1a1208; }
+  }
 </style>
 </head>
 <body>
 
-<header>
-  <button id="hamb" aria-label="Menu" aria-expanded="false">☰</button>
-  <h1>Card Maker</h1><div id="ver">v3</div>
-  <div id="menu" hidden>
+<div class="topwrap">
+  <div class="topbar">
+    <button id="hamb" class="hamb" aria-label="Menu" aria-expanded="false">☰</button>
+    <div class="bartitle">Card maker<small>v4</small></div>
+    <span class="topspace"></span>
+  </div>
+  <div id="menu" class="menupanel" hidden>
     <a href="schedule.html#cal">📅  Calendar</a>
     <a href="schedule.html#easy">🐾  Jobs</a>
     <a href="card.html" class="on">✉️  Card maker</a>
   </div>
-</header>
+</div>
 
 <main>
   <!-- ===== Left side: the only things the sitter fills in ===== -->
@@ -148,6 +166,7 @@
     <label>Photos (up to 3) <input id="photos" type="file" accept="image/*" multiple></label>
     <label>One line about the pet <span class="hint">(optional, goes in the email)</span>
       <input id="note" maxlength="150" placeholder="Newt loved the long walk by the creek!">
+      <span class="hint" id="note-hint"></span>
     </label>
   </section>
 
@@ -339,7 +358,7 @@ function refresh() {
   $('save').disabled = !ready;
   $('send').disabled = !ready || sending;
   $('send').textContent = 'Send to client';
-  $('status').textContent = ready ? '' : 'Pick a stay to start.';
+  if (!ready) $('status').textContent = '';
 }
 
 // ---------- "Which stay?": bookings from our sheet ----------
@@ -355,7 +374,6 @@ function showStays() {
     (s.sitter ? '' : ' (no sitter yet)') + (s.sent ? ' ✓ thanked' : ''), i)));
   if (stays.length) list.add(new Option('Not on the list (type it in)', ''));
   list.value = '';
-  $('manual').open = !stays.length;   // no stays to pick: show the type-it-in boxes
   if (stays.length === 1 && !picked) { list.value = '0'; pickStay(); }   // only one finished stay to thank: pick it for them
 }
 
@@ -417,6 +435,25 @@ $('sitter').addEventListener('change', () => {
   loadStays();
 });
 $('code').addEventListener('change', loadStays);
+
+// One line about the pet: when you finish typing, AI makes it warm + fun (you can still edit it, or undo)
+let noteBefore = '', noteDone = '';
+$('note').addEventListener('change', async () => {
+  const text = $('note').value.trim(), hint = $('note-hint'), code = $('code').value.trim();
+  if (!text || text === noteDone || !code) return;
+  noteBefore = text; hint.textContent = '✨ Making it fun...';
+  try {
+    const data = await askSheet({ task: 'polish', code, text, pets: $('pets').value.trim() });
+    if (data.ok && $('note').value.trim() === text) {
+      $('note').value = noteDone = data.text; hint.textContent = '';
+      const undo = document.createElement('button'); undo.type = 'button'; undo.textContent = 'Undo';
+      undo.style.cssText = 'width:auto;display:inline;margin:0 0 0 8px;padding:2px 12px;font-size:.85rem';
+      undo.onclick = () => { $('note').value = noteBefore; noteDone = noteBefore; hint.textContent = ''; refresh(); };
+      hint.append('✨ Made it fun. Edit it if you like.', undo);
+      refresh();
+    } else hint.textContent = '';
+  } catch (err) { hint.textContent = ''; }
+});
 
 $('rhyme').addEventListener('click', () => {
   rhymeNumber = (rhymeNumber + 1) % CARDS[$('type').value].rhymes.length;
