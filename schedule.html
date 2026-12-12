@@ -632,13 +632,33 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
     .calgrid .cell, .calgrid .dow, .calgrid .cell.blank { border-right-color: #2e353f; border-bottom-color: #2e353f; }
     .calgrid .cell.sel, .calgrid .cell.mine { outline-color: #8fb4e0; }
   }
+  /* v83: rounded iOS-style cells, icons back, new-day = dashed outline */
+  .calgrid { gap: 4px; border: 0; }
+  .calgrid .cell { min-height: max(100px, calc((100dvh - 150px) / 6)); border: 1px solid #e4e7ec; border-radius: 14px; }
+  .calgrid .dow { border: 0; }
+  .calgrid .cell.blank { border: 0; background: transparent; }
+  .calgrid .cell.sel, .calgrid .cell.mine { outline: 2px solid #1b3357; outline-offset: -2px; border-radius: 14px; }
+  .calgrid .cell.today { background: #f1f5fb; }
+  .strip .svc { display: flex; gap: 3px; margin: 0 0 1px; opacity: .85; color: #1b3357; }
+  .strip .svc svg { width: 13px; height: 13px; }
+  .strip.newday, .strip.newday.L, .strip.newday.R { background: transparent; box-shadow: none; border: 2px dashed #1b3357; border-radius: 10px; margin: 3px 0 0; }
+  .strip.newday .pn { color: #1b3357; font-weight: 900; letter-spacing: .02em; }
+  @media (prefers-color-scheme: dark) {
+    .calgrid .cell, .calgrid .cell.blank { border-color: #2e353f; }
+    .calgrid .cell.blank { border: 0; }
+    .calgrid .cell.today { background: #1a2230; }
+    .calgrid .cell.sel, .calgrid .cell.mine { outline-color: #8fb4e0; }
+    .strip .svc { color: #e8e4da; }
+    .strip.newday, .strip.newday.L, .strip.newday.R { background: transparent; box-shadow: none; border-color: #cfe0f5; }
+    .strip.newday .pn { color: #cfe0f5; }
+  }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v82</div>
+  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v83</div>
 </header>
 
 <main>
@@ -1395,7 +1415,7 @@ function drawCalView(root) {
       const isNew = recentWas(job) && (date < job.was.start || date > job.was.end);
       const strip = make('div', '', 'strip' + (first || dow === 0 ? ' L' : '') + (lastDay || dow === 6 ? ' R' : '') + (!day.blocks.length ? ' needs' : '') + (isNew ? ' newday' : '') + (selKeys.has(job.key) ? ' on' : ''));
       const ic = svcIcons(job); if (ic && (first || dow === 0)) { const sv = make('span', '', 'svc'); sv.innerHTML = ic; strip.append(sv); }
-      const label = isNew ? 'NEW day' : (first || dow === 0 || n === 1) ? petShort(job.pets) : (!day.blocks.length ? '' : '');
+      const label = isNew ? '✦ NEW' : (first || dow === 0 || n === 1) ? petShort(job.pets) : (!day.blocks.length ? '' : '');
       strip.append(make('span', label, 'pn'));
       const bar = make('div', '', 'bar');
       for (const b of day.blocks) {
