@@ -18,13 +18,13 @@ function clientInfoText_(job) {
   const v = stay ? bookings_().getRange(stay.row, 1, 1, 12).getValues()[0] : [];
   const line = (label, val) => (val ? label + ': ' + val : '');
   return [
-    line('Client', clean_(v[2]) || job.client),
+    line('Name', clean_(v[2]) || job.client),
     line('Phone', clean_(v[3])),
     line('Email', clean_(v[4])),
     line('Address', clean_(v[5])),
     'Pets: ' + job.pets,
-    'Help needed: ' + job.services,
-    'Stay: ' + longDate_(job.start) + ' to ' + longDate_(job.end),
+    'Needs: ' + job.services,
+    'Dates: ' + longDate_(job.start) + ' to ' + longDate_(job.end),
     line('Notes', clean_(v[11]))
   ].filter(String).join('\n');
 }
@@ -36,7 +36,7 @@ function icsFor_(job, blocks) {
     const p = date.split('-').map(Number);
     return stamp(Date.UTC(p[0], p[1] - 1, p[2]) + min * 60000);
   };
-  const esc = t => String(t).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\;');
+  const esc = t => String(t).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Tails From Home//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
   blocks.forEach(b => {
     lines.push('BEGIN:VEVENT', 'UID:' + job.key + '-' + b.date + '-' + b.id + '@tailsfromhome',
@@ -70,9 +70,8 @@ function mailSitterJob_(job, sitter, blocks, intro) {
   const times = blocks.map(b => '- ' + longDate_(b.date) + ', ' + minText_(b.from) + ' to ' + minText_(b.to) + (b.to > 1440 ? ' (next day)' : '')).join('\n');
   MailApp.sendEmail({
     to: to, name: 'Tails From Home', subject: 'Your job: ' + job.pets + ' (' + job.client + ')',
-    body: [intro, '', 'YOUR TIMES:', times, '', 'WHO IS ON THE JOB:', teamLines_(job), '', 'THE JOB:', clientInfoText_(job), '', 'Please TEXT the client soon (say hi, settle the final details). The client has been told you will text them.',
-      'The calendar file attached adds your times to your calendar (tap it).',
-      'Schedule: ' + SCHEDULE_URL].join('\n'),
+    body: [intro, '', 'YOUR TIMES', times, '', 'TEAM', teamLines_(job), '', 'CLIENT', clientInfoText_(job), '',
+      'To do: text the client to say hi.', 'Calendar invite is attached (tap it).', SCHEDULE_URL].join('\n'),
     attachments: [Utilities.newBlob(icsFor_(job, blocks), 'text/calendar', 'tails-from-home-job.ics')]
   });
   return true;
@@ -80,7 +79,7 @@ function mailSitterJob_(job, sitter, blocks, intro) {
 
 /** Mimi just confirmed the stay: tell every sitter who is on it. */
 function notifySittersOfAccept_(job) {
-  SITTERS.forEach(s => mailSitterJob_(job, s, approvedBlocks_(job, s), 'Hi ' + s + '! Every day is covered now, so the client got their yes email. You are on this job. 🐾'));
+  SITTERS.forEach(s => mailSitterJob_(job, s, approvedBlocks_(job, s), 'Hi ' + s + '! You are on this job. The client got their yes. 🐾'));
 }
 
 /** A short heads-up to one sitter (their time was removed, the stay was cancelled, ...). */
@@ -161,5 +160,5 @@ function sendAssignedEmails_() {
   if (!ASSIGNED_) return;
   const a = ASSIGNED_; ASSIGNED_ = null;
   Object.keys(a.who).forEach(who => mailSitterNote_(who, 'Please confirm: ' + a.job.pets + ' (' + a.job.client + ')',
-    'Hi ' + who + ',\n\n' + a.actor + ' put you on this job:\n' + a.who[who].join('\n') + '\n\nPlease open the schedule, tap My jobs, and tap Confirm (or "I can\'t do this").'));
+    'Hi ' + who + ',\n\n' + a.actor + ' put you on this job:\n' + a.who[who].join('\n') + '\n\nOpen the schedule > Jobs > Confirm.'));
 }

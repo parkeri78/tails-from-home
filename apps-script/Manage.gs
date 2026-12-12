@@ -67,10 +67,10 @@ function manage_(d) {
       stay.cancelled = true;
       try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); }
       familyMail_('Cancelled: ' + stay.pets + ' (' + stay.client + ')', [
-        stay.client + ' cancelled the stay for ' + stay.pets + ' (' + longDate_(stay.start) + ' to ' + longDate_(stay.end) + ').',
-        'It is off the family schedule and the calendar.',
+        stay.client + ' cancelled: ' + stay.pets + ', ' + longDate_(stay.start) + ' to ' + longDate_(stay.end) + '.',
+        'Off the schedule and calendar.',
         '',
-        'By mistake? Open the Bookings tab and clear the "Cancelled" cell (column Q) in that row to bring it back.'
+        'Mistake? Clear column Q ("Cancelled") on that Bookings row.'
       ].join('\n'));
       const to = stay.email || emailForPhone_(stay.phone);
       if (/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) {
@@ -125,8 +125,8 @@ function manage_(d) {
       for (let dt = start; dt <= end && newDays.length < 60; dt = nextDay_(dt)) if (dt < oldStart || dt > oldEnd) newDays.push(dt);
       Object.keys(droppedBy).concat(newDays.length ? Object.keys(keptBy).filter(w => !droppedBy[w]) : []).forEach(who => {   // new days: ask everyone already on the stay too
         if (newDays.length) addOffer_(key, who, newDays);
-        mailSitterNote_(who, 'Dates changed: ' + stay.pets, 'The client changed the dates for ' + stay.pets + ' (' + stay.client + ').\nNow: ' + longDate_(start) + ' to ' + longDate_(end) +
-          '\n\n' + (droppedBy[who] ? 'Your old day is gone.' : 'New days were added.') + (newDays.length ? ' Can you do the new days (' + newDays.map(longDate_).join(', ') + ')? Open the schedule and tap Yes or No.' : ''));
+        mailSitterNote_(who, 'Dates changed: ' + stay.pets, 'New dates for ' + stay.pets + ' (' + stay.client + '):\n' + longDate_(start) + ' to ' + longDate_(end) +
+          '\n\n' + (droppedBy[who] ? 'Your old day is gone.' : 'New days were added.') + (newDays.length ? ' Can you do ' + newDays.map(longDate_).join(', ') + '? Open the schedule: Yes or No.' : ''));
       });
     } catch (err) { console.error('offers: ' + err); }
     // maybe every day is still covered (for example the stay got shorter): then say yes right away
@@ -138,12 +138,11 @@ function manage_(d) {
       }
     } catch (err) { console.error('re-confirm: ' + err); }
     familyMail_('Client rescheduled: ' + stay.pets + ' (' + stay.client + ')', [
-      stay.client + ' rescheduled the dates for ' + stay.pets + '. The schedule and calendar are already updated.',
+      stay.client + ' changed dates: ' + stay.pets,
       'Was: ' + longDate_(oldStart) + ' to ' + longDate_(oldEnd),
       'Now: ' + longDate_(start) + ' to ' + longDate_(end),
-      dropped.length ? '\nTaken off the schedule (these days are gone): ' + dropped.join(', ') : '',
+      dropped.length ? 'Removed: ' + dropped.join(', ') : '',
       '',
-      'Any new days need someone. Open the schedule:',
       MANAGE_SITE + '/schedule.html'
     ].join('\n'));
     const to = stay.email || emailForPhone_(stay.phone);
