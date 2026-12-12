@@ -709,6 +709,19 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .wstay { border-radius: 12px; }
   .weeklist { gap: 4px; }
   @media (prefers-color-scheme: dark) { .wrow { background: #1a1f26; border-color: #2e353f; } .wrow.today { background: #1a2230; } }
+  /* v90: smoother zoom, rounded week card, gray floating X, shorter legend, tighter top */
+  .calcard { border-radius: 24px !important; }
+  .calcard.zin > .calgrid, .calcard.zin > .weeklist { animation: zin .45s ease-out; will-change: transform, opacity; }
+  .calcard.zout > .calgrid, .calcard.zout > .weeklist { animation: zout .45s ease-out; will-change: transform, opacity; }
+  @keyframes zin { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+  @keyframes zout { from { opacity: 0; transform: scale(1.1); } to { opacity: 1; transform: none; } }
+  .zoomx { position: fixed; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 60; width: 44px; height: 44px; margin: 0; border-radius: 50%; background: #8e8e93e6; color: #fff; font-size: 1.1rem; box-shadow: 0 4px 14px #0004; display: flex; align-items: center; justify-content: center; padding: 0; }
+  .legend { gap: 2px 12px; font-size: .85rem; font-weight: 700; }
+  .topbar button { min-height: 34px; }
+  .topbar { gap: 4px; }
+  .topwrap { padding-top: 0; padding-bottom: 2px; }
+  .calcard { padding: 6px 4px; }
+  .calgrid .cell { min-height: max(108px, calc((100dvh - 78px) / 6)); }
 </style>
 </head>
 <body>
@@ -735,7 +748,8 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <script>
 // Same web address as in script.js
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
-const VER = 'v89';
+const VER = 'v90';
+const ABBR = { Mimi: 'M', Parker: 'P', Grace: 'Gr', Hisa: 'Hi', Griffin: 'Gf' };
 const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
 const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
 const PROBLEMS = {
@@ -1089,7 +1103,7 @@ let stayDay = { key: '', date: '' };   // the day tapped on a stay's calendar
 function stayCal(job) {
   const me = $('sitter').value, card = make('section', '', 'card');
   const legend = make('div', '', 'legend');
-  SITTERS.forEach(name => { const it = make('span'), dot = make('b'); dot.style.background = COLORS[name]; it.append(dot, name); legend.append(it); });
+  SITTERS.forEach(name => { const it = make('span'), dot = make('b'); dot.style.background = COLORS[name]; it.append(dot, ABBR[name]); it.title = name; legend.append(it); });
   const need = make('span'), nd = make('b', '', 'nobody'); need.append(nd, 'Needs someone');
   const mineL = make('span'), md = make('b', '', 'mineSw'); mineL.append(md, '★ You');
   const nw = make('span'), nwd = make('b', '✦', 'newSw'); nw.append(nwd, 'New day'); legend.append(need, nw, mineL); card.append(legend);
@@ -1153,7 +1167,7 @@ let menuOpen = false, menuBadge = 0, calSpan = 'month', stayOff = {};
 let weekStart = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - d.getDay()); return d; })();
 function legendEl() {
   const legend = make('div', '', 'legend');
-  for (const name of SITTERS) { const item = make('span'), dot = make('b'); dot.style.background = COLORS[name]; item.append(dot, name); legend.append(item); }
+  for (const name of SITTERS) { const item = make('span'), dot = make('b'); dot.style.background = COLORS[name]; item.append(dot, ABBR[name]); item.title = name; legend.append(item); }
   const open = make('span'), od = make('b', '', 'nobody'); open.append(od, 'Needs someone'); const nw = make('span'), nwd = make('b', '✦', 'newSw'); nw.append(nwd, 'New day'); legend.append(open, nw);
   return legend;
 }
@@ -1167,7 +1181,7 @@ function menuBar(extras, withX) {
   bar.append(hb, ...extras); wrap.append(bar);
   if (view === 'cal') {
     const lg = legendEl();
-    if (withX) { const x = make('button', '✕', 'zoomx'); x.setAttribute('aria-label', 'Back to month'); x.addEventListener('click', () => { const el = document.elementFromPoint(window.innerWidth / 2, 170), h = el && el.closest('[data-date]'); zoomTo('month', h ? h.dataset.date : ''); }); lg.append(x); }
+    if (withX) { const x = make('button', '✕', 'zoomx'); x.setAttribute('aria-label', 'Back to month'); x.addEventListener('click', () => { const el = document.elementFromPoint(window.innerWidth / 2, 170), h = el && el.closest('[data-date]'); zoomTo('month', h ? h.dataset.date : ''); }); document.body.append(x); }
     wrap.append(lg);
   }
   if (menuOpen) {
@@ -1483,7 +1497,7 @@ function drawCalView(root) {
     const list = make('div', '', 'weeklist');
     const base = new Date(); base.setHours(0, 0, 0, 0); base.setDate(base.getDate() - base.getDay() - 7 * 4);
     let thisWeekEl = null, targetEl = null;
-    for (let i = 0; i < 7 * 40; i++) {
+    for (let i = 0; i < 7 * 30; i++) {
       const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i), date = iso(dt);
       if (i % 7 === 0) { const wk = make('div', shortRange(iso(dt), iso(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 6))), 'wkhead'); list.append(wk); if (date <= iso(new Date()) && iso(new Date()) < iso(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 7))) thisWeekEl = wk; }
       const row = make('div', '', 'wrow' + (date === iso(new Date()) ? ' today' : '') + (date === calSel && !calStay ? ' sel' : ''));
@@ -1510,7 +1524,7 @@ function drawCalView(root) {
     }
     card.append(list);
     root.append(card);
-    if (!weekScrolled && (targetEl || thisWeekEl)) { weekScrolled = true; const el = targetEl || thisWeekEl; setTimeout(() => el.scrollIntoView({ block: 'start' }), 0); }
+    if (!weekScrolled && (targetEl || thisWeekEl)) { weekScrolled = true; const el = targetEl || thisWeekEl; el.scrollIntoView({ block: 'start' }); }
     return;
   }
   const grid = make('div', '', 'grid calgrid');
@@ -1668,6 +1682,7 @@ function drawStay(root, job) {
 }
 
 function draw() {
+  document.querySelectorAll('.zoomx').forEach(x => x.remove());
   const root = $('screen'), me = $('sitter').value;
   $('app').insertBefore($('who-box'), root); $('app').classList.toggle('noname', !me);   // the name picker lives in the ☰ menu once you picked a name
   root.replaceChildren();
