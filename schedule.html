@@ -473,7 +473,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .card.changed h2 { color: #1b3357; }
   .card.changed .was { text-decoration: line-through; opacity: .6; }
   .scell.newday { border: 2px dashed #1b3357 !important; background: #eef2f7; }
-  .scell.newday::after { content: 'NEW'; position: absolute; top: 2px; right: 3px; font-size: .55rem; font-weight: 700; color: #fff; background: #1b3357; border-radius: 6px; padding: 0 4px; }
+  .scell.newday::after { content: '✦'; position: absolute; top: 2px; right: 3px; font-size: .8rem; font-weight: 700; color: #fff; background: #1b3357; border-radius: 6px; padding: 0 4px; }
   .scell.gone { opacity: .55; background: #eee; text-decoration: line-through; border: 1px dashed #aaa; }
   .scell.gone::after { content: 'old'; position: absolute; top: 2px; right: 3px; font-size: .55rem; color: #777; }
   .scell { position: relative; }
@@ -652,13 +652,27 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
     .strip.newday, .strip.newday.L, .strip.newday.R { background: transparent; box-shadow: none; border-color: #cfe0f5; }
     .strip.newday .pn { color: #cfe0f5; }
   }
+  /* v84: more room on phones, clearer 'new day' */
+  header h1 { display: none; }
+  header { padding: 0 !important; min-height: 30px; }
+  .legend b.newSw { width: auto; height: auto; background: none; border: 0; color: #1b3357; font-size: .8rem; line-height: 1; margin-right: 3px; }
+  .scell.newday::after { content: '✦'; font-size: .85rem; padding: 0 3px; top: 1px; right: 2px; line-height: 1.1; }
+  .newnote { font-weight: 700; color: #1b3357; }
+  main { padding-left: 3px; padding-right: 3px; }
+  .calcard { padding: 8px 6px; }
+  .calgrid { gap: 3px; }
+  .calgrid .cell { min-height: max(104px, calc((100dvh - 120px) / 6)); padding: 2px; }
+  .calgrid .strip { margin-left: -2px; margin-right: -2px; }
+  .calgrid .strip.L { margin-left: 0; } .calgrid .strip.R { margin-right: 0; }
+  .calgrid .strip .pn { font-size: .7rem; }
+  @media (prefers-color-scheme: dark) { .legend b.newSw, .newnote { color: #cfe0f5; } }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v83</div>
+  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v84</div>
 </header>
 
 <main>
@@ -1038,8 +1052,9 @@ function stayCal(job) {
   SITTERS.forEach(name => { const it = make('span'), dot = make('b'); dot.style.background = COLORS[name]; it.append(dot, name); legend.append(it); });
   const need = make('span'), nd = make('b', '', 'nobody'); need.append(nd, 'Needs someone');
   const mineL = make('span'), md = make('b', '', 'mineSw'); mineL.append(md, '★ You');
-  legend.append(need, mineL); card.append(legend);
+  const nw = make('span'), nwd = make('b', '✦', 'newSw'); nw.append(nwd, 'New day'); legend.append(need, nw, mineL); card.append(legend);
   card.append(make('p', 'Tap a day to see who is on it' + ', or say Yes for yourself.', 'small'));
+  if (recentWas(job)) { const nd = job.days.filter(d => d.date < job.was.start || d.date > job.was.end).map(d => d.date); if (nd.length) card.append(make('p', '✦ New day = the client just added ' + nd.map(niceDate).join(', ') + '. Dashed gray = a day that was dropped.', 'small newnote')); }
   const byDate = {}; job.days.forEach(d => { byDate[d.date] = d; });
   const others = {};   // other stays on the greyed days (faint hint only)
   jobs.filter(j => !j.cancelled && j.key !== job.key).forEach(j => j.days.forEach(d => { (others[d.date] = others[d.date] || []).push({ j, d }); }));
@@ -1099,7 +1114,7 @@ let weekStart = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate
 function legendEl() {
   const legend = make('div', '', 'legend');
   for (const name of SITTERS) { const item = make('span'), dot = make('b'); dot.style.background = COLORS[name]; item.append(dot, name); legend.append(item); }
-  const open = make('span'), od = make('b', '', 'nobody'); open.append(od, 'Needs someone'); legend.append(open);
+  const open = make('span'), od = make('b', '', 'nobody'); open.append(od, 'Needs someone'); const nw = make('span'), nwd = make('b', '✦', 'newSw'); nw.append(nwd, 'New day'); legend.append(open, nw);
   return legend;
 }
 // Slim top bar: a 3-bar menu button (Calendar / Jobs / colors), plus whatever else the screen wants beside it
@@ -1415,7 +1430,7 @@ function drawCalView(root) {
       const isNew = recentWas(job) && (date < job.was.start || date > job.was.end);
       const strip = make('div', '', 'strip' + (first || dow === 0 ? ' L' : '') + (lastDay || dow === 6 ? ' R' : '') + (!day.blocks.length ? ' needs' : '') + (isNew ? ' newday' : '') + (selKeys.has(job.key) ? ' on' : ''));
       const ic = svcIcons(job); if (ic && (first || dow === 0)) { const sv = make('span', '', 'svc'); sv.innerHTML = ic; strip.append(sv); }
-      const label = isNew ? '✦ NEW' : (first || dow === 0 || n === 1) ? petShort(job.pets) : (!day.blocks.length ? '' : '');
+      const label = isNew ? petShort(job.pets) + ' ✦' : (first || dow === 0 || n === 1) ? petShort(job.pets) : (!day.blocks.length ? '' : '');
       strip.append(make('span', label, 'pn'));
       const bar = make('div', '', 'bar');
       for (const b of day.blocks) {
@@ -1479,7 +1494,7 @@ function drawStay(root, job) {
     const me = $('sitter').value;
     const allBox = make('div', '', 'card');
     const onIt = !!me && job.days.some(d => d.blocks.some(b => b.sitter === me));
-    allBox.append(make('h2', onIt ? "You're on this job ✓" : 'Can you do these dates?'));
+    allBox.append(make('h2', onIt ? "You're on this job ✓" : (myOffer ? 'Only some days or hours?' : 'Can you do these dates?')));
     const wishes = [];
     if (job.arrive != null) wishes.push('First day: from ' + clock(job.arrive));
     if (job.leave != null) wishes.push('last day: until ' + clock(job.leave));
@@ -1492,7 +1507,7 @@ function drawStay(root, job) {
     });
     const someBtn = make('button', onIt ? 'Change my hours' : 'Only some days or hours', 'plain wide'); someBtn.disabled = busy;
     someBtn.addEventListener('click', () => { planning = planning === job.key ? '' : job.key; draw(); });
-    if (!onIt) allBox.append(yesAll);
+    if (!onIt && !myOffer) allBox.append(yesAll);   // the new-dates card above already has a Yes
     allBox.append(someBtn);
     if (planning === job.key) allBox.append(planEditor(job));
     if (!job.cancelled && (onIt || planning === job.key) && job.days.some(d => !d.blocks.some(b => b.status === 'approved'))) {   // inside 'Only some days or hours': ask the family for the rest
