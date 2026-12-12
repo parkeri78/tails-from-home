@@ -66,7 +66,7 @@ function syncCalendar_() {
     if (stayByKey[v[0]] && stayByKey[v[0]].cancelled) return;   // cancelled stays leave the calendar
     const hrs = rowMinutes_(v);
     if (!(hrs[1] > hrs[0])) return;
-    const tag = [v[0], date, v[2], v[3], hrs[0] + '-' + hrs[1], emails[v[3]] ? 'mail' : 'nomail'].join('|');
+    const tag = [v[0], date, v[2], v[3], hrs[0] + '-' + hrs[1], 'shared'].join('|');   // 'shared' (was mail/nomail): changing it makes the sync remove the old invited copies once
     want[tag] = { key: v[0], date: date, part: v[2], sitter: String(v[3]), from: hrs[0], to: hrs[1], tags: [tag] };
   });
 
@@ -141,7 +141,7 @@ function syncCalendar_() {
       '', 'If anything changes, the family schedule page is the boss.',
       '', 'TFH:' + tag
     ].join('\n'), location: addresses[w.key] };
-    if (emails[w.sitter]) { options.guests = emails[w.sitter]; options.sendInvites = true; }
+    // 2026-12-12: no more invites. Everyone sees this on the shared 'TFH Booked' calendar (each sitter has a color).
     const ev = cal.createEvent('🐾 ' + stay.pets + ' – ' + (w.joined ? 'whole stay' : blockText_(w.part)) + ' (' + w.sitter + ')', start, end, options);
     ev.addPopupReminder(60);
     const col = colorOf(w.sitter); if (col) ev.setColor(col);
