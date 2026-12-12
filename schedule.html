@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="color-scheme" content="light dark">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <link rel="manifest" href="family.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0d2845">
@@ -670,13 +670,18 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .strip .svc { display: none !important; }
   .calgrid .cell { min-height: max(108px, calc((100dvh - 92px) / 6)); }
   .calcard { margin-bottom: 4px; padding-bottom: 6px; }
+  /* v86: pinch to zoom between month and weeks */
+  html, body { touch-action: pan-x pan-y; }   /* two fingers never zoom the whole page: the app uses them for month/week */
+  .calcard { touch-action: pan-x pan-y; }
+  .wrow, .wkhead { scroll-margin-top: 96px; }
+  .spanbtn { display: none; }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v85</div>
+  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v86</div>
 </header>
 
 <main>
@@ -1143,6 +1148,34 @@ function menuBar(extras) {
   return wrap;
 }
 let weekScrolled = false;
+let zoomDate = '';   // the day under the fingers when you pinch: the other view opens there
+function zoomTo(span, date) {
+  if (calSpan === span) return;
+  calSpan = span; calSel = ''; calStay = ''; weekScrolled = false;
+  zoomDate = date || iso(new Date());
+  if (span === 'month') { const p = zoomDate.split('-').map(Number); monthStart = new Date(p[0], p[1] - 1, 1); }
+  draw();
+  if (span === 'month') window.scrollTo(0, 0);
+}
+['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));   // iPhone Safari: no page zoom
+(function pinchZoom() {   // spread two fingers = week by week, pinch together = month (like the iPhone calendar)
+  let d0 = 0, date0 = '', done = false;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const dateAt = t => { const el = document.elementFromPoint((t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); const h = el && el.closest('[data-date]'); return h ? h.dataset.date : ''; };
+  document.addEventListener('touchstart', e => { if (view === 'cal' && e.touches.length === 2) { d0 = dist(e.touches); date0 = dateAt(e.touches); done = false; } else d0 = 0; }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (view !== 'cal' || !d0 || done || e.touches.length !== 2) return;
+    const r = dist(e.touches) / d0;
+    if (r > 1.35 && calSpan === 'month') { done = true; zoomTo('week', date0); }
+    else if (r < 0.74 && calSpan === 'week') { done = true; zoomTo('month', date0); }
+  }, { passive: true });
+  document.addEventListener('wheel', e => {   // computer: Ctrl + scroll wheel
+    if (view !== 'cal' || !e.ctrlKey) return;
+    const h = e.target.closest && e.target.closest('[data-date]'), dt = h ? h.dataset.date : '';
+    e.preventDefault();
+    if (e.deltaY < 0) zoomTo('week', dt); else zoomTo('month', dt);
+  }, { passive: false });
+})();
 let calSel = '', calStay = '';   // calStay = a whole stay is open (tapped its bar)
 // A closed "More" box: basics stay short, tap to see the rest
 let okOpen = false;   // remembers if the 'Waiting for your OK' box was left open
@@ -1305,7 +1338,7 @@ function drawCalView(root) {
   const titleTxt = week ? shortRange(iso(weekStart), iso(wEnd)) : monthStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   const span = make('button', week ? 'Month' : 'Week', 'plain spanbtn');
   span.addEventListener('click', () => { calSpan = week ? 'month' : 'week'; weekScrolled = false; calSel = ''; calStay = ''; if (!week) { weekStart = new Date(); weekStart.setHours(0, 0, 0, 0); weekStart.setDate(weekStart.getDate() - weekStart.getDay()); } draw(); });
-  root.append(menuBar(week ? [make('strong', 'Scroll for more weeks', 'bartitle'), span] : [prev, make('strong', titleTxt, 'bartitle'), next, span]));
+  root.append(menuBar(week ? [make('strong', 'Weeks: scroll, pinch to zoom out', 'bartitle')] : [prev, make('strong', titleTxt, 'bartitle'), next]));
 
   const me0 = $('sitter').value;
   const stayRange = job => shortRange(job.start, job.end);
@@ -1388,7 +1421,7 @@ function drawCalView(root) {
   if (calSpan === 'week') {   // one long list of days; scroll through weeks, no arrows
     const list = make('div', '', 'weeklist');
     const base = new Date(); base.setHours(0, 0, 0, 0); base.setDate(base.getDate() - base.getDay() - 7 * 4);
-    let thisWeekEl = null;
+    let thisWeekEl = null, targetEl = null;
     for (let i = 0; i < 7 * 40; i++) {
       const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i), date = iso(dt);
       if (i % 7 === 0) { const wk = make('div', shortRange(iso(dt), iso(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 6))), 'wkhead'); list.append(wk); if (date <= iso(new Date()) && iso(new Date()) < iso(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 7))) thisWeekEl = wk; }
@@ -1409,13 +1442,14 @@ function drawCalView(root) {
       }
       for (const j of jobs.filter(x => !x.cancelled && recentWas(x) && date >= x.was.start && date <= x.was.end && !x.days.some(d => d.date === date))) { const g = make('div', '', 'wstay gone'); g.append(make('b', petShort(j.pets) + ' (was)')); body.append(g); }
       if (!body.childNodes.length) body.append(make('span', '', 'wempty'));
+      row.dataset.date = date; if (date === zoomDate) targetEl = row;
       row.append(dl, body); list.append(row);
       if (calSel === date && !calStay) list.append(buildDayBox());
       else if (calStay && date === calSel) list.append(buildDayBox());
     }
     card.append(list);
     root.append(card);
-    if (!weekScrolled && thisWeekEl) { weekScrolled = true; setTimeout(() => thisWeekEl.scrollIntoView({ block: 'start' }), 0); }
+    if (!weekScrolled && (targetEl || thisWeekEl)) { weekScrolled = true; const el = targetEl || thisWeekEl; setTimeout(() => el.scrollIntoView({ block: 'start' }), 0); }
     return;
   }
   const grid = make('div', '', 'grid calgrid');
@@ -1427,6 +1461,7 @@ function drawCalView(root) {
     const dow = new Date(monthStart.getFullYear(), monthStart.getMonth(), n).getDay();
     const imOn = (byDate[date] || []).some(({ day }) => day.blocks.some(b => b.sitter === me0));
     const cell = make('button', '', 'cell' + (date === calSel ? ' sel' : '') + (imOn ? ' mine' : '') + (date === iso(new Date()) ? ' today' : ''));
+    cell.dataset.date = date;
     cell.append(make('span', String(n), 'n'));
     if ((byDate[date] || []).some(({ job }) => gapNotes(job, date).length)) cell.classList.add('warn');   // small red ! badge
     for (const { job, day } of byDate[date] || []) {
