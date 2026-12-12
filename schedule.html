@@ -620,13 +620,25 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   }
   .card > .card.merged { box-shadow: none; padding: 12px 0 0; margin: 12px 0 0; border: 0; border-top: 1px solid #e4e7ec; border-radius: 0; background: transparent !important; }
   @media (prefers-color-scheme: dark) { .card > .card.merged { border-top-color: #2a3039; } }
+  /* v82: taller month grid + faint lines between days */
+  .calcard { margin-bottom: 12px; }
+  .calgrid { gap: 0; border-top: 1px solid #e4e7ec; border-left: 1px solid #e4e7ec; }
+  .calgrid .cell { min-height: max(92px, calc((100dvh - 190px) / 6)); border: 0; border-right: 1px solid #e4e7ec; border-bottom: 1px solid #e4e7ec; border-radius: 0; }
+  .calgrid .dow { border-right: 1px solid #e4e7ec; }
+  .calgrid .cell.blank { border-right: 1px solid #e4e7ec; border-bottom: 1px solid #e4e7ec; }
+  .calgrid .cell.sel, .calgrid .cell.mine { outline: 2px solid #1b3357; outline-offset: -2px; }
+  @media (prefers-color-scheme: dark) {
+    .calgrid { border-color: #2e353f; }
+    .calgrid .cell, .calgrid .dow, .calgrid .cell.blank { border-right-color: #2e353f; border-bottom-color: #2e353f; }
+    .calgrid .cell.sel, .calgrid .cell.mine { outline-color: #8fb4e0; }
+  }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Family Schedule</h1>
-  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v81</div>
+  <div id="ver" style="position:absolute;right:10px;top:6px;font-size:.65rem;opacity:.6">v82</div>
 </header>
 
 <main>
