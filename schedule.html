@@ -758,6 +758,9 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
     .big .rd-main { color: #f1ebe0; }
     .need-chip { background: #3a1d21; color: #ff9aa2; } .ok-chip { background: #1d3326; color: #8fd3a1; } .me-chip { background: #25344a; color: #cfe0f5; }
   }
+  .svcrow { display: inline-flex; gap: 6px; margin-left: 10px; vertical-align: middle; color: #8e8e93; }
+  .svcrow svg { width: 16px; height: 16px; }
+  .calstay .rowdates { margin: 2px 0 10px; }
 </style>
 </head>
 <body>
@@ -784,7 +787,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <script>
 // Same web address as in script.js
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
-const VER = 'v95';
+const VER = 'v96';
 const ABBR = { Mimi: 'M', Parker: 'P', Grace: 'Gr', Hisa: 'Hi', Griffin: 'Gf' };
 const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
 const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
@@ -1481,9 +1484,11 @@ function drawCalView(root) {
     for (const job of here) {
       const wrap = make('div', '', 'calstay');
       wrap.append(make('h2', job.pets + ' (' + job.client + ')'));
-      wrap.append(make('p', dateRange(job) + (job.accepted ? ' · confirmed ✓' : ' · not confirmed yet'), 'small'));
-      if (wasOf(job) && recentWas(job)) wrap.append(make('p', '📅 Moved from ' + shortRange(wasOf(job).start, wasOf(job).end), 'small movednote'));
-      if (job.services) wrap.append(make('p', 'Asked for: ' + String(job.services).replace(/;/g, ',').replace(/&amp;/g, '&'), 'small'));
+      const rd = make('div', '', 'rowdates');   // plain dates, old dates gray + crossed out, small service icons
+      rd.append(make('span', shortRange(job.start, job.end), 'rd-main'));
+      if (wasOf(job) && recentWas(job)) rd.append(make('span', shortRange(wasOf(job).start, wasOf(job).end), 'rd-was'));
+      const ic = svcIcons(job); if (ic) { const sv = make('span', '', 'svcrow'); sv.innerHTML = ic; rd.append(sv); }
+      wrap.append(rd);
       if (job.notes) wrap.append(make('p', 'Notes: ' + job.notes, 'small'));
       // every open day is ticked; untick the ones you can't do
       const offKey = d => job.key + '|' + d;
@@ -1507,7 +1512,7 @@ function drawCalView(root) {
         }
         const txt = make('div', '', 'dr-txt');
         txt.append(make('b', niceDate(d.date)), make('span', dayTimes(job, d.date)));
-        txt.append(!d.blocks.length ? make('span', 'Needs someone', 'need') : make('span', d.blocks.map(x => (x.status === 'approved' ? '✓ ' : '… ') + x.sitter + ' · ' + timeText(x)).join('   '), mineD(d) ? 'approved' : ''));
+        txt.append(!d.blocks.length ? make('span', 'Open', 'rchip need-chip') : make('span', d.blocks.map(x => (x.status === 'approved' ? '✓ ' : '… ') + x.sitter + ' · ' + timeText(x)).join('   '), mineD(d) ? 'approved' : ''));
         main.append(txt);
         const ct = make('button', picking && picking.key === job.key && picking.date === d.date ? 'Close' : 'Change time', 'plain small');
         ct.addEventListener('click', () => { picking = (picking && picking.key === job.key && picking.date === d.date) ? null : { key: job.key, date: d.date }; draw(); });
@@ -1773,7 +1778,10 @@ function draw() {
       root.append(bb); if (isOpen) drawStay(root, j);
     };
     live.sort((a, b) => (b.returning ? 1 : 0) - (a.returning ? 1 : 0));   // returning clients first
-    const helpJobs = live.filter(x => emptyDays(x) > 0), okJobs = live.filter(x => emptyDays(x) === 0);
+    const movedJobs = live.filter(x => wasOf(x) && recentWas(x));   // 'Dates changed' sits on top, so several changes can be scrolled through
+    if (movedJobs.length) { root.append(make('h2', 'Dates changed (' + movedJobs.length + ')')); movedJobs.forEach(drawRow); }
+    const rest = live.filter(x => movedJobs.indexOf(x) === -1);
+    const helpJobs = rest.filter(x => emptyDays(x) > 0), okJobs = rest.filter(x => emptyDays(x) === 0);
     const hasAnyone = j => j.days.some(d => d.blocks.length);   // someone is already on it = they need HELP with the rest; nobody at all = a new available job
     const helpOnly = helpJobs.filter(hasAnyone), freshJobs = helpJobs.filter(j => !hasAnyone(j));
     if (helpOnly.length) { root.append(make('h2', 'Help needed (' + helpOnly.length + ')')); helpOnly.forEach(drawRow); }
@@ -1794,7 +1802,6 @@ function draw() {
       for (const j of gone) {
         const row = make('div', '', 'slot'), actions = make('div', '', 'actions');
         row.append(make('span', '✕ ' + j.pets + ' (' + j.client + ') · ' + dateRange(j) + ' · cancelled'));
-        if (adminOn()) actions.append(button('Bring back', 'restore', { key: j.key }, true));
         row.append(actions); box.append(row);
       }
       root.append(box);
