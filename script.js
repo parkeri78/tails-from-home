@@ -367,18 +367,90 @@ document.querySelectorAll('select.time10').forEach(sel => {
       if (start && last && start !== last && date >= start && date <= last) wrap.classList.add(date === start ? 'rs' : date === last ? 're' : 'rm');
       if (edge) btn.classList.add('end');
       btn.onclick = () => {
-        if (!start || end || date < start) { start = date; end = ''; } else end = date;
+        if (!start || end || date < start) { start = date; end = ''; which = 'start'; } else { end = date; which = 'end'; }
         put(); draw();
         if (start && end) setTimeout(() => { box.hidden = true; }, 350);
       };
       wrap.append(btn); grid.append(wrap);
     }
-    box.append(head, tip, grid);
+    box.append(head, tip, grid, slider);
+    syncSlider();
   }
+  // ----- Slider: two labeled dots (Start, End). Tap a dot to pick it, then drag it or use the arrows. -----
+  const SPAN = 180;   // days the slider covers, starting today
+  const addDays = (t, n) => { const d = parse(t); d.setDate(d.getDate() + n); return iso(d); };
+  const dayIdx = t => Math.round((parse(t) - parse(today)) / 86400000);
+  let which = 'start';
+  const slider = document.createElement('div'); slider.className = 'dp-slider';
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
+  const sTip = mk('p', 'dp-stip'), track = mk('div', 'dp-track'), fill = mk('div', 'dp-fill');
+  const hS = mk('button', 'dp-dot s'), hE = mk('button', 'dp-dot e');
+  hS.type = hE.type = 'button';
+  hS.append(mk('span', 'dp-dotlabel', 'Start')); hE.append(mk('span', 'dp-dotlabel', 'End'));
+  const nudge = mk('div', 'dp-nudge'), back = mk('button', '', '‹ 1 day'), fwd = mk('button', '', '1 day ›');
+  back.type = fwd.type = 'button';
+  nudge.append(back, fwd);
+  track.append(fill, hS, hE); slider.append(sTip, track, nudge);
+  const pct = i => (Math.max(0, Math.min(SPAN - 1, i)) / (SPAN - 1) * 100) + '%';
+  function syncSlider() {
+    slider.hidden = !start;
+    if (!start) return;
+    const si = dayIdx(start), ei = end ? dayIdx(end) : si;
+    hS.style.left = pct(si); hE.style.left = pct(ei); hE.hidden = !end;
+    fill.style.left = pct(si); fill.style.width = (Math.max(0, Math.min(SPAN - 1, ei) - Math.max(0, si)) / (SPAN - 1) * 100) + '%';
+    hS.classList.toggle('sel', which === 'start'); hE.classList.toggle('sel', which === 'end');
+    sTip.textContent = 'Moving the ' + (which === 'start' ? 'START' : 'END') + ' date. Tap a dot to switch, then drag it or use the arrows.';
+  }
+  function setDay(idx) {
+    idx = Math.max(0, Math.min(SPAN - 1, idx));
+    const date = addDays(today, idx);
+    if (which === 'start') { start = date; if (end && end < start) end = start; }
+    else { if (date < start) { start = date; } end = date; }
+    month = parse(which === 'start' ? start : end); month.setDate(1);
+    put(); draw();
+  }
+  const idxAt = x => { const r = track.getBoundingClientRect(); if (!r.width) return start ? dayIdx(start) : 0; return Math.round(Math.max(0, Math.min(1, (x - r.left) / r.width)) * (SPAN - 1)); };
+  let dragging = false;
+  track.addEventListener('pointerdown', e => {
+    if (e.target === hS || hS.contains(e.target)) which = 'start';
+    else if ((e.target === hE || hE.contains(e.target)) && end) which = 'end';
+    else { if (!end && which === 'end') which = 'start'; }
+    dragging = true; e.preventDefault(); setDay(idxAt(e.clientX));
+  });
+  window.addEventListener('pointermove', e => { if (dragging) setDay(idxAt(e.clientX)); });
+  window.addEventListener('pointerup', () => { dragging = false; });
+  const step = n => { const cur = which === 'end' && end ? end : start; if (cur) setDay(dayIdx(cur) + n); };
+  back.onclick = () => step(-1); fwd.onclick = () => step(1);
+  // tapping a calendar day also tells the slider which dot to move next
+
+  // ----- Typing the dates is allowed too: "12/14", "dec 14", "12/14/2026" -----
+  function typed(text) {
+    text = String(text || '').trim(); if (!text) return '';
+    const yr = new Date().getFullYear(); let d = null;
+    const m = text.match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?$/);
+    if (m) { let y = m[3] ? Number(m[3]) : yr; if (y < 100) y += 2000; d = new Date(y, Number(m[1]) - 1, Number(m[2])); if (d.getMonth() !== Number(m[1]) - 1) d = null; }
+    else if (/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(text)) { const t = Date.parse(text.replace(/^[A-Za-z]{3},?\s+(?=[A-Za-z])/, '') + (/\d{4}/.test(text) ? '' : ' ' + yr)); if (!isNaN(t)) d = new Date(t); }
+    if (!d || isNaN(d)) return '';
+    let r = iso(d);
+    if (r < today && !/\d{4}/.test(text) && !(m && m[3])) { d.setFullYear(yr + 1); r = iso(d); }   // "Jan 3" in December means next year
+    return r < today || dayIdx(r) > 366 ? '' : r;
+  }
+  function commit(field) {
+    const val = typed(field.value), isStart = field === a;
+    if (!val) { put(); return; }   // not understood: put the old value back
+    if (isStart) { start = val; if (end && end < start) end = start; which = 'start'; }
+    else { if (!start || val < start) start = val; end = val; which = 'end'; }
+    month = parse(isStart ? start : end); month.setDate(1);
+    put(); if (!box.hidden) draw();
+  }
+  [a, b].forEach(f => {
+    f.readOnly = false; f.setAttribute('inputmode', 'text'); f.placeholder = 'Type or tap (e.g. 12/14)';
+    f.addEventListener('change', () => commit(f));
+    f.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(f); f.blur(); } });
+  });
   function open() { if (start) { month = parse(start); month.setDate(1); } box.hidden = false; draw(); }
   [a, b].forEach(f => {
     f.addEventListener('focus', open); f.addEventListener('click', open);
-    f.addEventListener('keydown', e => { if (e.key !== 'Tab') e.preventDefault(); });   // no typing: use the calendar
   });
   document.addEventListener('click', e => { if (!box.hidden && !box.contains(e.target) && e.target !== a && e.target !== b) box.hidden = true; });
 })();

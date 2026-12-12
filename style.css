@@ -450,3 +450,17 @@ legend small, label small { font: 400 .8rem var(--sans); color: var(--muted); }
 .dp-cell button:disabled { color: #bbb; cursor: default; }
 .dp-cell button.end { background: var(--navy); color: #fff; }
 select.time10 { font: inherit; }
+
+/* Date slider under the booking calendar: two labeled dots (Start, End) */
+.dp-slider { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--cream-dark); }
+.dp-slider[hidden] { display: none; }
+.dp-stip { font-size: .9rem; color: #6b665c; margin: 0 0 30px; text-align: center; }
+.dp-track { position: relative; height: 8px; border-radius: 4px; background: var(--cream-dark); margin: 0 18px; touch-action: none; cursor: pointer; }
+.dp-fill { position: absolute; top: 0; height: 100%; background: #9a5f2b55; border-radius: 4px; }
+.dp-dot { position: absolute; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 3px solid #fff; padding: 0; cursor: grab; box-shadow: 0 1px 4px #0005; touch-action: none; }
+.dp-dot.s { background: var(--navy); } .dp-dot.e { background: #9a5f2b; }
+.dp-dot.sel { width: 36px; height: 36px; margin: -18px 0 0 -18px; outline: 3px solid #0d284544; z-index: 2; }
+.dp-dot[hidden] { display: none; }
+.dp-dotlabel { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 4px; font: 700 .75rem Lato, sans-serif; color: #fff; padding: 1px 7px; border-radius: 8px; background: inherit; white-space: nowrap; pointer-events: none; }
+.dp-nudge { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
+.dp-nudge button { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 2px solid var(--navy); background: #fff; color: var(--navy); font: 700 1rem Lato, sans-serif; cursor: pointer; }

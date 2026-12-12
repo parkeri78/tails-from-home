@@ -787,7 +787,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <script>
 // Same web address as in script.js
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
-const VER = 'v96';
+const VER = 'v97';
 const ABBR = { Mimi: 'M', Parker: 'P', Grace: 'Gr', Hisa: 'Hi', Griffin: 'Gf' };
 const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
 const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
@@ -817,7 +817,7 @@ let jobs = [], isAdmin = false, busy = false, unlocked = false;
 const adminOn = () => isAdmin;   // the server says yes to everyone with the family passcode
 let planning = '';   // the stay whose 'only some days or hours' list is open
 let picking = null;   // the part someone is choosing hours for: { key, date, half }
-let view = 'cal', monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let view = (['cal', 'easy'].indexOf(location.hash.slice(1)) !== -1 ? location.hash.slice(1) : 'cal'), monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 // One color per person. Open = white. Waiting for OK = dashed outline.
 const COLORS = { Mimi: '#1f6feb', Parker: '#1a9d3f', Grace: '#e83e8c', Hisa: '#7c3aed', Griffin: '#f28c00' };   // Apple Calendar system colors (Mimi always blue; same in Google Calendar)
 const INITIAL = { Mimi: 'M', Hisa: 'H', Grace: 'Gr', Griffin: 'Gf', Parker: 'P' };   // letters inside the boxes so color is not the only clue
@@ -872,6 +872,7 @@ const timeText = b => clock(b.from % 1440).replace(':00', '') + ' – ' + clock(
 // Looks for stretches over 5 hours where nobody is there, across the whole stay.
 // `extra` = a time someone is about to pick: { date (or all:true), from, to }.
 function aloneGaps(job, extra) {
+  return [];   // 2026-12-11: no 'pet alone' warning (sitters sleep over, so long gaps are normal)
   const spans = [];
   job.days.forEach((day, i) => {
     day.blocks.forEach(b => spans.push({ start: i * 1440 + b.from, end: i * 1440 + b.to, extra: false }));

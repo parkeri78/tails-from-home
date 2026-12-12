@@ -372,7 +372,7 @@
                 <input type="text" name="pet_1_name" required>
               </label>
               <label><span>Type / Breed <small>(pick or type)</small></span>
-                <input type="text" name="pet_1_breed" list="breed-list" placeholder="e.g. Cat, Rabbit, Labrador" required>
+                <input type="text" name="pet_1_breed" list="breed-list" placeholder="Dog, Cat, Rabbit... (add the breed if you like)" required>
               </label>
             </div>
             <div class="form-row">
@@ -395,17 +395,7 @@
 
         <!-- Pet type + dog breed suggestions. People can still type anything. -->
         <datalist id="breed-list">
-          <option value="Cat"><option value="Rabbit"><option value="Snake"><option value="Bird"><option value="Guinea Pig"><option value="Hamster"><option value="Fish"><option value="Lizard"><option value="Turtle">
-          <option value="Dog - Mixed breed"><option value="Labrador Retriever"><option value="Golden Retriever">
-          <option value="German Shepherd"><option value="French Bulldog"><option value="Bulldog">
-          <option value="Poodle"><option value="Goldendoodle"><option value="Labradoodle">
-          <option value="Beagle"><option value="Rottweiler"><option value="Dachshund">
-          <option value="Pembroke Welsh Corgi"><option value="Australian Shepherd"><option value="Yorkshire Terrier">
-          <option value="Boxer"><option value="Cavalier King Charles Spaniel"><option value="Shih Tzu">
-          <option value="Siberian Husky"><option value="Bernese Mountain Dog"><option value="Great Dane">
-          <option value="Pit Bull"><option value="Boston Terrier"><option value="Chihuahua">
-          <option value="Border Collie"><option value="Havanese"><option value="Maltese">
-          <option value="Miniature Schnauzer"><option value="Pomeranian"><option value="Cocker Spaniel">
+          <option value="Dog"><option value="Cat"><option value="Rabbit"><option value="Bird"><option value="Snake"><option value="Lizard"><option value="Small pet (hamster, guinea pig)"><option value="Fish">
         </datalist>
       </fieldset>
 
@@ -427,10 +417,10 @@
         <p class="error" id="service-error" hidden>Please pick at least one service.</p>
         <div class="form-row">
           <label>Start Date
-            <input type="text" name="start_date" id="start-date" required inputmode="none" autocomplete="off" placeholder="Pick a date">
+            <input type="text" name="start_date" id="start-date" required inputmode="text" autocomplete="off" placeholder="Type or tap">
           </label>
           <label>End Date
-            <input type="text" name="end_date" id="end-date" required inputmode="none" autocomplete="off" placeholder="Pick a date">
+            <input type="text" name="end_date" id="end-date" required inputmode="text" autocomplete="off" placeholder="Type or tap">
           </label>
         </div>
         <div class="datepick" id="datepick" hidden></div>

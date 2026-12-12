@@ -72,6 +72,14 @@
   .tabbar { background: #ffffff; border-top: 1px solid #e6e0d4; }
   .tabbar a.on { color: #1b3357; box-shadow: inset 0 3px 0 #5b7a99; }
 
+  /* Hamburger menu (same as the Schedule page) */
+  header { position: relative; }
+  #hamb { background: #eceff3; color: #1b3357; width: 44px; height: 44px; padding: 0; font-size: 1.4rem; margin: 0 0 6px; }
+  #menu { position: absolute; left: 16px; top: 64px; z-index: 60; background: #fff; border-radius: 14px; padding: 8px; box-shadow: 0 6px 20px #0003; display: grid; gap: 4px; min-width: 200px; }
+  #menu a { padding: 12px 14px; border-radius: 10px; text-decoration: none; color: #1b3357; font-weight: 700; }
+  #menu a.on { background: #1b3357; color: #fff; }
+  #manual > summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+
   /* ---- Dark mode: follows the phone / Chrome setting ---- */
   @media (prefers-color-scheme: dark) {
     :root { --navy: #e9dfc9; --cream: #15181d; --accent: #8fb4e0; color-scheme: dark; }
@@ -96,7 +104,15 @@
 </head>
 <body>
 
-<header><h1>Card Maker</h1><div id="ver">v2</div></header>
+<header>
+  <button id="hamb" aria-label="Menu" aria-expanded="false">☰</button>
+  <h1>Card Maker</h1><div id="ver">v3</div>
+  <div id="menu" hidden>
+    <a href="schedule.html#cal">📅  Calendar</a>
+    <a href="schedule.html#easy">🐾  Jobs</a>
+    <a href="card.html" class="on">✉️  Card maker</a>
+  </div>
+</header>
 
 <main>
   <!-- ===== Left side: the only things the sitter fills in ===== -->
@@ -121,14 +137,14 @@
     </label>
     <p id="picked-sum" class="hint" hidden></p>
     <!-- Only needed when the stay isn't on the list. A picked stay fills these in by itself and hides them. -->
-    <div id="manual">
+    <details id="manual"><summary>Not on the list? Type it in</summary>
       <label>Pet name(s) <input id="pets" placeholder="Newt &amp; Edith" maxlength="60"></label>
-      <label>Client's first name <input id="client" maxlength="40"></label>
+      <label>Client's first name <span class="hint">(optional)</span> <input id="client" maxlength="40"></label>
       <input id="start" type="hidden"><input id="end" type="hidden">
-      <label>Client's phone or email <input id="sendto" autocomplete="off" maxlength="100">
+      <label>Client's phone or email <span class="hint">(optional)</span> <input id="sendto" autocomplete="off" maxlength="100">
         <span class="hint">A phone number uses the email saved in our sheet.</span>
       </label>
-    </div>
+    </details>
     <label>Photos (up to 3) <input id="photos" type="file" accept="image/*" multiple></label>
     <label>One line about the pet <span class="hint">(optional, goes in the email)</span>
       <input id="note" maxlength="150" placeholder="Newt loved the long walk by the creek!">
@@ -187,6 +203,7 @@ const CARDS = {
 };
 
 const $ = id => document.getElementById(id);
+$('hamb').addEventListener('click', () => { const m = $('menu'); m.hidden = !m.hidden; $('hamb').setAttribute('aria-expanded', String(!m.hidden)); });
 const canvas = $('card');
 const ctx = canvas.getContext('2d');
 const SERIF = "'Cormorant Garamond', Georgia, serif", SANS = "Lato, 'Segoe UI', sans-serif";
@@ -322,7 +339,7 @@ function refresh() {
   $('save').disabled = !ready;
   $('send').disabled = !ready || sending;
   $('send').textContent = 'Send to client';
-  $('status').textContent = ready ? '' : 'Type a pet name to start.';
+  $('status').textContent = ready ? '' : 'Pick a stay to start.';
 }
 
 // ---------- "Which stay?": bookings from our sheet ----------
@@ -338,6 +355,7 @@ function showStays() {
     (s.sitter ? '' : ' (no sitter yet)') + (s.sent ? ' ✓ thanked' : ''), i)));
   if (stays.length) list.add(new Option('Not on the list (type it in)', ''));
   list.value = '';
+  $('manual').open = !stays.length;   // no stays to pick: show the type-it-in boxes
   if (stays.length === 1 && !picked) { list.value = '0'; pickStay(); }   // only one finished stay to thank: pick it for them
 }
 
@@ -353,7 +371,8 @@ function pickStay() {
     $('sendto').value = '';
   }
   picked = next;
-  $('manual').hidden = !!next;   // a picked stay already knows the pets, the client and the email
+  $('manual').hidden = !!next;
+  if (!next && $('stay').value === '' && stays.length) $('manual').open = false;   // a picked stay already knows the pets, the client and the email
   const sum = $('picked-sum');
   sum.hidden = !next; sum.textContent = next ? 'Thanking ' + next.client + ' for ' + next.pets + '. Email: from their booking.' : '';
 }
@@ -503,6 +522,5 @@ loadStays();
 Promise.all(['600 60px "Cormorant Garamond"', '700 60px "Cormorant Garamond"', '400 40px Lato'].map(f => document.fonts.load(f)))
   .then(draw, () => {});
 </script>
-<a href="schedule.html" style="position:fixed;left:12px;bottom:12px;z-index:50;background:#1b3357;color:#fff;text-decoration:none;font:700 .95rem Lato,sans-serif;padding:10px 16px;border-radius:999px;box-shadow:0 3px 12px #0004">← Schedule</a>
 </body>
 </html>
