@@ -5,7 +5,7 @@
  * 1. Run setupPhotoFolder ONCE (Run button). Click Allow when Google asks about Drive.
  *    It makes a Drive folder "Tails From Home - Website Photos" and shows its link in the log.
  * 2. In Drive, share that folder with the family as Editors (so they can add photos).
- * 3. Anyone who drops a photo in the folder (or any folder inside it): it shows on the website, in a mixed order.
+ * 3. Anyone who drops a photo in the folder (or any folder inside it): it shows on the website, (the same first 12, in file-name order).
  *
  * Only the photo's Drive ID and a caption go to the website. Name a file "Luna.jpg" and the caption is "Luna".
  * Files named like camera numbers (IMG_1234.jpg) get no caption.
@@ -30,7 +30,7 @@ function photoList_() {
   if (!id) return [];
   const cache = CacheService.getScriptCache();
   const hit = cache.get('photos-all');
-  if (hit) return pickRandom_(JSON.parse(hit));   // the Drive scan is saved for 5 minutes, but the shuffle happens on EVERY visit
+  if (hit) return pickRandom_(JSON.parse(hit));   // the Drive scan is saved for 5 minutes, but the pick is always the same set
   // Look in the main folder AND every folder inside it (one folder per client or pet is fine).
   const all = [];
   const todo = [DriveApp.getFolderById(id)];
@@ -45,16 +45,14 @@ function photoList_() {
       if (String(f.getMimeType()).indexOf('image/') !== 0) continue;
       const base = f.getName().replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
       const camera = /^(img|dsc|pxl|image|photo|screenshot|\d)/i.test(base);
-      all.push({ id: f.getId(), caption: camera ? '' : base.slice(0, 40) });
+      all.push({ id: f.getId(), name: f.getName(), caption: camera ? '' : base.slice(0, 40) });
     }
   }
   cache.put('photos-all', JSON.stringify(all), 300);   // 5 minutes, so the site stays fast
   return pickRandom_(all);
 }
 
-/** A fresh random mix of MAX_PHOTOS, so every pet gets a turn. */
-function pickRandom_(all) {
-  const list = all.slice();
-  for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
-  return list.slice(0, MAX_PHOTOS);
+/** The same set every visit: the first MAX_PHOTOS photos in file-name order. To change the set, rename or add files. */
+function pickRandom_(all) {   // (old name kept so nothing else breaks)
+  return all.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))).slice(0, MAX_PHOTOS);
 }
