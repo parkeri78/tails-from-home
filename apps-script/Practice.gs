@@ -80,3 +80,21 @@ function removeTestRows() {
   });
   console.log('Done. ' + stays.length + ' test booking(s) removed. Backup is in the "Deleted tests" tab.');
 }
+
+/**
+ * Sends YOU one sample of each family/sitter email (fake data) so you can see how they look.
+ * Run it in the editor. Only goes to the email of the person running it.
+ */
+function sendTeamSamples() {
+  const me = Session.getEffectiveUser().getEmail();
+  const url = 'https://parkeri78.github.io/tails-from-home/schedule.html';
+  const client = 'Name: Sam Practice\nPhone: 555-555-0101\nEmail: sam@example.com\nAddress: 12 Maple Lane, Suwanee GA\nPets: Biscuit (Beagle)\nNeeds: Overnight Sitting\nDates: Friday, December 18 to Sunday, December 20\nNotes: Biscuit gets one treat at bedtime.';
+  [
+    ['You are on: Biscuit (Sam)', ['Hi Parker! You are on this job. The client got their yes. 🐾', 'YOUR TIMES\n- Friday, December 18, 6:00 PM to 12:00 AM\n- Saturday, December 19, 6:00 AM to 12:00 AM', 'TEAM\n- Friday, December 18: Parker (6:00 PM to 12:00 AM)\n- Saturday, December 19: Parker (6:00 AM to 12:00 AM), Grace (6:00 PM to 12:00 AM)', 'CLIENT\n' + client, 'To do: text the client to say hi.\nTap the attached file to add this job to your calendar.', url]],
+    ['Tomorrow: Biscuit (Sam)', ['Hi Parker! A reminder for tomorrow, Friday, December 18.', 'YOUR TIMES\n- 6:00 PM to 12:00 AM', 'CLIENT\nName: Sam Practice\nPhone: 555-555-0101\nAddress: 12 Maple Lane, Suwanee GA\nPets: Biscuit (Beagle)\nNeeds: Overnight Sitting\nNotes: Biscuit gets one treat at bedtime.', url]],
+    ['Help needed: Biscuit (Sam)', ['Grace asks for help with Biscuit (Sam).', 'DAYS THAT NEED SOMEONE\n- Friday, December 18\n- Saturday, December 19', 'To do: open the schedule, tap the stay, then tap Yes.', url]],
+    ['Cancelled: Biscuit (Sam)', ['Hi Parker!\nSam cancelled this booking.', 'TIMES THAT ARE NOW OFF\n- Friday, December 18, 6:00 PM to 12:00 AM', url]],
+    ['Dates changed: Biscuit (Sam)', ['Hi Parker!\nSam changed the dates for Biscuit. New days were added.', 'NEW DATES\n- Friday, December 18 to Monday, December 21', 'CAN YOU DO THESE DAYS?\n- Monday, December 21', 'To do: open the schedule and tap Yes or No.', url]],
+    ['🐾 New booking request: Sam Practice (NEW)', [client.replace('Notes: ', 'Notes: '), url, SpreadsheetApp.getActive().getUrl()]]
+  ].forEach(x => sendTeam_({ to: me, subject: x[0], body: x[1].join('\n\n') }));
+}

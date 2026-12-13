@@ -85,9 +85,7 @@ function changeSchedule_(d, admin) {
     if (was.length) {
       try {
         familyMail_('Needs cover: ' + job.pets + ' (' + job.client + ')',
-          [d.sitter + ' is out. These need someone:']
-            .concat(was.map(m => '- ' + longDate_(m.day.date) + ', ' + minText_(m.b.from) + ' to ' + minText_(m.b.to)))
-            .concat(['', SCHEDULE_URL]).join('\n'));
+          [d.sitter + ' is out of this one.', 'THESE NEED SOMEONE\n' + was.map(m => '- ' + longDate_(m.day.date) + ', ' + minText_(m.b.from) + ' to ' + minText_(m.b.to)).join('\n'), SCHEDULE_URL].join('\n\n'));
       } catch (err) { console.error('family mail: ' + err); }
     }
     return '';
@@ -101,10 +99,9 @@ function changeSchedule_(d, admin) {
     if (cache.get(ck)) return 'wait';   // one ask per 30 minutes per stay, so nobody gets spammed
     cache.put(ck, '1', 1800);
     const emails = familyEmails_();
-    const body = [d.sitter + ' asks for help.', '', 'Needs someone:']
-      .concat(open.map(day => '- ' + longDate_(day.date)))
-      .concat(['', 'Tap the stay, then Yes:', SCHEDULE_URL]).join('\n');
-    SITTERS.filter(n => n !== d.sitter && emails[n]).forEach(n => { try { MailApp.sendEmail({ to: emails[n], name: 'Tails From Home', subject: 'Help needed: ' + job.pets + ' (' + job.client + ')', body: body }); } catch (err) { console.error('help mail: ' + err); } });
+    const body = [d.sitter + ' asks for help with ' + job.pets + ' (' + job.client + ').', 'DAYS THAT NEED SOMEONE\n' + open.map(day => '- ' + longDate_(day.date)).join('\n'),
+      'To do: open the schedule, tap the stay, then tap Yes.', SCHEDULE_URL].join('\n\n');
+    SITTERS.filter(n => n !== d.sitter && emails[n]).forEach(n => { try { sendTeam_({ to: emails[n], subject: 'Help needed: ' + job.pets + ' (' + job.client + ')', body: body }); } catch (err) { console.error('help mail: ' + err); } });
     return '';
   }
   if (d.task === 'schedule-restore') return admin ? restoreStay_(job) : 'admin only';   // bring a cancelled stay back
@@ -204,7 +201,7 @@ function changeSchedule_(d, admin) {
       try { familyMail_(d.sitter + ' can\'t do it: ' + job.pets + ' (' + job.client + ')', d.sitter + ' said no to ' + longDate_(day.date) + ', ' + minText_(block.from) + ' to ' + minText_(block.to) + '. Needs someone else.\n\n' + SCHEDULE_URL); } catch (err) { console.error('family mail: ' + err); }
     }
     if (block.status === 'approved' && block.sitter !== d.sitter) {   // someone else took it off: tell that sitter
-      try { mailSitterNote_(block.sitter, 'Your time was removed: ' + job.pets + ' (' + job.client + ')', 'Hi ' + block.sitter + ',\n\n' + d.sitter + ' removed your time on ' + longDate_(day.date) + ', ' + minText_(block.from) + ' to ' + minText_(block.to) + '.'); } catch (err) { console.error('sitter note: ' + err); }
+      try { mailSitterNote_(block.sitter, 'Your time was removed: ' + job.pets + ' (' + job.client + ')', 'Hi ' + block.sitter + '!\n' + d.sitter + ' took you off this time.\n\nREMOVED\n- ' + longDate_(day.date) + ', ' + minText_(block.from) + ' to ' + minText_(block.to)); } catch (err) { console.error('sitter note: ' + err); }
     }
     if (block.status === 'approved') {   // it was covered, now it is open again: tell the family so someone picks it up
       try {
@@ -299,7 +296,6 @@ function acceptBooking_(job, d) {
       '',
       teamTextForClient_(job),
       '',
-      'Change or cancel:',
       manageLink_(stay.key),
       '',
       'With love,',

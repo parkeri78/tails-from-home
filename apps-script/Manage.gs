@@ -31,7 +31,7 @@ function familyMail_(subject, body) {
   // always include Parker (from FAMILY_EMAILS) so he never misses a change
   const to = [NOTIFY_EMAILS || Session.getEffectiveUser().getEmail()];
   try { const p = familyEmails_().Parker; if (p && String(to[0]).toLowerCase().indexOf(p.toLowerCase()) === -1) to.push(p); } catch (err) {}
-  MailApp.sendEmail({ to: to.join(','), subject: subject, body: body, name: 'Tails From Home' });
+  sendTeam_({ to: to.join(','), subject: subject, body: body });
 }
 
 /** "2026-12-05" must be a real date in the future, no more than a year away. */
@@ -67,11 +67,10 @@ function manage_(d) {
       stay.cancelled = true;
       try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); }
       familyMail_('Cancelled: ' + stay.pets + ' (' + stay.client + ')', [
-        stay.client + ' cancelled: ' + stay.pets + ', ' + longDate_(stay.start) + ' to ' + longDate_(stay.end) + '.',
-        'Off the schedule and calendar.',
-        '',
-        'Mistake? Clear column Q ("Cancelled") on that Bookings row.'
-      ].join('\n'));
+        stay.client + ' cancelled this booking.',
+        'Pets: ' + stay.pets + '\nDates: ' + longDate_(stay.start) + ' to ' + longDate_(stay.end),
+        'It is off the schedule and the calendar. Mistake? Clear column Q ("Cancelled") on that Bookings row.'
+      ].join('\n\n'));
       const to = stay.email || emailForPhone_(stay.phone);
       if (/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) {
         sendClient_({ to: to, subject: 'Your Tails From Home booking is cancelled',
@@ -99,7 +98,7 @@ function manage_(d) {
     if (sameDates) {   // only the times changed: no schedule shake-up, no "dates changed" card
       const to0 = stay.email || emailForPhone_(stay.phone);
       const tt = (stay.arrive != null ? 'Arrive: ' + clockText_(stay.arrive) : '') + (stay.leave != null ? (stay.arrive != null ? '\n' : '') + 'Leave: ' + clockText_(stay.leave) : '') || 'No set times';
-      familyMail_('Client changed times: ' + stay.pets + ' (' + stay.client + ')', stay.client + ' changed the times for ' + stay.pets + ' (' + longDate_(start) + ' to ' + longDate_(end) + ').\n' + tt + '\nThe schedule shows the new times.');
+      familyMail_('Client changed times: ' + stay.pets + ' (' + stay.client + ')', stay.client + ' changed the times.\n\nDates: ' + longDate_(start) + ' to ' + longDate_(end) + '\n' + tt.replace('No set times', 'Times: none set') + '\n\nThe schedule shows the new times.');
       if (/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to0)) sendClient_({ to: to0, subject: 'We saved your new times',
         body: 'Hi ' + (stay.client || 'there') + ',\n\nWe saved your new times for ' + stay.pets + '.\n' + tt + '\n\nNeed to change or cancel again? Tap here:\n' + manageLink_(stay.key) + '\n\nWith love,\nThe Tails From Home Family' });
       return json_({ ok: true, stay: showStay() });
@@ -125,8 +124,9 @@ function manage_(d) {
       for (let dt = start; dt <= end && newDays.length < 60; dt = nextDay_(dt)) if (dt < oldStart || dt > oldEnd) newDays.push(dt);
       Object.keys(droppedBy).concat(newDays.length ? Object.keys(keptBy).filter(w => !droppedBy[w]) : []).forEach(who => {   // new days: ask everyone already on the stay too
         if (newDays.length) addOffer_(key, who, newDays);
-        mailSitterNote_(who, 'Dates changed: ' + stay.pets, 'New dates for ' + stay.pets + ' (' + stay.client + '):\n' + longDate_(start) + ' to ' + longDate_(end) +
-          '\n\n' + (droppedBy[who] ? 'Your old day is gone.' : 'New days were added.') + (newDays.length ? ' Can you do ' + newDays.map(longDate_).join(', ') + '? Open the schedule: Yes or No.' : ''));
+        mailSitterNote_(who, 'Dates changed: ' + stay.pets + ' (' + stay.client + ')', ['Hi ' + who + '!\n' + stay.client + ' changed the dates for ' + stay.pets + '. ' + (droppedBy[who] ? 'Your old day is gone.' : 'New days were added.'),
+          'NEW DATES\n- ' + longDate_(start) + ' to ' + longDate_(end)]
+          .concat(newDays.length ? ['CAN YOU DO THESE DAYS?\n' + newDays.map(x => '- ' + longDate_(x)).join('\n'), 'To do: open the schedule and tap Yes or No.'] : []).join('\n\n'));
       });
     } catch (err) { console.error('offers: ' + err); }
     // maybe every day is still covered (for example the stay got shorter): then say yes right away
@@ -138,13 +138,11 @@ function manage_(d) {
       }
     } catch (err) { console.error('re-confirm: ' + err); }
     familyMail_('Client rescheduled: ' + stay.pets + ' (' + stay.client + ')', [
-      stay.client + ' changed dates: ' + stay.pets,
-      'Was: ' + longDate_(oldStart) + ' to ' + longDate_(oldEnd),
-      'Now: ' + longDate_(start) + ' to ' + longDate_(end),
-      dropped.length ? 'Removed: ' + dropped.join(', ') : '',
-      '',
+      stay.client + ' changed the dates for ' + stay.pets + '.',
+      'Was: ' + longDate_(oldStart) + ' to ' + longDate_(oldEnd) + '\nNow: ' + longDate_(start) + ' to ' + longDate_(end),
+      dropped.length ? 'REMOVED FROM THE SCHEDULE\n' + dropped.map(x => '- ' + x).join('\n') : '',
       MANAGE_SITE + '/schedule.html'
-    ].join('\n'));
+    ].filter(String).join('\n\n'));
     const to = stay.email || emailForPhone_(stay.phone);
     if (!confirmedNow && /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) {
       sendClient_({ to: to, subject: 'We got your new dates: ' + niceShort_(start) + ' to ' + niceShort_(end),

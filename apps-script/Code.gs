@@ -90,24 +90,16 @@ function doPost(e) {
       bookings.getRange(bookings.getLastRow(), ARRIVE_COL, 1, 2).setValues([[arrive, leave]]);
     }
 
-    MailApp.sendEmail({
+    sendTeam_({
       to: NOTIFY_EMAILS || Session.getEffectiveUser().getEmail(),
       subject: '🐾 New booking request: ' + name + ' (' + (found ? 'returning' : 'NEW') + ')',
       body: [
-        ...(warning ? [warning, 'The details below are the ones already saved.', ''] : []),
-        'Name: ' + name,
-        'Phone: ' + phone,
-        'Email: ' + email,
-        'Address: ' + address,
-        'Pets: ' + petsText,
-        'Services: ' + services,
-        'Dates: ' + clean_(d.start) + ' to ' + clean_(d.end),
-        'Meet & greet: ' + clean_(d.meet),
-        'Notes: ' + clean_(d.notes),
-        '',
-        'See the schedule (who is covering which day): https://parkeri78.github.io/tails-from-home/schedule.html',
-        'Open the Sheet: ' + SpreadsheetApp.getActive().getUrl()
-      ].join('\n')
+        ...(warning ? [warning + '\nThe details below are the ones already saved.'] : []),
+        ['Name: ' + name, 'Phone: ' + phone, 'Email: ' + email, 'Address: ' + address, 'Pets: ' + petsText, 'Services: ' + services,
+          'Dates: ' + clean_(d.start) + ' to ' + clean_(d.end), clean_(d.meet) ? 'Meet & greet: ' + clean_(d.meet) : '', clean_(d.notes) ? 'Notes: ' + clean_(d.notes) : ''].filter(String).join('\n'),
+        'https://parkeri78.github.io/tails-from-home/schedule.html',
+        SpreadsheetApp.getActive().getUrl()
+      ].join('\n\n')
     });
 
     // A thank-you to the client so they know we got it. If it fails, the booking is still saved.
@@ -115,7 +107,7 @@ function doPost(e) {
       try {
         sendClient_({ to: email, subject: 'We got your request',
           body: 'Hi ' + (String(name).split(' ')[0] || 'there') + ',\n\nThanks for choosing Tails From Home. We got your request!\n\n' +
-            'Pets: ' + petsText + '\nServices: ' + services + '\nDates: ' + clean_(d.start) + ' to ' + clean_(d.end) + '\n\n' +
+            'Pets: ' + petsText + '\nDates: ' + clean_(d.start) + ' to ' + clean_(d.end) + '\n\n' +
             'We are lining up your sitters and will email you again to confirm.\n\n' + myLink_(bookings.getLastRow()) +
             'With love,\nThe Tails From Home Family' });
       } catch (err) { console.error('client email: ' + err); }
@@ -227,6 +219,6 @@ function json_(obj) {
 function myLink_(row) {
   try {
     const st = readStays_().filter(x => x.row === row)[0];
-    return st ? 'Need to change your dates or cancel? Tap here:\n' + manageLink_(st.key) + '\n\n' : '';
+    return st ? manageLink_(st.key) + '\n\n' : '';
   } catch (err) { console.error('manage link: ' + err); return ''; }
 }
