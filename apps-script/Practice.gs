@@ -20,6 +20,17 @@ function addPracticeJobs() {
     'practice@example.com', 'Practice', job[1], job[2], inDays(job[3]), inDays(job[4]), '', 'Practice job']));
 }
 
+/**
+ * One pretend stay that already ENDED (yesterday), so the Card Maker has something to make a card for.
+ * Run it in the editor. No emails are sent. removePracticeJobs deletes it again.
+ */
+function addPracticeCard() {
+  const sheet = sheet_('Bookings', BOOKING_HEADERS);
+  const ago = n => day_(new Date(Date.now() - n * 24 * 60 * 60 * 1000));
+  sheet.appendRow([new Date(), 'PRACTICE', 'Card Practice', '5555550199', 'practice@example.com', 'Practice',
+    'Biscuit (Beagle, Medium, 3)', 'Overnight Sitting', ago(3), ago(1), '', 'Practice job for the Card Maker']);
+}
+
 function removePracticeJobs() {
   const bookings = sheet_('Bookings', BOOKING_HEADERS);
   const keys = readStays_()
