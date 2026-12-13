@@ -65,7 +65,7 @@ function manage_(d) {
       sheet.getRange(stay.row, CANCELLED_COL).setValue(new Date());
       try { if (jobNow) notifySittersOfCancel_(jobNow, stay.client + ' cancelled this booking.'); } catch (err) { console.error('sitter note: ' + err); }
       stay.cancelled = true;
-      try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); }
+      syncSoon_();
       familyMail_('Cancelled: ' + stay.pets + ' (' + stay.client + ')', [
         stay.client + ' cancelled this booking.',
         'Pets: ' + stay.pets + '\nDates: ' + longDate_(stay.start) + ' to ' + longDate_(stay.end),
@@ -117,7 +117,7 @@ function manage_(d) {
       if (values[i][0] === key && (date < start || date > end)) { dropped.push(values[i][3] + ' (' + date + ')'); droppedBy[values[i][3]] = true; sched.deleteRow(i + 1); }
       else if (values[i][0] === key) keptBy[values[i][3]] = true;
     }
-    try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); }
+    syncSoon_();
     // sitters who lost a day are ASKED if they can do the new days (Yes/No on the schedule page) and emailed
     try {
       const newDays = [];

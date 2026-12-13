@@ -91,7 +91,7 @@ function doPost(e) {
       bookings.getRange(bookings.getLastRow(), ARRIVE_COL, 1, 2).setValues([[arrive, leave]]);
     }
 
-    sendTeam_({
+    const teamMail = {
       to: NOTIFY_EMAILS || Session.getEffectiveUser().getEmail(),
       subject: '🐾 New booking request: ' + name + ' (' + (found ? 'returning' : 'NEW') + ')',
       body: [
@@ -101,20 +101,21 @@ function doPost(e) {
         'https://parkeri78.github.io/tails-from-home/schedule.html',
         SpreadsheetApp.getActive().getUrl()
       ].join('\n\n')
-    });
+    };
+    later_({ kind: 'team', mail: teamMail }, true);   // sent a few seconds later, so the page doesn't wait for it
 
     // A thank-you to the client so they know we got it. If it fails, the booking is still saved.
     if (/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)) {
       try {
-        sendClient_({ to: email, subject: 'We got your request',
+        later_({ kind: 'client', mail: { to: email, subject: 'We got your request',
           body: 'Hi ' + (String(name).split(' ')[0] || 'there') + ',\n\nThanks for choosing Tails From Home. We got your request!\n\n' +
             'Pets: ' + petsText + '\nDates: ' + clean_(d.start) + ' to ' + clean_(d.end) + '\n\n' +
             'We are lining up your sitters and will email you again to confirm.\n\n' + myLink_(bookings.getLastRow()) +
-            'With love,\nThe Tails From Home Family' });
+            'With love,\nThe Tails From Home Family' } }, true);
       } catch (err) { console.error('client email: ' + err); }
     }
 
-    try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); }   // the new stay shows on the calendar as 'NEEDS SOMEONE'
+    syncSoon_();   // the new stay shows on the calendar as 'NEEDS SOMEONE'
     return json_({ ok: true, firstName: String(name).split(' ')[0] });
   } catch (err) {
     return json_({ ok: false, error: String(err) });

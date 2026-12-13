@@ -90,9 +90,17 @@ function bookings_() {
   return sheet;
 }
 
+/** The Bookings rows. During schedule taps that never write to Bookings (BOOK_CACHE_ON_), they are read once and reused. Otherwise always fresh. */
+let BOOK_CACHE_ON_ = false, BOOK_ROWS_ = null;
+function bookingRows_() {
+  if (!BOOK_CACHE_ON_) return bookings_().getDataRange().getValues();
+  if (!BOOK_ROWS_) BOOK_ROWS_ = bookings_().getDataRange().getValues();
+  return BOOK_ROWS_;
+}
+
 /** Every booking, in an easy-to-use shape. Phone and email never leave Apps Script. */
 function readStays_(rows) {
-  const values = rows || bookings_().getDataRange().getValues();
+  const values = rows || bookingRows_();
   return values.slice(1).map((v, i) => {
     const start = day_(v[8]), end = day_(v[9]);
     return {

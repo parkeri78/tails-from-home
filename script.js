@@ -264,12 +264,18 @@ try {
   try {
     // Google can be slow to wake up, so try up to 3 times
     let data = null;
+    try { const old = JSON.parse(localStorage.getItem('tfh-photos') || 'null'); if (old && old.photos && old.photos.length) { showPhotos(old); } } catch (err) {}   // last visit's photos show instantly
     for (let i = 0; i < 3 && !data; i++) {
       try { data = await (await fetch(SCRIPT_URL + '?photos=1')).json(); }
       catch (err) { await new Promise(r => setTimeout(r, 2000)); }
     }
     if (!data) return;
     if (!data.photos || !data.photos.length) return;
+    try { localStorage.setItem('tfh-photos', JSON.stringify(data)); } catch (err) {}
+    if (!gallery.hidden) return;   // already showing last visit's photos: the new mix shows next time (no jump)
+    showPhotos(data);
+  } catch (err) { /* no photos yet: the section just stays hidden */ }
+  function showPhotos(data) {
     const grid = gallery.querySelector('.gallery-grid');
     grid.replaceChildren();
     for (const p of data.photos) {
@@ -284,7 +290,7 @@ try {
       grid.append(fig);
     }
     if (grid.children.length) { gallery.hidden = false; makeCarousel(grid); }
-  } catch (err) { /* no photos yet: the section just stays hidden */ }
+  }
 })();
 
 // Rotating gallery: slides on its own every 4 seconds. Swipe or use the arrows any time.

@@ -20,6 +20,8 @@ function schedule_(d) {
   if (SITTERS.indexOf(d.sitter) === -1) return json_({ ok: false, error: 'pick your name' });
 
   // schedule-list is read-only: reuse the answer for 8 seconds. Any other task clears it first.
+  // These taps never write to the Bookings tab, so it only needs reading once per request.
+  BOOK_CACHE_ON_ = ['schedule-list', 'schedule-yes', 'schedule-plan', 'schedule-setday', 'schedule-claim', 'schedule-drop', 'schedule-confirm', 'schedule-approve', 'schedule-dropall', 'schedule-help', 'schedule-clearcal'].indexOf(d.task) !== -1;
   const cache = CacheService.getScriptCache();
   if (d.task === 'schedule-list') {
     try { const hit = cache.get('schedule-list'); if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON); } catch (err) {}
@@ -49,7 +51,7 @@ function schedule_(d) {
   } catch (err) { console.error('sitter email: ' + err); }
   try { sendAssignedEmails_(); } catch (err) { console.error('assigned emails: ' + err); }
   // keep the Google Calendar copy up to date; if Calendar.gs is missing or fails, the schedule still works
-  if (d.task !== 'schedule-list' && !error) { try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); } }
+  if (d.task !== 'schedule-list' && !error) { syncSoon_(); }
   const out = json_({ ok: !error, error: error, admin: admin, jobs: listJobs_(), sentTo: SENT_TO_, auto: AUTO_SENT_, overlap: OVERLAP_, conflict: CONFLICT_, busyAsked: BUSY_ASKED_, driveNotes: DRIVE_NOTES_ });
   try {
     if (d.task === 'schedule-list') { const t = out.getContent(); if (t.length < 90000) cache.put('schedule-list', t, 8); }
@@ -316,6 +318,7 @@ function acceptBooking_(job, d) {
   sheet.getRange(1, ACCEPTED_BY_COL).setValue('Accepted by').setFontWeight('bold');
   sheet.getRange(stay.row, ACCEPTED_COL).setValue(new Date());
   sheet.getRange(stay.row, ACCEPTED_BY_COL).setValue(d.sitter);
+  BOOK_ROWS_ = null;   // Bookings just changed: the next read must be fresh (auto-confirm happens inside a claim tap)
   try { notifySittersOfAccept_(job); } catch (err) { console.error('sitter emails: ' + err); }   // job details + calendar invite to each sitter
   return '';
 }
@@ -391,7 +394,7 @@ function listJobs_() {
     (byDay[bits[0] + '|' + bits[1]] = byDay[bits[0] + '|' + bits[1]] || []).push({ id: bits[2], sitter: t.sitter, status: t.status, from: t.from, to: t.to });
   });
   const offers = offers_();
-  const rows = bookings_().getDataRange().getValues();
+  const rows = bookingRows_();
   return readStays_(rows)
     .filter(s => s.start && s.end && s.end >= today && s.start <= last)
     .sort((a, b) => a.start.localeCompare(b.start))
@@ -433,6 +436,7 @@ function cantDoStay_(job) {
   const sheet = bookings_();
   sheet.getRange(1, CANCELLED_COL).setValue('Cancelled').setFontWeight('bold');
   sheet.getRange(stay.row, CANCELLED_COL).setValue(new Date());
+  BOOK_ROWS_ = null;
   try { notifySittersOfCancel_(job, 'We told the client we can no longer do this booking.'); } catch (err) { console.error('sitter note: ' + err); }
   return '';
 }
@@ -454,15 +458,17 @@ function busyList_() {
 
 /** The client's address for a stay (column F of the Bookings tab). */
 function addressOf_(stay) {
-  return stay ? String(bookings_().getRange(stay.row, 6).getValue() || '').trim() : '';
+  return stay ? String((bookingRows_()[stay.row - 1] || [])[5] || '').trim() : '';
 }
 
 /** Minutes to drive between two addresses (Google Maps), or null if it can't be worked out. */
 function driveMinutes_(from, to) {
   if (!from || !to) return null;
+  const ck = 'drive-' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, from + '>' + to));
+  try { const hit = CacheService.getScriptCache().get(ck); if (hit) return Number(hit); } catch (err) {}   // same two houses: no need to ask Google Maps again
   try {
     const r = Maps.newDirectionFinder().setOrigin(from).setDestination(to).setMode(Maps.DirectionFinder.Mode.DRIVING).getDirections();
-    if (r.status === 'OK' && r.routes.length) return Math.round(r.routes[0].legs[0].duration.value / 60);
+    if (r.status === 'OK' && r.routes.length) { const m = Math.round(r.routes[0].legs[0].duration.value / 60); try { CacheService.getScriptCache().put(ck, String(m), 21600); } catch (err) {} return m; }
   } catch (err) { console.error('maps: ' + err); }
   return null;
 }

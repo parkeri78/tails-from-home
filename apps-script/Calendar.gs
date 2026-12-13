@@ -198,3 +198,36 @@ function checkRsvps() {
     lock.releaseLock();
   }
 }
+
+
+// ---------- Do slow things AFTER answering the person (speed) ----------
+// The calendar sync and booking emails take seconds. The page doesn't need to wait for them, so we write a
+// note ("do this soon") and a one-time timer runs it a few seconds later, after the person already got their answer.
+function syncSoon_() {
+  try { later_(null); } catch (err) { console.error('syncSoon: ' + err); syncCalendar_(); }   // if the timer can't be made, just do it now
+}
+
+/** Queue one email ('team' or 'client') to send soon, and make sure the calendar syncs too. job = null means: only sync. */
+function later_(job, queueOnly) {
+  const props = PropertiesService.getScriptProperties();
+  let q = []; try { q = JSON.parse(props.getProperty('AFTER_QUEUE') || '[]'); } catch (err) {}
+  if (job) q.push(job);
+  props.setProperty('AFTER_QUEUE', JSON.stringify(q));
+  props.setProperty('SYNC_DIRTY', String(Date.now()));
+  if (queueOnly) return;   // the last call of a request makes the timer
+  if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'afterWork')) ScriptApp.newTrigger('afterWork').timeBased().after(2000).create();
+}
+
+/** Runs by itself a moment after a booking or change: sends the queued emails, then syncs the calendar. */
+function afterWork() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'afterWork').forEach(t => ScriptApp.deleteTrigger(t));
+  const props = PropertiesService.getScriptProperties();
+  let q = []; try { q = JSON.parse(props.getProperty('AFTER_QUEUE') || '[]'); } catch (err) {}
+  props.deleteProperty('AFTER_QUEUE');
+  q.forEach(j => { try { if (j.kind === 'team') sendTeam_(j.mail); else sendClient_(j.mail); } catch (err) { console.error('queued email: ' + err); } });
+  const stamp = props.getProperty('SYNC_DIRTY');
+  if (stamp) {
+    try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); }
+    if (props.getProperty('SYNC_DIRTY') === stamp) props.deleteProperty('SYNC_DIRTY');
+  }
+}
