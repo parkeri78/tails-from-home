@@ -122,7 +122,7 @@
 <div class="topwrap">
   <div class="topbar">
     <button id="hamb" class="hamb" aria-label="Menu" aria-expanded="false">☰</button>
-    <div class="bartitle">Card maker<small>v5</small></div>
+    <div class="bartitle">Card maker<small>v6</small></div>
     <span class="topspace"></span>
   </div>
   <div id="menu" class="menupanel" hidden>
@@ -163,7 +163,8 @@
         <span class="hint">A phone number uses the email saved in our sheet.</span>
       </label>
     </details>
-    <label>Photos (up to 3) <input id="photos" type="file" accept="image/*" multiple></label>
+    <label>Photos (add up to 3, one at a time is fine) <input id="photos" type="file" accept="image/*" multiple></label>
+    <p class="hint" id="photo-hint"></p>
   </section>
 
   <!-- ===== Right side: the finished card ===== -->
@@ -436,18 +437,29 @@ $('rhyme').addEventListener('click', () => {
   refresh();
 });
 
+// Each pick ADDS to the card (up to 3 in total), so you can choose photos one at a time. 'Remove' starts over.
+function photoHint() {
+  const h = $('photo-hint'); h.replaceChildren();
+  if (!pictures.length) return;
+  h.append(pictures.length + ' of 3 photos added. ');
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Remove all';
+  b.style.cssText = 'width:auto;display:inline;margin:0;padding:2px 12px;font-size:.85rem';
+  b.onclick = () => { pictures = []; photoHint(); draw(); };
+  h.append(b);
+}
 $('photos').addEventListener('change', async e => {
-  const files = [...e.target.files].slice(0, 3);
+  const files = [...e.target.files].slice(0, 3 - pictures.length), tooMany = e.target.files.length > files.length;
   const loaded = await Promise.all(files.map(file => new Promise(done => {
     const img = new Image(), url = URL.createObjectURL(file);
     img.onload = () => { URL.revokeObjectURL(url); done(img); };
     img.onerror = () => { URL.revokeObjectURL(url); done(null); };
     img.src = url;
   })));
-  pictures = loaded.filter(Boolean);
-  draw();
-  if (pictures.length < files.length) $('status').textContent = "A photo couldn't open. Try a JPG or a screenshot of it.";
-  else if (e.target.files.length > 3) $('status').textContent = 'Only the first 3 photos are used.';
+  pictures = pictures.concat(loaded.filter(Boolean)).slice(0, 3);
+  e.target.value = '';   // so the same photo can be picked again
+  photoHint(); draw();
+  if (loaded.some(x => !x)) $('status').textContent = "A photo couldn't open. Try a JPG or a screenshot of it.";
+  else if (tooMany) $('status').textContent = 'Only 3 photos fit on a card.';
 });
 
 // ---------- Buttons ----------
