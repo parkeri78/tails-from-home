@@ -467,3 +467,10 @@ select.time10 { font: inherit; }
 .dp-rowlab small { display: block; color: #6b665c; font-size: .8rem; }
 .dp-rowlab b { color: var(--navy); }
 .dp-row button { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--navy); background: #fff; color: var(--navy); font-size: 1.5rem; cursor: pointer; padding: 0; }
+
+/* "check your spam folder" reminder (booking form + thank-you) */
+.spam-note { background: #fff4e0; border-left: 4px solid var(--accent, #9a5f2b); border-radius: 10px; padding: 10px 14px; margin: 14px 0; font-size: .95rem; color: #5a3a10; text-align: left; }
+.thank-you .spam-note { color: #5a3a10; margin: 16px auto 0; max-width: 460px; }
+
+/* small version tag at the top of the page */
+.site-ver { font-size: .7rem; letter-spacing: .08em; color: #e0b88a; opacity: .8; margin-right: auto; margin-left: 10px; align-self: flex-start; padding-top: 4px; }

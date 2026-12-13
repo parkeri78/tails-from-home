@@ -374,7 +374,7 @@ document.querySelectorAll('select.time10').forEach(sel => {
       if (start && last && start !== last && date >= start && date <= last) wrap.classList.add(date === start ? 'rs' : date === last ? 're' : 'rm');
       if (edge) btn.classList.add('end');
       btn.onclick = () => {
-        if (!start || end || date < start) { start = date; end = ''; which = 'start'; } else { end = date; which = 'end'; }
+        if (!start || end || date < start) { start = date; end = ''; } else { end = date; }
         put(); draw();
       };
       wrap.append(btn); grid.append(wrap);
