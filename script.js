@@ -285,6 +285,7 @@ try {
       img.src = 'https://drive.google.com/thumbnail?id=' + p.id + '&sz=w400';
       img.alt = p.caption ? p.caption + ' at Tails From Home' : 'A pet we cared for';
       img.loading = 'lazy';
+      img.addEventListener('error', () => { fig.remove(); if (!grid.querySelector('figure')) gallery.hidden = true; });   // a photo that can't load just disappears (no broken-picture icon)
       fig.append(img);
       if (p.caption) { const cap = document.createElement('figcaption'); cap.textContent = p.caption; fig.append(cap); }
       grid.append(fig);
