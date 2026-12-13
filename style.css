@@ -502,3 +502,7 @@ button, .btn, select, input[type="checkbox"], input[type="radio"] { touch-action
   .sticky-book.off { opacity: 0; transform: translateY(20px); pointer-events: none; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .sticky-book { transition: none; } }
+
+.meet-when { margin-top: 14px; }
+.meet-when[hidden] { display: none; }
+.booking-form input[type="date"] { width: 100%; -webkit-appearance: none; appearance: none; background: #fff; }

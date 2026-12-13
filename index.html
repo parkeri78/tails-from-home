@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Lato:wght@400;700&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=110">
 </head>
 <body>
 
@@ -33,7 +33,7 @@
         <span class="brand-bottom">HOME</span>
       </span>
     </a>
-    <span class="site-ver">v108</span>
+    <span class="site-ver">v110</span>
     <nav>
       <a href="#services">Services</a>
       <a href="#prices">Prices</a>
@@ -257,12 +257,6 @@
   </div>
 </section>
 
-<section class="banner">
-  <div class="wrap center">
-    <p class="banner-text">Enjoy your time away.<br>We've got things covered at home!</p>
-    <a href="#book" class="btn btn-light">Request a Booking</a>
-  </div>
-</section>
 
 <!-- ============ PET PHOTOS ============
      Hidden until we have photos. To turn it on:
@@ -446,6 +440,17 @@
           <label class="choice"><input type="radio" name="meet_and_greet" value="Yes, free meet and greet first" checked><span><strong>Yes, meet first</strong><br><small>Free, no cost</small></span></label>
           <label class="choice"><input type="radio" name="meet_and_greet" value="No, start the day I leave"><span><strong>No, just start</strong><br><small>The day you leave</small></span></label>
         </div>
+        <div id="meet-when" class="meet-when">
+          <p class="hint">Pick a day and time that work for you. We'll confirm it, or suggest another.</p>
+          <div class="form-row">
+            <label>Meet &amp; greet day
+              <input type="date" name="meet_date" id="meet-date" required>
+            </label>
+            <label>Time
+              <select name="meet_time" id="meet-time" required></select>
+            </label>
+          </div>
+        </div>
       </fieldset>
 
       <label>Anything else we should know?
@@ -458,7 +463,7 @@
       </label>
 
       <p class="error" id="form-error" hidden></p>
-      <p class="spam-note">📬 <strong>Watch your inbox.</strong> Our emails sometimes land in <strong>Spam / Junk</strong>. After you send this, check there too. If you find us, tap <strong>"Not spam"</strong> so you get our yes.</p>
+      <p class="spam-note">📬 <strong>Don't miss our emails.</strong> After you send this, we'll email you. If you don't see it, check your <strong>Spam / Junk</strong> folder and tap <strong>"Not spam"</strong>.</p>
       <button type="submit" class="btn btn-full" id="submit-btn">Submit Request</button>
     </form>
 
@@ -467,7 +472,7 @@
       <div class="thank-you-icon">🐾</div>
       <h3>Thank you<span id="thank-name"></span>!</h3>
       <p>We got your request and will reach out soon to confirm.</p>
-      <p class="spam-note">📬 <strong>Check your email now.</strong> We sent you a note. If you don't see it in a minute, look in your <strong>Spam / Junk</strong> folder and tap <strong>"Not spam"</strong>. Our yes will come to the same place.</p>
+      <p class="spam-note">📬 <strong>Don't miss our emails.</strong> We just emailed you. If you don't see it in a minute, check your <strong>Spam / Junk</strong> folder and tap <strong>"Not spam"</strong>.</p>
     </div>
   </div>
 </section>
@@ -498,6 +503,6 @@
 </footer>
 
 <a href="#book" class="sticky-book" id="sticky-book">Request a Booking</a>
-<script src="script.js"></script>
+<script src="script.js?v=110"></script>
 </body>
 </html>
