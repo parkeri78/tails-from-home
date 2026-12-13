@@ -122,7 +122,7 @@
 <div class="topwrap">
   <div class="topbar">
     <button id="hamb" class="hamb" aria-label="Menu" aria-expanded="false">☰</button>
-    <div class="bartitle">Card maker<small>v4</small></div>
+    <div class="bartitle">Card maker<small>v5</small></div>
     <span class="topspace"></span>
   </div>
   <div id="menu" class="menupanel" hidden>
@@ -164,10 +164,6 @@
       </label>
     </details>
     <label>Photos (up to 3) <input id="photos" type="file" accept="image/*" multiple></label>
-    <label>One line about the pet <span class="hint">(optional, goes in the email)</span>
-      <input id="note" maxlength="150" placeholder="Newt loved the long walk by the creek!">
-      <span class="hint" id="note-hint"></span>
-    </label>
   </section>
 
   <!-- ===== Right side: the finished card ===== -->
@@ -262,12 +258,11 @@ function stayDates() {
 // The email is written for the sitter, so it's the same style every time
 function emailText() {
   const card = CARDS[$('type').value];
-  const dates = stayDates(), note = $('note').value.trim();
+  const dates = stayDates();
   return [
     'Hi ' + ($('client').value.trim() || 'there') + ',',
     card.opening(petNames()) + (dates ? '\nOur stay: ' + dates : ''),
     rhyme(),
-    note,
     'With love,\n' + (isThanks() ? $('sitter').value + '\nTails From Home' : 'The Tails From Home Family')
   ].filter(Boolean).join('\n\n');
 }
@@ -435,25 +430,6 @@ $('sitter').addEventListener('change', () => {
   loadStays();
 });
 $('code').addEventListener('change', loadStays);
-
-// One line about the pet: when you finish typing, AI makes it warm + fun (you can still edit it, or undo)
-let noteBefore = '', noteDone = '';
-$('note').addEventListener('change', async () => {
-  const text = $('note').value.trim(), hint = $('note-hint'), code = $('code').value.trim();
-  if (!text || text === noteDone || !code) return;
-  noteBefore = text; hint.textContent = '✨ Making it fun...';
-  try {
-    const data = await askSheet({ task: 'polish', code, text, pets: $('pets').value.trim() });
-    if (data.ok && $('note').value.trim() === text) {
-      $('note').value = noteDone = data.text; hint.textContent = '';
-      const undo = document.createElement('button'); undo.type = 'button'; undo.textContent = 'Undo';
-      undo.style.cssText = 'width:auto;display:inline;margin:0 0 0 8px;padding:2px 12px;font-size:.85rem';
-      undo.onclick = () => { $('note').value = noteBefore; noteDone = noteBefore; hint.textContent = ''; refresh(); };
-      hint.append('✨ Made it fun. Edit it if you like.', undo);
-      refresh();
-    } else hint.textContent = '';
-  } catch (err) { hint.textContent = ''; }
-});
 
 $('rhyme').addEventListener('click', () => {
   rhymeNumber = (rhymeNumber + 1) % CARDS[$('type').value].rhymes.length;

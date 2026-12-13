@@ -36,9 +36,6 @@ function sendCard_(d) {
   // The schedule page (see Schedule.gs)
   if (String(d.task).indexOf('schedule-') === 0) return schedule_(d);
 
-  // The card page: "make my one line about the pet nicer" (uses an AI key kept in Script properties, never in the code)
-  if (d.task === 'polish') return json_(polishNote_(d));
-
   // The card page asking "which stays can I send a card for?"
   if (d.task === 'list') return json_({ ok: true, stays: listStays_(d.sitter) });
 
@@ -64,15 +61,7 @@ function sendCard_(d) {
   // 4. Send it
   const subject = String(d.subject || 'A card from Tails From Home').slice(0, 150);
   const message = String(d.message || '').slice(0, 3000);
-  const safe = message.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
-  MailApp.sendEmail({
-    to: to,
-    subject: subject,
-    body: message,
-    htmlBody: '<p>' + safe + '</p><img src="cid:card" alt="Tails From Home card" style="max-width:100%;width:540px">',
-    inlineImages: { card: blob },
-    name: 'Tails From Home'
-  });
+  sendClient_({ to: to, subject: subject, body: message, inlineImages: { card: blob } });   // same cream card + logo as all our other emails
 
   // 5. Keep a record. The email is already gone, so a problem here must not look like "not sent".
   try {
@@ -192,33 +181,4 @@ function emailForPhone_(value) {
   const phone = cleanPhone_(value);
   const found = validPhone_(phone) ? findCustomer_(phone) : null;
   return found ? String(found.values[2]).trim() : '';
-}
-
-/**
- * Takes the sitter's rough line about the pet and makes it short, warm and fun (AI).
- * Needs Script property ANTHROPIC_API_KEY. Without it (or if anything fails) the page just keeps the sitter's own words.
- * Only the one line and the pet names are sent. Limit: 60 per hour.
- */
-function polishNote_(d) {
-  const key = PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY');
-  if (!key) return { ok: false, error: 'no ai key' };
-  const text = clean_(d.text).slice(0, 300), pets = clean_(d.pets).slice(0, 60);
-  if (!text) return { ok: false, error: 'empty' };
-  const cache = CacheService.getScriptCache(), n = Number(cache.get('polish-count') || 0);
-  if (n >= 60) return { ok: false, error: 'busy' };
-  cache.put('polish-count', String(n + 1), 3600);
-  try {
-    const res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
-      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-      payload: JSON.stringify({
-        model: 'claude-haiku-5-5', max_tokens: 120,
-        system: 'You help a family pet-sitting business write one short line for a thank-you card. Rewrite the sitter\'s note so it is warm, upbeat and a little playful. Keep every fact from the note and add none. One or two short sentences, under 140 characters, no hashtags, at most one emoji. Reply with only the line.',
-        messages: [{ role: 'user', content: 'Pet name(s): ' + pets + '\nSitter note: ' + text }]
-      })
-    });
-    if (res.getResponseCode() !== 200) { console.error('polish: ' + res.getContentText().slice(0, 200)); return { ok: false, error: 'ai failed' }; }
-    const out = String((JSON.parse(res.getContentText()).content || [{}])[0].text || '').trim().replace(/^["']|["']$/g, '').slice(0, 150);
-    return out ? { ok: true, text: out } : { ok: false, error: 'ai failed' };
-  } catch (err) { console.error('polish: ' + err); return { ok: false, error: 'ai failed' }; }
 }

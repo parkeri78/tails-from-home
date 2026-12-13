@@ -195,10 +195,11 @@ function sendClient_(o) {
   }).join('');
   MailApp.sendEmail({
     to: o.to, name: 'Tails From Home', replyTo: Session.getEffectiveUser().getEmail(),
-    subject: String(o.subject).replace(/[^\x20-\x7E]/g, '').trim(), body: o.body,
+    subject: String(o.subject).replace(/[^\x20-\x7E]/g, '').trim(), body: o.body, inlineImages: o.inlineImages,
     htmlBody: '<div style="background:' + SAND + ';padding:16px 12px"><div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;font:16px/1.5 Lato,Arial,sans-serif;color:#2a2a2a">' +
       '<div style="height:6px;background:' + CARAMEL + '"></div><div style="background:' + NAVY + ';text-align:center;padding:18px 0 14px"><div style="display:inline-block;background:#fffdf9;border-radius:12px;padding:8px 14px"><img src="https://parkeri78.github.io/tails-from-home/photos/card-logo.png" alt="Tails From Home" width="140" style="max-width:55%;height:auto"></div></div>' +
       '<div style="padding:22px 22px 18px">' + out + '</div>' +
+      (o.inlineImages ? '<div style="padding:0 22px 22px;text-align:center"><img src="cid:card" alt="Tails From Home card" style="width:100%;max-width:476px;height:auto;border-radius:12px"></div>' : '') +
       '<div style="padding:14px 22px 20px;text-align:center;border-top:1px dashed #e0d2bb;font:italic 17px ' + SERIF + ';color:' + CARAMEL + '">&#128062; Every tail deserves to feel at home &#128062;</div></div></div>'
   });
 }
