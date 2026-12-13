@@ -19,18 +19,14 @@ const DAYS_BACK = 7;                    // a thank-you is sent within a week of 
 function sendCard_(d) {
   // 1. Check the family passcode
   const props = PropertiesService.getScriptProperties();
-  const code = props.getProperty('FAMILY_CODE'), adminSecret = props.getProperty('ADMIN_CODE');
-  // The schedule page also lets Mom + Parker in with just the ADMIN passcode (no family passcode needed)
-  const adminOnly = String(d.task).indexOf('schedule-') === 0 && adminSecret && adminSecret.length >= 8 && String(d.adminCode || '') === adminSecret;
+  const code = props.getProperty('FAMILY_CODE');
   const cache = CacheService.getScriptCache();
-  if (!adminOnly) {
-    if (!code || code.length < 8) return json_({ ok: false, error: 'not set up' });
-    const wrong = Number(cache.get('wrong-codes') || 0);
-    if (wrong >= MAX_WRONG_CODES) return json_({ ok: false, error: 'locked' });
-    if (String(d.code || '') !== code) {
-      cache.put('wrong-codes', String(wrong + 1), 3600);
-      return json_({ ok: false, error: 'bad code' });
-    }
+  if (!code || code.length < 8) return json_({ ok: false, error: 'not set up' });
+  const wrong = Number(cache.get('wrong-codes') || 0);
+  if (wrong >= MAX_WRONG_CODES) return json_({ ok: false, error: 'locked' });
+  if (String(d.code || '') !== code) {
+    cache.put('wrong-codes', String(wrong + 1), 3600);
+    return json_({ ok: false, error: 'bad code' });
   }
 
   // The schedule page (see Schedule.gs)
@@ -82,8 +78,11 @@ function sendCard_(d) {
 }
 
 /** The Bookings tab, with the Sitter drop-down and "Thank-you sent" column added. */
+let BOOKINGS_READY_ = false;   // the header + drop-down setup below only needs to run once per request (it is slow)
 function bookings_() {
   const sheet = sheet_('Bookings', BOOKING_HEADERS);
+  if (BOOKINGS_READY_) return sheet;
+  BOOKINGS_READY_ = true;
   sheet.getRange(1, SITTER_COL, 1, 2).setValues([['Sitter', 'Thank-you sent']]).setFontWeight('bold');
   sheet.getRange(1, CANCELLED_COL, 1, 2).setValues([['Cancelled', 'Change request']]).setFontWeight('bold');
   const dropdown = SpreadsheetApp.newDataValidation().requireValueInList(SITTERS, true).build();

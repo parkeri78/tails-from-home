@@ -2,17 +2,14 @@
  * Tails From Home: family schedule
  *
  * Add this as a THIRD file in Apps Script (name it Schedule).
- * Admin passcode (Mom + Parker only), set in Project Settings -> Script properties:
- *   Property: ADMIN_CODE    Value: 8 or more characters, different from FAMILY_CODE
+ * Everyone with the family passcode (FAMILY_CODE) can do everything here.
  *
- * Jobs come from the Bookings tab. Each day has four parts: Morning, Afternoon,
- * Night, and Overnight (overnight at the client's house).
- * The "Schedule" tab has one row for every part that someone has taken.
+ * Jobs come from the Bookings tab. Each day has time blocks (like 7:00 AM to 10:00 PM) that sitters sign up for.
+ * The "Schedule" tab has one row for every block that someone has taken.
  */
 
 const SCHEDULE_HEADERS = ['Key', 'Date', 'Half', 'Sitter', 'Status', 'Client', 'Pets', 'Updated', 'From (min)', 'To (min)'];
 // Times are saved as minutes after midnight. 420 = 7:00 AM. Past 1440 means the next day (1860 = 7:00 AM next day).
-const PARTS = ['Morning', 'Afternoon', 'Night', 'Overnight'];
 const DAYS_AHEAD = 365;     // far enough ahead that early requests can still be accepted
 const ACCEPTED_COL = 15;    // Bookings tab column O: when the "Yes, we can do it!" email was sent
 const ACCEPTED_BY_COL = 16; // column P: who accepted it

@@ -50,9 +50,6 @@
   .tabs button { position: relative; }
   .badge { position: absolute; top: 2px; right: 6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #d92d20; color: #fff; font-size: .72rem; line-height: 20px; text-align: center; }
   .tabs button.on { background: var(--navy); color: #fff; }
-  .calnav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-  .calnav h2 { margin: 0; }
-  .calnav button { padding: 8px 14px; font-size: 1.2rem; }
   .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
   .dow { text-align: center; font-size: .75rem; font-weight: 700; color: #5d5a54; }
   .cell { min-height: 64px; padding: 3px; background: #fff; border: 1px solid #e4e7ec; border-radius: 6px;
@@ -65,7 +62,6 @@
   button.scell { cursor: pointer; }
   .scell.out { opacity: .5; background: #f3efe8; }
   .scell.out .bar i { height: 5px; }
-  .scell.omine .n::after { content: ' ★'; color: var(--navy); }
   .scell.needs { background: #f1f3f6; border: 2px dashed #e0a100; }
   .scell.needs .pn { color: #b00020; font-weight: 700; }
   .calmonth { margin: 12px 0 6px; font-size: 1.1rem; color: var(--navy); }
@@ -84,21 +80,12 @@
   .picker select { width: auto; margin: 0; padding: 6px; }
   .picker .row { display: block; }
   .srow { margin-bottom: 14px; }
-  .srow .tval { float: right; font-size: 1.15em; color: #5b7a99; }
-  .wheels { position: relative; display: flex; justify-content: center; align-items: center; gap: 4px; background: #fff; border-radius: 10px; margin-top: 6px; }
-  .wheel { height: 120px; width: 70px; overflow-y: scroll; scroll-snap-type: y mandatory; padding: 40px 0; box-sizing: border-box; scrollbar-width: none; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
-  .wheel::-webkit-scrollbar { display: none; }
-  .wi { height: 40px; line-height: 40px; text-align: center; font-size: 1.4em; scroll-snap-align: center; }
-  .colon { font-size: 1.4em; font-weight: bold; }
-  .band { position: absolute; left: 8px; right: 8px; top: 40px; height: 40px; border-top: 2px solid #5b7a99; border-bottom: 2px solid #5b7a99; background: rgba(154,95,43,.08); pointer-events: none; border-radius: 6px; }
   .alert { color: #b00020; font-weight: 700; font-size: .9rem; margin: 4px 0; }
   .cell.warn { border-color: #b00020; }
   /* Phone: big tap targets, nothing wider than the screen */
   html { -webkit-text-size-adjust: 100%; }
   button { min-height: 44px; }
   .cell { min-height: 72px; touch-action: manipulation; }
-  .wheel { width: 76px; }
-  .wi { font-size: 1.5em; }
   @media (max-width: 520px) {
     main { padding: 12px; }
     .card { padding: 12px; }
@@ -108,7 +95,6 @@
     .picker .actions button { flex: 1; min-height: 48px; }
     .legend { font-size: .8rem; gap: 4px 10px; }
     .pn { font-size: .55rem; }
-    .calnav button { min-width: 48px; }
   }
   /* Simple one-thing-per-screen look */
   body { font-size: 18px; }
@@ -122,47 +108,24 @@
   .big span { display: block; color: #5d5a54; font-size: .95rem; }
   .big .ok { color: var(--green); font-weight: 700; }
   .big .need { color: var(--accent); font-weight: 700; }
-  .backbtn { margin-bottom: 12px; }
   .part { background: #fff; border: 2px solid #e4e7ec; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
   .part.mine { border-color: var(--green); }
   .part.gone { background: #f3efe8; }
-  .daychips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
-  .daychip { width: auto !important; margin: 0 !important; min-height: 48px !important; padding: 6px 12px !important; background: #fff !important; color: var(--navy) !important; border: 2px solid #c9bba5 !important; border-radius: 12px; text-align: left; }
-  .daychip strong { display: block; font-size: .95rem; }
-  .daychip span { display: block; font-size: .78rem; font-weight: 400; }
-  .daychips { flex-direction: column; }
-  .daychip { display: flex !important; align-items: center; gap: 12px; width: 100% !important; min-height: 56px !important; }
-  .daychip .cbx { font-size: 1.8rem; line-height: 1; }
-  .daychip .ctxt strong { font-size: 1.05rem; }
-  .daychip .ctxt span { font-size: .9rem; }
-  .daychip.on { background: var(--navy) !important; color: #fff !important; border-color: var(--navy) !important; }
-  .daychip.active { outline: 3px solid var(--accent); }
-  .daypanel { margin-bottom: 10px; }
   .mydate { font-weight: 700; color: var(--navy); margin: 10px 0 2px; }
-  .planrow { padding: 8px 0; border-top: 1px solid #e4e7ec; }
-  .plandate { display: flex; align-items: center; gap: 10px; }
-  .plandate input { width: 24px; height: 24px; margin: 0; flex: none; }
-  .plandate button { flex: 1; text-align: left; min-height: 48px; width: auto; }
-  .plandate strong { display: block; color: var(--navy); }
-  .planhint { display: block; font-weight: 400; font-size: .85rem; color: #5d5a54; }
-  .planrow label { margin: 0 0 6px; }
   .planhrs { display: flex; align-items: center; gap: 8px; }
   .planhrs select { margin-top: 0; }
-  .planrow > button.plain { width: auto; margin-top: 4px; min-height: 40px; }
   .planhrs button { width: auto; margin: 0; min-height: 40px; padding: 4px 12px; }
   .plan > button { width: 100%; margin-top: 10px; }
   .part .dayhead { margin-top: 0; font-size: 1rem; display: block; width: 100%; text-align: left; background: none; color: #2a2a2a; border: 0; padding: 0; margin: 0; min-height: 0; font: inherit; cursor: pointer; }
   .dayhead strong { display: block; font-size: 1.15rem; color: var(--navy); }
   .dayhead span { display: block; font-size: .95rem; margin-top: 2px; }
   .dayhead .wish { color: var(--navy); font-weight: 700; }
-  .dayhead .tapme { color: var(--accent); font-weight: 700; margin-top: 6px; }
   .whobox { margin-top: 10px; border-top: 1px solid #e4e7ec; padding-top: 8px; }
   .sum { font-weight: 700; color: var(--navy); margin: 6px 0; }
   .part h3 { margin: 0; font-size: 1.15rem; color: var(--navy); }
   .part .hrs { margin: 2px 0 10px; color: #5d5a54; }
   .part button { width: 100%; margin-top: 8px; min-height: 52px; font-size: 1rem; }
   .part select { margin-top: 8px; }
-  .settings { margin-top: 28px; padding-top: 12px; border-top: 1px solid #e4e7ec; }
   .blk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #f0e6d6; }
   .blk .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
   .blk .dot.waiting { border: 2px dashed #555; background: #fff !important; }
@@ -177,11 +140,6 @@
   #status { min-height: 1.5em; font-weight: 700; text-align: center; }
   /* Phone-app look: a tab bar stuck to the bottom */
   body { padding-bottom: 76px; padding-top: env(safe-area-inset-top); }
-  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; background: #fff; border-top: 1px solid #e4e7ec;
-            padding-bottom: env(safe-area-inset-bottom); }
-  .tabbar a { flex: 1; text-align: center; padding: 10px 4px 8px; text-decoration: none; color: #5d5a54; font: 700 .85rem Lato, sans-serif; min-height: 56px; }
-  .tabbar a span { display: flex; justify-content: center; font-size: 1.4rem; line-height: 1.1; }
-  .tabbar a.on { color: #0d2845; box-shadow: inset 0 3px 0 #5b7a99; }
 details.more { margin-top: 10px; }
 details.more > summary { cursor: pointer; font-weight: 600; padding: 10px 12px; border: 1px solid #ccc; border-radius: 10px; list-style: none; }
 details.more > summary::-webkit-details-marker { display: none; }
@@ -198,8 +156,6 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .dayrow .planhrs { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
   .dayrow .planhrs select { flex: 1; width: auto; margin: 0; min-width: 0; }
   .helprow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; margin-bottom: 6px; border: 2px solid #e4e7ec; }
-  .seg { display: flex; gap: 6px; }
-  .seg button { flex: 1; min-height: 44px; font-size: .85rem; }
   .xbtn { padding: 4px 10px; min-height: 40px; }
   .linkish { border: 0 !important; background: transparent !important; color: var(--accent) !important; padding: 4px 0; min-height: 36px; font-size: .85rem; }
   .sharedhrs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; font-size: .9rem; }
@@ -220,7 +176,6 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .staybody { border-color: var(--navy); }
   .daybox { border-color: var(--navy); }
   .dayrow.on { border-color: var(--green); background: #f4faf5; }
-  .seg button:not(.plain) { background: var(--navy); }
   .big .ok { color: var(--green); }
   .big .need { color: var(--accent); }
   /* ---- Polish ---- */
@@ -264,9 +219,6 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .tabs { border-bottom: 1px solid #e6e0d4; gap: 0; padding: 4px 0 0; background: #faf8f4; }
   .tabs button { background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; color: #6b665c; font-size: 1rem; min-height: 44px; }
   .tabs button.on { background: transparent; color: var(--navy); border-bottom-color: var(--navy); }
-  .seg { gap: 0; border: 1px solid #cfc7b8; border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
-  .seg button { border: 0; border-radius: 0; min-height: 40px; background: #fff; color: #6b665c; }
-  .seg button:not(.plain) { background: var(--navy); color: #fff; }
   .cell { border-radius: 8px; border-color: #ece6da; }
   .svc { display: flex; gap: 3px; margin-top: 3px; color: #1b3357; opacity: .75; }
   .key svg { vertical-align: -2px; color: #1b3357; }
@@ -306,10 +258,6 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .tabs { background: #e3e3e8; border-radius: 10px; padding: 2px; margin: 8px 0 14px; position: sticky; }
   .tabs button { background: transparent; }
   .tabs button.on { background: #fff; }
-  .seg { border: 0; background: #e3e3e8; padding: 2px; border-radius: 10px; }
-  .seg button { background: transparent; color: #1c1c1e; border-radius: 8px; min-height: 34px; }
-  .seg button:not(.plain) { background: #fff; color: #1c1c1e; box-shadow: 0 1px 4px #0003; }
-  .tabbar a.on, nav.tabbar .on { color: #007aff; }
   /* inputs */
   input, select { border: 0; background: #e9e9ee; border-radius: 10px; }
   .dayrow { border: 0; background: #fff; border-radius: 12px; }
@@ -320,7 +268,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .cell.today .n { background: #ff3b30; color: #fff; border-radius: 50%; width: 22px; height: 22px; line-height: 22px; text-align: center; padding: 0; }
   .cell.sel { outline: 2px solid #007aff; }
   .cell.needs { background: #fff8db; border: 1px dashed #ffcc00; }
-  .cell.mine .n::after, .scell.omine .n::after { color: #007aff; }
+  .cell.mine .n::after { color: #007aff; }
   .cell.mine { border: 2px solid #007aff; }
   .scell.needs { background: #fff8db; border: 1px dashed #ffcc00; }
   .bar i { border: 0; border-radius: 4px; }
@@ -346,11 +294,11 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   button.plain { background: #eceff3; color: #1b3357; border: 0; }
   button.bigyes { background: #5a6b4e; border-radius: 999px; }
   button.linkish { color: #5b7a99 !important; }
-  .tabs, .seg { background: #eef0f3; }
-  .tabs button, .seg button { background: transparent; color: #1b3357; border-radius: 999px; }
-  .tabs button.on, .seg button:not(.plain) { background: #ffffff; color: #1b3357; box-shadow: 0 1px 4px #1b335733; border-radius: 999px; }
+  .tabs { background: #eef0f3; }
+  .tabs button { background: transparent; color: #1b3357; border-radius: 999px; }
+  .tabs button.on { background: #ffffff; color: #1b3357; box-shadow: 0 1px 4px #1b335733; border-radius: 999px; }
   .tabs button:first-child, .tabs button:last-child { border-radius: 999px; }
-  .tabs, .seg { border-radius: 999px; }
+  .tabs { border-radius: 999px; }
   input, select { background: #ffffff; border: 1px solid #d9dde3; }
   .dayrow { background: #ffffff; }
   .dayrow.on { box-shadow: inset 4px 0 0 #5a6b4e; }
@@ -359,14 +307,13 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .cell.today .n { background: #5b7a99; }
   .cell.sel { outline: 2px solid #1b3357; }
   .cell.mine { border: 2px solid #1b3357; }
-  .cell.mine .n::after, .scell.omine .n::after { color: #1b3357; }
+  .cell.mine .n::after { color: #1b3357; }
   .cell.needs, .scell.needs { background: #f1f3f6; border: 1px dashed #9aa5b4; }
   .dow { color: #5b7a99; }
-  .tabbar a.on, nav.tabbar .on { color: #1b3357; }
   .picker { background: #eceff3; }
 
   /* ---- One font system (same as booking site): Lato for text, Cormorant Garamond for big titles ---- */
-  body, input, select, button, textarea, label, summary, p, span, strong, b, small, .big, .big strong, .part, .dayhead, .tabbar a, .cell, .legend { font-family: Lato, 'Segoe UI', sans-serif; }
+  body, input, select, button, textarea, label, summary, p, span, strong, b, small, .big, .big strong, .part, .dayhead, .cell, .legend { font-family: Lato, 'Segoe UI', sans-serif; }
   h1, h2, .calmonth { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; letter-spacing: 0; }
   h3 { font-family: Lato, 'Segoe UI', sans-serif; font-weight: 700; }
   h2 { font-size: 1.7rem; margin: 6px 0 10px; }
@@ -384,7 +331,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   header h1 { font-size: 2.2rem; }
   h2, .calmonth { font-size: 1.6rem; }
   label, .big, .part, .card { font-size: 1rem; }
-  .small, .hint, .legend, .planhint { font-size: .9rem; }
+  .small, .hint, .legend { font-size: .9rem; }
   select, input { font-size: 1rem; font-weight: 600; }
 
   /* ---- Day panel = bottom sheet (no more splitting the calendar in half) ---- */
@@ -394,20 +341,16 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .daybox.sheet > h2 { padding-right: 90px; }
   .part .dayhead .need, .dayhead .need { color: #5b7a99; font-weight: 700; }
   button.danger { color: #b3261e; background: transparent; border: 1px solid #e3b5b1; }
-  .legend b.mineSw { background: #ffffff; border: 2px solid #1b3357; }
 
   /* ---- Dark mode: follows the phone / Chrome setting. Warm charcoal + cream text, same brand. ---- */
   @media (prefers-color-scheme: dark) {
     :root { --navy: #e9dfc9; --cream: #15181d; --accent: #8fb4e0; --green: #8fb07a; --blue: #e9dfc9; color-scheme: dark; }
     body { background: #15181d; color: #f1ebe0; }
     header { background: #15181d; }
-    header h1, h2, h3, .calmonth, .mydate, .sum, .part h3, .dayhead strong, .dayhead .wish, .planhead, .plandate strong, .big strong { color: #f1ebe0; }
-    .small, .big span, .dow, .legend, .part .hrs, .planhint, .blk .btext span { color: #a9a396; }
+    header h1, h2, h3, .calmonth, .mydate, .sum, .part h3, .dayhead strong, .dayhead .wish, .big strong { color: #f1ebe0; }
+    .small, .big span, .dow, .legend, .part .hrs, .blk .btext span { color: #a9a396; }
     .dow { color: #8fb4e0; }
-    .card, .part, .big, .daybox, .staybody, .cell, .dayrow, .wheels, .tabbar { background: #1f242b; border-color: #333b46; }
-    .tabbar { border-top: 1px solid #333b46; }
-    .tabbar a { color: #a9a396; }
-    .tabbar a.on, nav.tabbar .on { color: #8fb4e0; box-shadow: inset 0 3px 0 #8fb4e0; }
+    .card, .part, .big, .daybox, .staybody, .cell, .dayrow { background: #1f242b; border-color: #333b46; }
     .card, .part, .big, .daybox, .staybody { box-shadow: none; }
     .staybody { box-shadow: 0 0 0 2px #e9dfc933; }
     .big.open { box-shadow: 0 0 0 2px #8fb4e0; }
@@ -418,31 +361,28 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
     button.plain { background: #2b323b; color: #f1ebe0; }
     button.bigyes { background: #6f9460; color: #fff; }
     button.linkish { color: #8fb4e0 !important; }
-    .tabs, .seg { background: #262c34; }
-    .tabs button, .seg button { background: transparent; color: #d9d2c4; }
-    .tabs button.on, .seg button:not(.plain) { background: #3a424d; color: #f1ebe0; box-shadow: none; }
+    .tabs { background: #262c34; }
+    .tabs button { background: transparent; color: #d9d2c4; }
+    .tabs button.on { background: #3a424d; color: #f1ebe0; box-shadow: none; }
     input, select { background: #262c34; color: #f1ebe0; border: 1px solid #3a424d; }
     ::placeholder { color: #7d776b; }
     details.more > summary { background: #262c34; color: #f1ebe0; border: 0; }
     .cell.mine { border-color: #8fb4e0; }
     .cell.sel { outline-color: #8fb4e0; }
-    .cell.mine .n::after, .scell.omine .n::after { color: #8fb4e0; }
+    .cell.mine .n::after { color: #8fb4e0; }
     .cell.today .n { background: #8fb4e0; color: #1a1208; }
     .cell { color: #f1ebe0; }
     .scell.out { background: #181c21; opacity: .55; }
     .cell.needs, .scell.needs { background: #262c34; border: 1px dashed #9aa5b4; }
     .scell.needs .pn, .alert { color: #ff8a80; }
     .picker { background: #262c34; }
-    .picker .chip, .daychip { background: #262c34 !important; color: #f1ebe0 !important; border-color: #3a424d !important; }
-    .chip.on, .daychip.on { background: #8fb4e0 !important; color: #1a1208 !important; border-color: #8fb4e0 !important; }
+    .picker .chip { background: #262c34 !important; color: #f1ebe0 !important; border-color: #3a424d !important; }
+    .chip.on { background: #8fb4e0 !important; color: #1a1208 !important; border-color: #8fb4e0 !important; }
     .dayrow.on { background: #1f242b; box-shadow: inset 4px 0 0 #8fb07a; }
     .dayrow .tick { color: #f1ebe0; }
     .part.gone, .slot.taken { background: #181c21; }
     .part.mine { border-color: #8fb07a; }
-    .day, .planrow, .whobox, .blk, .slot { border-color: #333b46; }
-    .band { border-color: #8fb4e0; background: rgba(224,169,100,.12); }
-    .wi { color: #f1ebe0; }
-    .srow .tval { color: #8fb4e0; }
+    .day, .whobox, .blk, .slot { border-color: #333b46; }
     .svc, .key svg { color: #f1ebe0; }
     .savebar { background: linear-gradient(transparent, #15181d 30%); }
     .blk .dot.waiting { background: #1f242b !important; border-color: #a9a396; }
@@ -458,17 +398,13 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
     header, header h1 { background: #15181d; color: #f1ebe0; }
     .cell.needs, .scell.needs { background: #262c34; border: 1px dashed #5a6677; }
     .cell.mine { border: 2px solid #c9b28f; }
-    .cell.mine .n::after, .scell.omine .n::after { color: #c9b28f; }
+    .cell.mine .n::after { color: #c9b28f; }
     .legend b.nobody { background: #262c34; border: 1px dashed #5a6677; }
     .part .dayhead { color: #f1ebe0; }
     .dayhead .need, .part .dayhead .need { color: #8fb4e0; }
     .daybox.sheet { background: #1f242b; border-color: #333b46; box-shadow: 0 -6px 24px #000a; }
     button.danger { color: #ff8a80; background: transparent; border-color: #6b3b38; }
-    .legend b.mineSw { background: #1f242b; border: 2px solid #c9b28f; }
   }
-  /* v76: dates-changed look + cancelled box */
-  .big.changedb { background: #eef2f7; border-color: #b8c4d4; border-left: 8px solid #1b3357; }
-  .big.changedb strong { color: #1b3357; }
   .card.changed { background: #eef2f7; border: 2px solid #b8c4d4; border-left: 8px solid #1b3357; }
   .card.changed h2 { color: #1b3357; }
   .card.changed .was { text-decoration: line-through; opacity: .6; }
@@ -482,8 +418,6 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .card.cancelled .slot { background: #fff; border-radius: 12px; padding: 8px 10px; }
   .card.cancelled .restore { background: var(--green); color: #fff; border: 0; border-radius: 12px; font-weight: 700; }
   @media (prefers-color-scheme: dark) {
-    .big.changedb { background: #262c34; border-color: #6e5328; border-left-color: #8fb4e0; }
-    .big.changedb strong { color: #cfe0f5; }
     .card.changed { background: #262c34; border-color: #6e5328; border-left-color: #8fb4e0; }
     .card.changed h2 { color: #cfe0f5; }
     .scell.newday { background: #2c3440; border-color: #8fb4e0 !important; }
@@ -522,16 +456,12 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .chip.needs { background: #f1f3f6; }
   .chip.on { box-shadow: inset 0 0 0 2px var(--navy); }
   .chip b { display: block; font-size: .95rem; }
-  .chip .dots { display: flex; gap: 2px; justify-content: center; margin-top: 3px; min-height: 6px; }
-  .chip .dots i { width: 6px; height: 6px; border-radius: 50%; }
-  .movednote { color: #1b3357; font-weight: 700; }
   @media (prefers-color-scheme: dark) {
     .strip { background: #2c3340; } .strip .pn { color: #f1ebe0; }
     .strip.needs { background: #262c34; background-image: repeating-linear-gradient(135deg, transparent 0 6px, #9aa5b422 6px 12px); }
     .strip.newday { background: #2c3440; box-shadow: inset 0 0 0 2px #8fb4e0; } .strip.newday .pn { color: #cfe0f5; }
     .strip.gone { border-color: #666; } .strip.gone .pn { color: #999; }
     .chip { background: #2c3340; color: #f1ebe0; } .chip.needs { background: #262c34; }
-    .movednote { color: #cfe0f5; }
   }
   /* v79: slim top bar + week view + day checklist */
   header { padding: 2px 8px !important; }
@@ -655,9 +585,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   /* v84: more room on phones, clearer 'new day' */
   header h1 { display: none; }
   header { padding: 0 !important; min-height: 30px; }
-  .legend b.newSw { width: auto; height: auto; background: none; border: 0; color: #1b3357; font-size: .8rem; line-height: 1; margin-right: 3px; }
   .scell.newday::after { content: '✦'; font-size: .85rem; padding: 0 3px; top: 1px; right: 2px; line-height: 1.1; }
-  .newnote { font-weight: 700; color: #1b3357; }
   main { padding-left: 3px; padding-right: 3px; }
   .calcard { padding: 8px 6px; }
   .calgrid { gap: 3px; }
@@ -665,7 +593,6 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .calgrid .strip { margin-left: -2px; margin-right: -2px; }
   .calgrid .strip.L { margin-left: 0; } .calgrid .strip.R { margin-right: 0; }
   .calgrid .strip .pn { font-size: .7rem; }
-  @media (prefers-color-scheme: dark) { .legend b.newSw, .newnote { color: #cfe0f5; } }
   /* v85: no icons in the calendar, even taller grid */
   .strip .svc { display: none !important; }
   .calgrid .cell { min-height: max(108px, calc((100dvh - 92px) / 6)); }
@@ -690,7 +617,6 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .menupanel #who-box select { flex: 1; width: auto; margin: 0; padding: 8px; border-radius: 10px; }
   .menutip { margin: 4px 6px 2px; }
   .bartitle[data-v]::after { content: attr(data-v); display: block; font-size: .6rem; font-weight: 400; opacity: .5; line-height: 1; }
-  .backbtn { font-size: .95rem !important; font-weight: 700; white-space: nowrap; }
   .calcard.zin { animation: zin .5s cubic-bezier(.22, 1, .36, 1); transform-origin: 50% 25%; }
   .calcard.zout { animation: zout .5s cubic-bezier(.22, 1, .36, 1); transform-origin: 50% 25%; }
   @keyframes zin { from { opacity: 0; transform: scale(.78); } to { opacity: 1; transform: none; } }
@@ -735,7 +661,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .calgrid .cell.today .n { background: #1b3357; color: #fff; }
   @media (prefers-color-scheme: dark) { .calgrid .cell.today .n { background: #8fb4e0; color: #10141a; } }
   .calgrid .cell .n::after { font-size: .6rem; }
-  .calgrid .cell.warn::after, .calgrid .cell .warnb { top: 2px; right: 3px; }
+  .calgrid .cell.warn::after { top: 2px; right: 3px; }
   .calgrid .cell { min-height: max(104px, calc((100dvh - 78px) / 6)); }
   /* v93: more info inside month days */
   .calgrid .strip { min-height: 46px; padding: 3px 4px; }
@@ -751,7 +677,6 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
   .need-chip { background: #fde8ea; color: #b42330; }
   .ok-chip { background: #e2f3e7; color: #1f7a3a; }
   .me-chip { background: #e6edf7; color: #1b3357; }
-  .movednote { color: #8e8e93 !important; font-weight: 400 !important; }
   .canhead { display: flex; align-items: center; justify-content: space-between; }
   .clearx { width: 28px; height: 28px; min-height: 0; padding: 0; margin: 0; border-radius: 50%; background: #8e8e9333; color: #8e8e93; font-size: .85rem; }
   @media (prefers-color-scheme: dark) {
@@ -798,7 +723,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <script>
 // Same web address as in script.js
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
-const VER = 'v104';
+const VER = 'v105';
 const ABBR = { Mimi: 'M', Parker: 'P', Grace: 'Gr', Hisa: 'Hi', Griffin: 'Gf' };
 const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
 const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
@@ -807,10 +732,8 @@ const PROBLEMS = {
   'bad time': 'Those hours are not allowed. Try again.',
   'wait': 'The family was already asked a few minutes ago. Try again later.',
   'nothing open': 'Every day already has someone.',
-  'bad admin code': 'Wrong admin passcode.',
   'locked': 'Too many wrong passcodes. Try again in an hour.',
   'not set up': "The family passcode isn't set up in Apps Script yet.",
-  'admin not set up': "The admin passcode isn't set up in Apps Script yet.",
   'taken': 'Someone else just took that time.',
   'busy': 'That person is already on another job at that time.',
   'only mimi': 'Times that overlap need Mimi to approve them.',
@@ -971,36 +894,6 @@ function picker(job, day) {
   if (job.leave != null && day.date === job.end) toTod = job.leave;
   let showClash = () => {};   // filled in below
   const warn = make('div'), buttons = make('div', '', 'actions');
-  const ITEM = 40;
-  // One rolling column (like the iPhone time picker). Flick it, it snaps to a row.
-  const wheel = (items, onPick) => {
-    const col = make('div', '', 'wheel');
-    items.forEach(t => col.append(make('div', t, 'wi')));
-    let timer;
-    col.addEventListener('scroll', () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => onPick(Math.max(0, Math.min(items.length - 1, Math.round(col.scrollTop / ITEM)))), 90);
-    });
-    col.setIdx = i => { col.scrollTop = i * ITEM; };
-    return col;
-  };
-  const HOURS = Array.from({ length: 12 }, (_, i) => String(i + 1));
-  const MINS = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'));
-  // A time of day (0-1439) <-> three wheels: hour, minutes, AM/PM
-  const clockWheels = (start, onChange) => {
-    let t = start % 1440;
-    const idx = tt => [((Math.floor(tt / 60) % 12) || 12) - 1, Math.round((tt % 60) / 5), tt >= 720 ? 1 : 0];
-    const read = () => { t = (((hw.i + 1) % 12) + 12 * pw.i) * 60 + mw.i * 5; onChange(t); };
-    const hw = wheel(HOURS, i => { hw.i = i; read(); }), mw = wheel(MINS, i => { mw.i = i; read(); }),
-      pw = wheel(['AM', 'PM'], i => { pw.i = i; read(); });
-    [hw.i, mw.i, pw.i] = idx(t);
-    const wrap = make('div', '', 'wheels');
-    wrap.append(hw, make('span', ':', 'colon'), mw, pw, make('div', '', 'band'));
-    const show = () => { hw.setIdx(hw.i); mw.setIdx(mw.i); pw.setIdx(pw.i); };
-    setTimeout(show, 0);
-    wrap.set = tt => { [hw.i, mw.i, pw.i] = idx(tt % 1440); show(); };
-    return wrap;
-  };
   // A drop-down list of times of day (every 15 minutes), like "9:00 AM"
   const clockSelect = (start, onChange) => {
     const sel = make('select');
@@ -1045,7 +938,7 @@ function picker(job, day) {
     clash.textContent = hit ? 'Someone else is also on this time.' : '';
   };
 
-  // The wheels are open right away: set the time you can be there, then save
+  // Set the time you can be there, then save
   // More time slots for the same person on this day (e.g. morning AND night)
   const extras = [];
   const extraBox = make('div', '', 'extras');
@@ -1588,7 +1481,6 @@ function drawCalView(root) {
   for (let n = 1; n <= days; n++) {
     const date = iso(new Date(monthStart.getFullYear(), monthStart.getMonth(), n));
     const dow = new Date(monthStart.getFullYear(), monthStart.getMonth(), n).getDay();
-    const imOn = (byDate[date] || []).some(({ day }) => day.blocks.some(b => b.sitter === me0));
     const cell = make('button', '', 'cell' + (date === calSel ? ' sel' : '') + (date === iso(new Date()) ? ' today' : ''));
     cell.dataset.date = date;
     cell.append(make('span', String(n), 'n'));

@@ -1,5 +1,7 @@
 # Booking form setup (about 10 minutes)
 
+> Already set up. To change the code now, use `./deploy-apps-script.sh "what changed"` from the project folder (the steps below are the original first-time setup).
+
 Connects the website form to a Google Sheet. Use the **business Google account**, not a personal one.
 
 ## Steps
