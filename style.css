@@ -474,3 +474,31 @@ select.time10 { font: inherit; }
 
 /* small version tag at the top of the page */
 .site-ver { font-size: .7rem; letter-spacing: .08em; color: #e0b88a; opacity: .8; margin-right: auto; margin-left: 10px; align-self: flex-start; padding-top: 4px; }
+
+/* ---------- Phone-friendly extras (2026-12-13) ---------- */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+a, button, label, select { -webkit-tap-highlight-color: transparent; }
+button, .btn, select, input[type="checkbox"], input[type="radio"] { touch-action: manipulation; }
+.sticky-book { display: none; }
+@media (max-width: 640px) {
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .wrap { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  .hero { padding: 32px 0 40px; }
+  .hero h1 { font-size: 2.2rem; }
+  .hero-card { transform: none; max-width: 300px; padding: 28px 20px 18px; }
+  .hero-buttons .btn { flex: 1 1 100%; text-align: center; }
+  .section { padding: 44px 0; }
+  .booking-form { padding: 20px 14px; }
+  .booking-form legend { font-size: 1.6rem; }
+  .form-row { gap: 14px; }
+  .form-row label { flex: 1 1 100%; min-width: 0; }
+  .dp-cell button { height: 46px; }
+  .btn-full { min-height: 60px; font-size: 1.2rem; }
+  .spam-note { font-size: .9rem; }
+  /* a big Request a Booking button that stays at the bottom until the form is on screen */
+  .sticky-book { display: block; position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20;
+    text-align: center; background: var(--accent); color: #fff; font-weight: 700; font-size: 1.1rem; text-decoration: none;
+    padding: 16px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.28); transition: opacity .2s, transform .2s; }
+  .sticky-book.off { opacity: 0; transform: translateY(20px); pointer-events: none; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .sticky-book { transition: none; } }

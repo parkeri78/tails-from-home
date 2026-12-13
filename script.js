@@ -417,3 +417,13 @@ document.addEventListener('change', e => {
   breed.setAttribute('list', 'breed-' + e.target.value);
   breed.placeholder = 'Breed (tap to see ideas, or type)';
 });
+
+// ---------- Phones: the big "Request a Booking" button hides once the form is on screen ----------
+(function () {
+  const bar = document.getElementById('sticky-book'), book = document.getElementById('book'), hero = document.getElementById('top');
+  if (!bar || !book || !('IntersectionObserver' in window)) return;
+  const seen = new Set();
+  const update = () => bar.classList.toggle('off', seen.has('book') || seen.has('top'));   // also hidden while the top buttons are showing
+  const watch = (el, name) => new IntersectionObserver(es => { es.forEach(e => { e.isIntersecting ? seen.add(name) : seen.delete(name); }); update(); }, { threshold: 0.15 }).observe(el);
+  watch(book, 'book'); if (hero) watch(hero, 'top');
+})();

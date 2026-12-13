@@ -352,14 +352,14 @@
         </p>
         <div id="contact-fields" class="contact-fields">
           <label>Your Name
-            <input type="text" name="customer_name" autocomplete="name" required>
+            <input type="text" name="customer_name" autocomplete="name" autocapitalize="words" enterkeyhint="next" required>
           </label>
           <div class="form-row">
             <label>Email
-              <input type="email" name="email" autocomplete="email" required>
+              <input type="email" name="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" enterkeyhint="next" required>
             </label>
             <label>Address
-              <input type="text" name="address" autocomplete="street-address" required>
+              <input type="text" name="address" autocomplete="street-address" autocapitalize="words" enterkeyhint="next" required>
             </label>
           </div>
         </div>
@@ -376,7 +376,7 @@
             </div>
             <div class="form-row">
               <label>Pet Name
-                <input type="text" name="pet_1_name" required>
+                <input type="text" name="pet_1_name" autocapitalize="words" enterkeyhint="next" required>
               </label>
               <label>Size
                 <select name="pet_1_size" required>
@@ -497,6 +497,7 @@
   <p class="copyright">&copy; 2026 Tails From Home &middot; <a href="schedule.html" rel="nofollow" style="color:inherit;opacity:.6">Sitter login</a></p>
 </footer>
 
+<a href="#book" class="sticky-book" id="sticky-book">Request a Booking</a>
 <script src="script.js"></script>
 </body>
 </html>
