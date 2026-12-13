@@ -21,14 +21,22 @@ function addPracticeJobs() {
 }
 
 /**
- * One pretend stay that already ENDED (yesterday), so the Card Maker has something to make a card for.
- * Run it in the editor. No emails are sent. removePracticeJobs deletes it again.
+ * Three pretend stays that already ENDED (1, 2 and 4 days ago), so the Card Maker has stays to thank.
+ * Run it in the editor. No emails are sent. Running it twice does NOT make doubles.
+ * removePracticeJobs deletes them again.
  */
 function addPracticeCard() {
   const sheet = sheet_('Bookings', BOOKING_HEADERS);
+  const rows = sheet.getDataRange().getValues();
+  for (let i = rows.length - 1; i >= 1; i--) if (rows[i][1] === 'PRACTICE' && /Card$/.test(String(rows[i][2]))) sheet.deleteRow(i + 1);   // old past ones only
   const ago = n => day_(new Date(Date.now() - n * 24 * 60 * 60 * 1000));
-  sheet.appendRow([new Date(), 'PRACTICE', 'Card Practice', '5555550199', 'practice@example.com', 'Practice',
-    'Biscuit (Beagle, Medium, 3)', 'Overnight Sitting', ago(3), ago(1), '', 'Practice job for the Card Maker']);
+  [
+    // name, pets, services, started __ days ago, ended __ days ago
+    ['Sam Card', 'Biscuit (Beagle, Medium, 3)', 'Overnight Sitting', 4, 1],
+    ['Ana Card', 'Mochi (Cat, Small, 2); Pepper (Cat, Small, 4)', 'Drop-In Visits', 5, 2],
+    ['Kim Card', 'Maple (Lab, Large, 6)', 'Dog Walking', 6, 4]
+  ].forEach((j, i) => sheet.appendRow([new Date(), 'PRACTICE', j[0], '555555020' + (i + 1), 'practice@example.com', 'Practice',
+    j[1], j[2], ago(j[3]), ago(j[4]), '', 'Practice job for the Card Maker']));
 }
 
 function removePracticeJobs() {
