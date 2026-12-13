@@ -91,8 +91,8 @@ function bookings_() {
 }
 
 /** Every booking, in an easy-to-use shape. Phone and email never leave Apps Script. */
-function readStays_() {
-  const values = bookings_().getDataRange().getValues();
+function readStays_(rows) {
+  const values = rows || bookings_().getDataRange().getValues();
   return values.slice(1).map((v, i) => {
     const start = day_(v[8]), end = day_(v[9]);
     return {

@@ -52,8 +52,8 @@ function syncCalendar_() {
   const now = new Date(), until = new Date(Date.now() + 400 * 24 * 60 * 60 * 1000);
 
   // what we want: every approved part from today on
-  const addresses = {}, stays = readStays_();
   const rows = bookings_().getDataRange().getValues();
+  const addresses = {}, stays = readStays_(rows);
   stays.forEach(s => addresses[s.key] = String(rows[s.row - 1][5] || '').trim());
   const stayByKey = {};
   stays.forEach(s => stayByKey[s.key] = s);

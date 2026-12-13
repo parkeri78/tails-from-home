@@ -19,6 +19,12 @@ function schedule_(d) {
   const admin = true;   // 2026-12-10: no separate admin pin any more. Anyone with the family passcode can do everything.
   if (SITTERS.indexOf(d.sitter) === -1) return json_({ ok: false, error: 'pick your name' });
 
+  // schedule-list is read-only: reuse the answer for 8 seconds. Any other task clears it first.
+  const cache = CacheService.getScriptCache();
+  if (d.task === 'schedule-list') {
+    try { const hit = cache.get('schedule-list'); if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON); } catch (err) {}
+  } else { try { cache.remove('schedule-list'); } catch (err) {} }
+
   let error = '';
   if (d.task !== 'schedule-list') error = changeSchedule_(d, admin);
   // Every day of THIS stay now has an approved person? Then the client gets "Yes, we can do it!" by itself (no button).
@@ -44,7 +50,12 @@ function schedule_(d) {
   try { sendAssignedEmails_(); } catch (err) { console.error('assigned emails: ' + err); }
   // keep the Google Calendar copy up to date; if Calendar.gs is missing or fails, the schedule still works
   if (d.task !== 'schedule-list' && !error) { try { syncCalendar_(); } catch (err) { console.error('calendar: ' + err); } }
-  return json_({ ok: !error, error: error, admin: admin, jobs: listJobs_(), sentTo: SENT_TO_, auto: AUTO_SENT_, overlap: OVERLAP_, conflict: CONFLICT_, busyAsked: BUSY_ASKED_, driveNotes: DRIVE_NOTES_ });
+  const out = json_({ ok: !error, error: error, admin: admin, jobs: listJobs_(), sentTo: SENT_TO_, auto: AUTO_SENT_, overlap: OVERLAP_, conflict: CONFLICT_, busyAsked: BUSY_ASKED_, driveNotes: DRIVE_NOTES_ });
+  try {
+    if (d.task === 'schedule-list') { const t = out.getContent(); if (t.length < 90000) cache.put('schedule-list', t, 8); }
+    else cache.remove('schedule-list');   // changed something: the next list must be fresh
+  } catch (err) {}
+  return out;
 }
 
 /** Claim, cancel, approve or assign. Returns '' if it worked, or what went wrong. */
@@ -343,8 +354,12 @@ function takenSlots_() {
   if (sheet.getRange(1, 9).getValue() !== SCHEDULE_HEADERS[8]) {   // older sheet: add the two new column titles
     sheet.getRange(1, 9, 1, 2).setValues([[SCHEDULE_HEADERS[8], SCHEDULE_HEADERS[9]]]).setFontWeight('bold');
   }
-  splitEveningRows_(sheet);
-  sheet.getDataRange().getValues().slice(1).forEach(v => {
+  let values = sheet.getDataRange().getValues();
+  if (values.some((v, i) => i > 0 && (v[2] === 'Sleepover' || v[2] === 'Evening'))) {   // tidy old rows only when there are some
+    splitEveningRows_(sheet);
+    values = sheet.getDataRange().getValues();
+  }
+  values.slice(1).forEach(v => {
     if (v[0] && v[3]) {
       const hrs = rowMinutes_(v);
       taken[[v[0], day_(v[1]), v[2]].join('|')] = { sitter: String(v[3]), status: String(v[4]), from: hrs[0], to: hrs[1] };
@@ -375,8 +390,9 @@ function listJobs_() {
     const bits = id.split('|'), t = taken[id];
     (byDay[bits[0] + '|' + bits[1]] = byDay[bits[0] + '|' + bits[1]] || []).push({ id: bits[2], sitter: t.sitter, status: t.status, from: t.from, to: t.to });
   });
+  const offers = offers_();
   const rows = bookings_().getDataRange().getValues();
-  return readStays_()
+  return readStays_(rows)
     .filter(s => s.start && s.end && s.end >= today && s.start <= last)
     .sort((a, b) => a.start.localeCompare(b.start))
     .map(s => {
@@ -388,7 +404,7 @@ function listJobs_() {
         days.push({ date: date, blocks: (byDay[s.key + '|' + date] || []).sort((x, y) => x.from - y.from || x.to - y.to) });
         date = nextDay_(date);
       }
-      return { key: s.key, accepted: Boolean(rows[s.row - 1][ACCEPTED_COL - 1]), client: s.client, pets: s.pets, services: s.services, notes: s.notes, returning: s.returning, start: s.start, end: s.end, change: s.change, was: s.was, offers: offers_()[s.key] || [], days: days, arrive: s.arrive, leave: s.leave };
+      return { key: s.key, accepted: Boolean(rows[s.row - 1][ACCEPTED_COL - 1]), client: s.client, pets: s.pets, services: s.services, notes: s.notes, returning: s.returning, start: s.start, end: s.end, change: s.change, was: s.was, offers: offers[s.key] || [], days: days, arrive: s.arrive, leave: s.leave };
     });
 }
 

@@ -43,6 +43,7 @@ function doPost(e) {
   lock.waitLock(10000);
   try {
     const d = JSON.parse(e.postData.contents);
+    if (!(d.action === 'card' && d.task === 'schedule-list')) { try { CacheService.getScriptCache().remove('schedule-list'); } catch (err) {} }   // anything that may change data clears the 8-second list cache
     if (d.action === 'card') return sendCard_(d);   // thank-you cards (see Card.gs)
     if (d.action === 'manage') return manage_(d);   // clients cancel / change dates (see Manage.gs)
     const phone = cleanPhone_(d.phone);

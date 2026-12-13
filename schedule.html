@@ -723,7 +723,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <script>
 // Same web address as in script.js
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
-const VER = 'v105';
+const VER = 'v106';
 const ABBR = { Mimi: 'M', Parker: 'P', Grace: 'Gr', Hisa: 'Hi', Griffin: 'Gf' };
 const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
 const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
@@ -857,6 +857,7 @@ async function send(task, details = {}) {
       jobs = data.jobs; isAdmin = data.admin; unlocked = true;
       try {
         localStorage.setItem(CODE_KEY, code);
+        localStorage.setItem('tfh-jobs', JSON.stringify(data.jobs));   // so the next visit can show the last list right away
       } catch (err) {}
       $('code-box').hidden = true;
       let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : task === 'cantdo' ? 'Client emailed ✓ The stay moved to Cancelled.' : task === 'confirm' ? 'Confirmed ✓' : task === 'help' ? 'Family emailed ✓ They will see the open days.' : task === 'offeryes' ? 'You are on the new days ✓' : task === 'offerno' ? 'OK, the family was emailed to find someone ✓' : task === 'dropall' ? 'You are off this job ✓ (the family was emailed if it was approved)' : task === 'drop' ? 'Removed ✓ (if it was approved, the family was emailed)' : (task === 'yes' || task === 'plan' || task === 'setday' || task === 'claim') ? 'Saved ✓' : '';
@@ -1746,8 +1747,13 @@ try {
   $('sitter').value = localStorage.getItem(SITTER_KEY) || '';
 } catch (err) {}
 $('code-box').hidden = $('code').value !== '';
+let showedOld = false;
+try {   // show the last list instantly, then update it quietly when the new one arrives
+  const old = JSON.parse(localStorage.getItem('tfh-jobs') || 'null');
+  if (old && old.length && $('code').value && $('sitter').value) { jobs = old; unlocked = true; showedOld = true; }
+} catch (err) {}
 draw();
-send('list');
+send('list', { quiet: showedOld });
 </script>
 </body>
 </html>
