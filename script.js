@@ -484,3 +484,20 @@ function meetText() {
     raf = requestAnimationFrame(step);
   });
 })();
+
+// ---------- Menu tabs: the section you are on (or just tapped) lights up ----------
+(function () {
+  const links = [...document.querySelectorAll('.site-header nav a[href^="#"]:not(.nav-btn)')];
+  const secs = links.map(a => document.getElementById(a.getAttribute('href').slice(1)));
+  const mark = i => links.forEach((a, n) => a.classList.toggle('active', n === i));
+  let lock = 0;
+  links.forEach((a, i) => a.addEventListener('click', () => { mark(i); lock = Date.now() + 2500; }));
+  const spy = () => {
+    if (Date.now() < lock) return;
+    let cur = -1;
+    secs.forEach((el, i) => { if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.35) cur = i; });
+    mark(cur);
+  };
+  window.addEventListener('scroll', spy, { passive: true });
+  spy();
+})();

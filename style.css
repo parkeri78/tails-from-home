@@ -524,3 +524,10 @@ button, .btn, select, input[type="checkbox"], input[type="radio"] { touch-action
   nav .nav-btn { grid-column: 1 / -1; padding: 13px 0; font-size: 1.05rem; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) { .hero-text, .hero-card { animation: none; } }
+
+/* ---------- Menu links look like tabs; the one you picked lights up (v114) ---------- */
+.site-header nav a:not(.nav-btn) { padding: 7px 14px; border-radius: 999px; border: 1.5px solid rgba(247,240,227,.4); transition: background-color .3s ease, color .3s ease, border-color .3s ease; }
+.site-header nav a:not(.nav-btn):active { background: rgba(247,240,227,.25); }
+.site-header nav a:not(.nav-btn).active { background: var(--cream); color: var(--navy); border-color: var(--cream); text-decoration: none; }
+@media (hover: hover) { .site-header nav a:not(.nav-btn):hover { text-decoration: none; border-color: var(--cream); } .site-header nav a:not(.nav-btn).active:hover { color: var(--navy); } }
+@media (max-width: 640px) { .site-header nav a:not(.nav-btn) { padding: 8px 4px; font-size: .82rem; } nav { gap: 8px 6px; } }
