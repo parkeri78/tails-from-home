@@ -457,7 +457,7 @@ function meetText() {
 
 // ---------- Gentle scroll: menu links glide down (about 1 second) instead of jumping ----------
 (function () {
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = false;   // Parker wants the slow glide always (his device may say "reduce motion", which made it jump)
   let raf = 0;
   const stop = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } };
   ['wheel', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, stop, { passive: true }));
@@ -474,7 +474,7 @@ function meetText() {
     try { history.pushState(null, '', id ? '#' + id : location.pathname); } catch (err) {}
     stop();
     if (reduce || Math.abs(dist) < 4) { window.scrollTo(0, to); return; }
-    const ms = Math.min(1500, Math.max(700, Math.abs(dist) * 0.55)), t0 = performance.now();
+    const ms = Math.min(2800, Math.max(1300, Math.abs(dist) * 1.0)), t0 = performance.now();
     const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;   // slow start, smooth middle, soft landing
     const step = now => {
       const k = Math.min(1, (now - t0) / ms);

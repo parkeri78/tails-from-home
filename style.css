@@ -508,9 +508,9 @@ button, .btn, select, input[type="checkbox"], input[type="radio"] { touch-action
 .booking-form input[type="date"] { width: 100%; -webkit-appearance: none; appearance: none; background: #fff; }
 
 /* ---------- Gentler transitions + a tidier top bar on phones (v111) ---------- */
-.btn, nav a, .choice span, .dp-cell button, .carousel-btns button, .sticky-book { transition: background-color .25s ease, color .25s ease, border-color .25s ease, box-shadow .25s ease, transform .2s ease, opacity .25s ease; }
+.btn, nav a, .choice span, .dp-cell button, .carousel-btns button, .sticky-book { transition: background-color .4s ease, color .4s ease, border-color .4s ease, box-shadow .4s ease, transform .35s ease, opacity .4s ease; }
 .btn:active, nav .nav-btn:active, .sticky-book:active { transform: scale(.97); }
-.hero-text, .hero-card { animation: fadeUp .7s ease both; }
+.hero-text, .hero-card { animation: fadeUp 1.1s ease both; }
 .hero-card { animation-delay: .12s; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; } }
 .hero-card { --rot: 1.5deg; }
