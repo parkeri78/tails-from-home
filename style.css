@@ -79,9 +79,10 @@ h1, h2, h3 { font-family: var(--serif); color: var(--navy); line-height: 1.15; m
 
 nav { display: flex; align-items: center; gap: 28px; }
 nav a { color: var(--cream); text-decoration: none; font-weight: 700; font-size: .95rem; }
-nav a:hover { color: #fff; text-decoration: underline; text-underline-offset: 5px; }
+@media (hover: hover) { nav a:hover { color: #fff; text-decoration: underline; text-underline-offset: 5px; } }
+nav a, .sticky-book, .btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 nav .nav-btn { background: var(--cream); color: var(--navy); padding: 9px 20px; border-radius: 999px; }
-nav .nav-btn:hover { background: #fff; color: var(--navy); text-decoration: none; }
+@media (hover: hover) { nav .nav-btn:hover { background: #fff; color: var(--navy); text-decoration: none; } }
 
 /* ---------- Hero ---------- */
 .hero {
