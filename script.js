@@ -501,3 +501,14 @@ function meetText() {
   window.addEventListener('scroll', spy, { passive: true });
   spy();
 })();
+
+// ---------- Phone menu: Menu button opens a dropdown ----------
+(function () {
+  const btn = document.getElementById('menu-btn'), nav = document.getElementById('main-nav');
+  if (!btn || !nav) return;
+  const set = open => { nav.classList.toggle('open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+  btn.addEventListener('click', () => set(!nav.classList.contains('open')));
+  nav.addEventListener('click', e => { if (e.target.closest('a')) set(false); });
+  document.addEventListener('click', e => { if (!e.target.closest('.site-header')) set(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+})();
