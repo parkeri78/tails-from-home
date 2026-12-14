@@ -454,3 +454,33 @@ function meetText() {
   const nice = new Date(y, mo - 1, da).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   return base + ': ' + nice + ' at ' + meetTime.value;
 }
+
+// ---------- Gentle scroll: menu links glide down (about 1 second) instead of jumping ----------
+(function () {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let raf = 0;
+  const stop = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } };
+  ['wheel', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, stop, { passive: true }));
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
+    const id = a.getAttribute('href').slice(1);
+    const el = id ? document.getElementById(id) : document.body;
+    if (!el) return;
+    e.preventDefault();
+    const header = document.querySelector('.site-header');
+    const stuck = header && getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0;   // the top bar only covers the page on computers
+    const from = window.scrollY, to = Math.max(0, el.getBoundingClientRect().top + from - stuck - 8), dist = to - from;
+    try { history.pushState(null, '', id ? '#' + id : location.pathname); } catch (err) {}
+    stop();
+    if (reduce || Math.abs(dist) < 4) { window.scrollTo(0, to); return; }
+    const ms = Math.min(1500, Math.max(700, Math.abs(dist) * 0.55)), t0 = performance.now();
+    const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;   // slow start, smooth middle, soft landing
+    const step = now => {
+      const k = Math.min(1, (now - t0) / ms);
+      window.scrollTo(0, from + dist * ease(k));
+      raf = k < 1 ? requestAnimationFrame(step) : 0;
+    };
+    raf = requestAnimationFrame(step);
+  });
+})();

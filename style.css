@@ -18,7 +18,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }  /* "hidden" always wins */
 
-html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+html { scroll-padding-top: 90px; }   /* the smooth slow scroll is done by script.js (a gentle ease), not by the browser */
 
 body {
   margin: 0;
@@ -506,3 +506,20 @@ button, .btn, select, input[type="checkbox"], input[type="radio"] { touch-action
 .meet-when { margin-top: 14px; }
 .meet-when[hidden] { display: none; }
 .booking-form input[type="date"] { width: 100%; -webkit-appearance: none; appearance: none; background: #fff; }
+
+/* ---------- Gentler transitions + a tidier top bar on phones (v111) ---------- */
+.btn, nav a, .choice span, .dp-cell button, .carousel-btns button, .sticky-book { transition: background-color .25s ease, color .25s ease, border-color .25s ease, box-shadow .25s ease, transform .2s ease, opacity .25s ease; }
+.btn:active, nav .nav-btn:active, .sticky-book:active { transform: scale(.97); }
+.hero-text, .hero-card { animation: fadeUp .7s ease both; }
+.hero-card { animation-delay: .12s; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; } }
+.hero-card { --rot: 1.5deg; }
+@media (max-width: 640px) {
+  .header-inner { position: relative; gap: 12px; padding-top: 16px; padding-bottom: 16px; }
+  .site-ver { position: absolute; top: 6px; right: 0; margin: 0; padding: 0; }
+  .brand { justify-content: center; }
+  nav { width: 100%; display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; align-items: center; gap: 14px 6px; }
+  nav a { font-size: .85rem; padding: 6px 2px; text-align: center; }
+  nav .nav-btn { grid-column: 1 / -1; padding: 13px 0; font-size: 1.05rem; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) { .hero-text, .hero-card { animation: none; } }
