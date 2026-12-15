@@ -169,7 +169,7 @@ otherCheck.addEventListener('change', () => {
 
 const FIELD_NAMES = { phone: 'Phone number', customer_name: 'Your name', email: 'Email', address: 'Address',
   other_service: 'What else we can help with', start_date: 'Start date', end_date: 'End date',
-  name: 'name', breed: 'type / breed', size: 'size', meet_date: 'Meet & greet day', meet_time: 'Meet & greet time' };
+  name: 'name', breed: 'type / breed', size: 'size' };
 
 // "pet_2_breed" becomes "Pet 2 type / breed"
 function fieldName(field) {
@@ -199,8 +199,6 @@ form.addEventListener('submit', async e => {
   bad.forEach(f => f.classList.add('missing'));
   const list = bad.map(fieldName);
   if (!services.length) list.push('At least one service');
-  const mDay = meetDate.value, firstDay = form.elements.start_date.dataset.iso || '';
-  if (wantsMeet() && mDay && firstDay && mDay > firstDay) { meetDate.classList.add('missing'); list.push('Meet & greet day (it must be on or before your first day)'); }
 
   if (list.length) {
     errorBox.textContent = 'Your request was NOT sent. Please fill in or fix: ' + list.join(', ') + '.';
@@ -430,30 +428,16 @@ document.addEventListener('change', e => {
   watch(book, 'book'); if (hero) watch(hero, 'top');
 })();
 
-// ---------- Meet & greet: if "Yes", they pick a day and time ----------
-const meetBox = document.getElementById('meet-when'), meetDate = document.getElementById('meet-date'), meetTime = document.getElementById('meet-time');
+// ---------- Meet & greet: no day/time picker. If "Yes", we text them to set a time. ----------
+const meetBox = document.getElementById('meet-when');
 const wantsMeet = () => form.elements.meet_and_greet.value.indexOf('Yes') === 0;
 (function () {
-  const d = new Date(), p = n => String(n).padStart(2, '0');
-  meetDate.min = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
-  meetTime.append(new Option('Pick a time…', ''));
-  meetTime.options[0].disabled = true; meetTime.selectedIndex = 0;
-  for (let m = 8 * 60; m <= 20 * 60; m += 30) {
-    const h = Math.floor(m / 60), mm = m % 60;
-    meetTime.append(new Option((h % 12 || 12) + ':' + p(mm) + ' ' + (h < 12 ? 'AM' : 'PM'), (h % 12 || 12) + ':' + p(mm) + ' ' + (h < 12 ? 'AM' : 'PM')));
-  }
-  const show = () => { const on = wantsMeet(); meetBox.hidden = !on; meetDate.disabled = meetTime.disabled = !on; };
+  const show = () => { meetBox.hidden = !wantsMeet(); };
   form.querySelectorAll('input[name="meet_and_greet"]').forEach(r => r.addEventListener('change', show));
   show();
 })();
-// "Yes, free meet and greet first: Sat, Dec 20 at 4:00 PM"  (saved in the Sheet's Meet & greet column)
-function meetText() {
-  const base = form.elements.meet_and_greet.value;
-  if (!wantsMeet() || !meetDate.value) return base;
-  const [y, mo, da] = meetDate.value.split('-').map(Number);
-  const nice = new Date(y, mo - 1, da).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-  return base + ': ' + nice + ' at ' + meetTime.value;
-}
+// Saved in the Sheet's "Meet & greet" column, e.g. "Yes, free meet and greet first"
+function meetText() { return form.elements.meet_and_greet.value; }
 
 // ---------- Gentle scroll: menu links glide down (about 1 second) instead of jumping ----------
 (function () {
