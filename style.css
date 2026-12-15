@@ -574,3 +574,10 @@ button, .btn, select, input[type="checkbox"], input[type="radio"] { touch-action
   .site-header nav a:not(.nav-btn).active::after { transform: none; }
 }
 @keyframes menuDrop { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
+/* breed suggestions that pop up under the Breed box as you type */
+.breed-suggest { position: absolute; z-index: 60; background: #fff; border: 1px solid var(--cream-dark); border-radius: 12px; box-shadow: 0 6px 18px rgba(19,39,68,.15); overflow: hidden; }
+.breed-suggest[hidden] { display: none; }
+.breed-suggest button { display: block; width: 100%; text-align: left; padding: 14px 16px; min-height: 48px; font: inherit; font-size: 17px; color: var(--navy); background: #fff; border: 0; border-bottom: 1px solid var(--cream-dark); cursor: pointer; }
+.breed-suggest button:last-child { border-bottom: 0; }
+.breed-suggest button:active, .breed-suggest button:hover { background: var(--accent-light); }

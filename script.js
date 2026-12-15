@@ -60,7 +60,7 @@ function addPet() {
   const copy = petsBox.querySelector('[data-pet]').cloneNode(true);
   copy.querySelectorAll('input').forEach(f => f.value = '');
   copy.querySelector('select').selectedIndex = 0;
-  const cb = copy.querySelector('input[name$="_breed"]'); if (cb) { cb.setAttribute('list', 'breed-all'); cb.placeholder = 'Pick a size first, then the breed'; }
+  const cb = copy.querySelector('input[name$="_breed"]'); if (cb) cb.placeholder = 'Start typing, e.g. P for Poodle';
   petsBox.appendChild(copy);
   renumberPets();
   return copy;
@@ -409,14 +409,38 @@ document.querySelectorAll('select.time10').forEach(sel => {
   box.hidden = false; draw();   // the calendar + slider are always showing
 })();
 
-// Pets: picking a size narrows the breed suggestions (people can still type anything)
-document.addEventListener('change', e => {
-  if (!e.target.matches || !e.target.matches('select[name$="_size"]')) return;
-  const pet = e.target.closest('[data-pet]'), breed = pet && pet.querySelector('input[name$="_breed"]');
-  if (!breed) return;
-  breed.setAttribute('list', 'breed-' + e.target.value);
-  breed.placeholder = 'Breed (tap to see ideas, or type)';
-});
+// Pets: breed suggestions pop up as you type (our own list, because phones ignore the built-in one).
+// Picking a size puts that size's breeds first. People can still type anything.
+(function () {
+  const lists = {};
+  document.querySelectorAll('datalist').forEach(d => { lists[d.id.replace('breed-', '')] = [...d.options].map(o => o.value); });
+  const all = [...new Set(Object.keys(lists).filter(k => k !== 'all').flatMap(k => lists[k]).concat(lists.all || []))];
+  const box = document.createElement('div');
+  box.className = 'breed-suggest'; box.hidden = true; document.body.appendChild(box);
+  let current = null;
+  const hide = () => { box.hidden = true; current = null; };
+  function show(input) {
+    const q = input.value.trim().toLowerCase();
+    if (!q) return hide();
+    const pet = input.closest('[data-pet]'), sel = pet && pet.querySelector('select[name$="_size"]');
+    const first = (sel && lists[sel.value]) || [];
+    const pool = [...new Set(first.concat(all))];
+    const starts = pool.filter(v => v.toLowerCase().startsWith(q));
+    const words = pool.filter(v => !starts.includes(v) && v.toLowerCase().split(/\s+/).some(w => w.startsWith(q)));
+    const hits = starts.concat(words).filter(v => v.toLowerCase() !== q).slice(0, 6);
+    if (!hits.length) return hide();
+    box.replaceChildren(...hits.map(v => { const b = document.createElement('button'); b.type = 'button'; b.textContent = v; return b; }));
+    const r = input.getBoundingClientRect();
+    box.style.left = (r.left + window.scrollX) + 'px'; box.style.top = (r.bottom + window.scrollY + 2) + 'px'; box.style.width = r.width + 'px';
+    box.hidden = false; current = input;
+  }
+  document.addEventListener('input', e => { if (e.target.matches && e.target.matches('input[name$="_breed"]')) show(e.target); });
+  document.addEventListener('focusin', e => { if (!(e.target.matches && e.target.matches('input[name$="_breed"]'))) hide(); });
+  box.addEventListener('pointerdown', e => e.preventDefault());   // keep the keyboard open while tapping
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (b && current) { current.value = b.textContent; current.dispatchEvent(new Event('change', { bubbles: true })); hide(); } });
+  document.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('input[name$="_breed"]')) setTimeout(hide, 150); });
+  window.addEventListener('scroll', () => { if (current) show(current); }, { passive: true });
+})();
 
 // ---------- Phones: the big "Request a Booking" button hides once the form is on screen ----------
 (function () {
