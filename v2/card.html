@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="family.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0d2845">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tails Family">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex">  <!-- asks Google not to list this family tool -->
+<title>Card Maker | Tails From Home</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy: #1b3357; --cream: #fbfaf7; --accent: #5b7a99; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--cream); color: #2a2a2a; font: 16px/1.5 Lato, 'Segoe UI', sans-serif; }
+  header { background: var(--navy); color: var(--cream); text-align: center; padding: 16px; }
+  h1 { margin: 0; font: 700 1.8rem 'Cormorant Garamond', Georgia, serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px; display: grid; gap: 24px;
+         grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); align-items: start; }
+  label { display: block; margin-bottom: 14px; font-weight: 700; }
+  input, select { display: block; width: 100%; margin-top: 4px; padding: 10px; font: inherit;
+                  border: 1px solid #c9bba5; border-radius: 8px; background: #fff; }
+  .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  button { width: 100%; margin-bottom: 10px; padding: 14px; font: 700 1rem Lato, sans-serif; cursor: pointer;
+           color: #fff; background: var(--accent); border: 0; border-radius: 999px; }
+  #send { background: var(--navy); }
+  button:disabled { opacity: .45; cursor: default; }
+  canvas { display: block; width: 100%; height: auto; margin-bottom: 16px; box-shadow: 0 4px 18px #0002; }
+  details { margin-bottom: 14px; }
+  summary { cursor: pointer; font-weight: 700; }
+  #preview { white-space: pre-wrap; background: #fff; padding: 12px; border-radius: 8px; }
+  .hint { font-weight: 400; font-size: .9rem; color: #5d5a54; }
+  #status { min-height: 1.5em; text-align: center; font-weight: 700; }
+  /* Phone-app look: a tab bar stuck to the bottom */
+  body { padding-bottom: 76px; padding-top: env(safe-area-inset-top); }
+
+  /* ---- Same fonts + sizes as the Schedule page ---- */
+  body, input, select, button, label, summary, p, span, a { font-family: Lato, 'Segoe UI', sans-serif; }
+  body { font-size: 17px; }
+  h1 { font: 700 2.2rem 'Cormorant Garamond', Georgia, serif; letter-spacing: 0; }
+  header { padding: 18px 16px; }
+  label { font-size: 1rem; font-weight: 700; }
+  select, input { font-size: 1rem; font-weight: 600; }
+  .hint { font-size: .9rem; }
+  button { font-size: 1rem; font-weight: 700; }
+  summary { font-size: 1rem; }
+
+  /* ---- Same look as the Schedule page: cream page, white rounded cards, navy pill buttons ---- */
+  body { background: #fbfaf7; color: #2a2a2a; }
+  header { background: #fbfaf7; color: #1b3357; text-align: left; padding: 20px 16px 4px; max-width: 980px; margin: 0 auto; }
+  header h1 { color: #1b3357; margin: 0; }
+  #ver { font-size: .8rem; opacity: .75; margin-top: 4px; }
+  main > section { background: #ffffff; border: 1px solid #e6e0d4; border-radius: 12px; padding: 16px; }
+  input, select { background: #ffffff; border: 1px solid #d9dde3; border-radius: 10px; }
+  button { background: #1b3357; color: #fff; border-radius: 999px; }
+  #send { background: #5a6b4e; }
+  #rhyme { background: #eceff3; color: #1b3357; }
+  summary { color: #1b3357; }
+  #preview { background: #ffffff; border: 1px solid #e6e0d4; }
+  canvas { box-shadow: 0 2px 10px #0002; border-radius: 6px; }
+
+
+  /* ---- Dark mode: follows the phone / Chrome setting ---- */
+  @media (prefers-color-scheme: dark) {
+    :root { --navy: #e9dfc9; --cream: #15181d; --accent: #8fb4e0; color-scheme: dark; }
+    body { background: #15181d; color: #f1ebe0; }
+    header { background: #1f242b; color: #f1ebe0; }
+    input, select, #preview { background: #262c34; color: #f1ebe0; border-color: #3a424d; }
+    button { background: #8fb4e0; color: #1a1208; }
+    #send { background: #6f9460; color: #fff; }
+    .hint { color: #a9a396; }
+    a { color: #8fb4e0; }
+    header, header h1 { background: #15181d; color: #f1ebe0; }
+    main > section { background: #1f242b; border-color: #333b46; }
+    #rhyme { background: #2b323b; color: #f1ebe0; }
+    summary { color: #f1ebe0; }
+    #preview { background: #1f242b; border-color: #333b46; }
+    label { color: #f1ebe0; }
+  }
+
+  /* ---- v4: same layout as the Calendar + Jobs pages (slim top bar, ☰ menu, 640px column) ---- */
+  html, body, button, a, summary, select, input, label { touch-action: manipulation; }   /* no zoom on double-tap */
+  body { padding-bottom: 24px; }
+  main { max-width: 640px; grid-template-columns: 1fr; padding: 12px; gap: 14px; }
+  .topwrap { position: sticky; top: 0; z-index: 25; background: #fbfaf7; padding: 2px 8px 4px; max-width: 640px; margin: 0 auto; }
+  .topbar { display: flex; align-items: center; gap: 6px; }
+  .topbar .bartitle { flex: 1; text-align: center; font: 700 1.05rem 'Cormorant Garamond', Georgia, serif; color: #1b3357; line-height: 1.1; }
+  .topbar .bartitle small { display: block; font: 400 .65rem Lato, sans-serif; opacity: .6; }
+  .topspace { width: 50px; }
+  #hamb { width: auto; min-height: 38px; margin: 0; padding: 0 12px; font-size: 1.4rem; background: #eceff3; color: #1b3357; }
+  .menupanel { background: #fff; border-radius: 14px; padding: 8px; margin-top: 6px; box-shadow: 0 6px 20px #0003; display: grid; gap: 6px; }
+  .menupanel a { display: block; min-height: 44px; box-sizing: border-box; padding: 10px 14px; border-radius: 999px; text-decoration: none; color: #1b3357; background: #eceff3; font-weight: 700; }
+  .menupanel a.on { background: #1b3357; color: #fff; }
+  #manual > summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+  @media (prefers-color-scheme: dark) {
+    .topwrap { background: #15181d; }
+    .topbar .bartitle { color: #f1ebe0; }
+    #hamb, .menupanel a { background: #262c34; color: #8fb4e0; }
+    .menupanel { background: #1f242b; }
+    .menupanel a.on { background: #8fb4e0; color: #1a1208; }
+  }
+</style>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+</head>
+<body>
+
+<div class="topwrap">
+  <div class="topbar">
+    <button id="hamb" class="hamb" aria-label="Menu" aria-expanded="false">☰</button>
+    <div class="bartitle">Card maker<small>v8</small></div>
+    <span class="topspace"></span>
+  </div>
+  <div id="menu" class="menupanel" hidden>
+    <a href="schedule.html#cal">📅  Calendar</a>
+    <a href="schedule.html#easy">🐾  Jobs</a>
+    <a href="card.html" class="on">✉️  Card maker</a>
+  </div>
+</div>
+
+<main>
+  <!-- ===== Left side: the only things the sitter fills in ===== -->
+  <section>
+    <label id="code-box">Family passcode <input id="code" type="password" maxlength="60">
+      <span class="hint">You only type this once on each device.</span>
+    </label>
+    <label>Which card?
+      <select id="type">
+        <option value="thanks">Thank You</option>
+        <option value="thanksgiving">Thanksgiving</option>
+        <option value="christmas">Christmas</option>
+      </select>
+    </label>
+    <label>Your name
+      <select id="sitter">
+        <option>Mimi</option><option>Parker</option><option>Grace</option><option>Hisa</option><option>Griffin</option>
+      </select>
+    </label>
+    <label>Which stay? <select id="stay"></select>
+      <span class="hint" id="stay-hint"></span>
+    </label>
+    <p id="picked-sum" class="hint" hidden></p>
+    <!-- Only needed when the stay isn't on the list. A picked stay fills these in by itself and hides them. -->
+    <details id="manual"><summary>Not on the list? Type it in</summary>
+      <label>Pet name(s) <input id="pets" placeholder="Newt &amp; Edith" maxlength="60"></label>
+      <label>Client's first name <span class="hint">(optional)</span> <input id="client" maxlength="40"></label>
+      <input id="start" type="hidden"><input id="end" type="hidden">
+      <label>Client's phone or email <span class="hint">(optional)</span> <input id="sendto" autocomplete="off" maxlength="100">
+        <span class="hint">A phone number uses the email saved in our sheet.</span>
+      </label>
+    </details>
+    <label>Photos (add up to 3, one at a time is fine) <input id="photos" type="file" accept="image/*" multiple></label>
+    <p class="hint" id="photo-hint"></p>
+  </section>
+
+  <!-- ===== Right side: the finished card ===== -->
+  <section>
+    <canvas id="card" width="1080" height="1620" role="img" aria-label="Preview of your card"></canvas>
+    <button id="rhyme">Try another rhyme</button>
+    <details><summary>See the email</summary><div id="preview"></div></details>
+    <button id="send" disabled>Send to client</button>
+    <button id="save" disabled>Save card picture</button>
+    <p id="status" aria-live="polite">Type a pet name to start.</p>
+  </section>
+</main>
+
+<script>
+const NAVY = '#0d2845', CREAM = '#fdf6ee';
+
+// Every card has the same layout. Only the words and colors change. ({pets} = pet names)
+const CARDS = {
+  thanks: {
+    title: 'Thank You!', icon: '♥', band: NAVY, trim: '#56662f',
+    line: many => (many ? 'were' : 'was') + ' a joy to care for.',
+    subject: 'Thank you from Tails From Home',
+    opening: pets => 'Thank you for letting us care for ' + pets + '.',
+    rhymes: [
+      'With snacks and snuggles, play and rest,\ntime with {pets} was simply the best!',
+      'Thanks for sharing {pets} with us too,\nwe had such fun the whole stay through!',
+      'We kept things cozy, safe and sound,\nthe days are bright with {pets} around!',
+      "Now you're home and our visit's through,\nwe'll miss {pets}, and we thank you too!"
+    ]
+  },
+  thanksgiving: {
+    title: 'Happy Thanksgiving!', icon: '❧', band: '#8a4b1f', trim: '#a8651f',
+    line: () => "We're thankful for you!",
+    subject: 'Happy Thanksgiving from Tails From Home',
+    opening: pets => 'Happy Thanksgiving to you and ' + pets + '!',
+    rhymes: [
+      "With grateful hearts we want to say,\nwe're thankful for {pets} every day!",
+      'For happy tails and friends so dear,\nwe give our thanks to you this year!'
+    ]
+  },
+  christmas: {
+    title: 'Merry Christmas!', icon: '❄', band: '#8c2f27', trim: '#2f5d43',
+    line: () => 'Warm wishes from our family to yours.',
+    subject: 'Merry Christmas from Tails From Home',
+    opening: pets => 'Merry Christmas to you and ' + pets + '!',
+    rhymes: [
+      'May your days be merry and bright,\nwith {pets} snuggled close each night!',
+      'Twinkling lights and cozy cheer,\nwe wish {pets} a happy new year!',
+      'From paws to claws and tails that sway,\nwe wish you a joyful holiday!'
+    ]
+  }
+};
+
+const $ = id => document.getElementById(id);
+$('hamb').addEventListener('click', () => { const m = $('menu'); m.hidden = !m.hidden; $('hamb').setAttribute('aria-expanded', String(!m.hidden)); });
+const canvas = $('card');
+const ctx = canvas.getContext('2d');
+const SERIF = "'Cormorant Garamond', Georgia, serif", SANS = "Lato, 'Segoe UI', sans-serif";
+const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
+// Same web address as in script.js
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
+
+const logo = new Image();
+logo.onload = draw;
+logo.src = '../photos/card-logo.png';
+
+let pictures = [];
+let rhymeNumber = 0;
+let sending = false;   // true while an email is on its way (stops double sends)
+let stays = [];        // bookings from our sheet that this sitter can send a card for
+let picked = null;     // the booking chosen in "Which stay?" (null = typing it in)
+let latestLoad = 0;
+
+const isThanks = () => $('type').value === 'thanks';
+const petNames = () => $('pets').value.trim() || 'your pet';
+const rhyme = () => CARDS[$('type').value].rhymes[rhymeNumber].replace('{pets}', petNames());
+
+// "2026-11-20" and "2026-11-23" become "Nov 20 - 23, 2026"
+function stayDates() {
+  return '';   // 2026-12-10: dates are not on the card any more (the thank-you goes out within a week anyway)
+  const a = $('start').value, b = $('end').value;
+  if (!isThanks() || !a || !b || b < a) return '';
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const [y1, m1, d1] = a.split('-').map(Number), [y2, m2, d2] = b.split('-').map(Number);
+  const first = months[m1 - 1] + ' ' + d1, last = months[m2 - 1] + ' ' + d2;
+  if (a === b) return first + ', ' + y1;
+  if (y1 !== y2) return first + ', ' + y1 + ' - ' + last + ', ' + y2;
+  if (m1 !== m2) return first + ' - ' + last + ', ' + y1;
+  return first + ' - ' + d2 + ', ' + y1;
+}
+
+// The email is written for the sitter, so it's the same style every time
+function emailText() {
+  const card = CARDS[$('type').value];
+  const dates = stayDates();
+  return [
+    'Hi ' + ($('client').value.trim() || 'there') + ',',
+    card.opening(petNames()) + (dates ? '\nOur stay: ' + dates : ''),
+    rhyme(),
+    'With love,\n' + (isThanks() ? $('sitter').value + ', Tails From Home' : 'The Tails From Home Family')
+  ].filter(Boolean).join('\n\n');
+}
+
+// Write centered text, shrinking the letters until it fits
+function fitText(text, y, size, maxWidth, color, font = SERIF, weight = 700) {
+  do { ctx.font = weight + ' ' + size + 'px ' + font; size -= 2; }
+  while (ctx.measureText(text).width > maxWidth && size > 18);
+  ctx.fillStyle = color;
+  ctx.fillText(text, 540, y);
+}
+
+// Break a long message into lines that fit the card
+function wrap(text, maxWidth) {
+  const lines = [''];
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const test = (lines[lines.length - 1] + ' ' + word).trim();
+    if (ctx.measureText(test).width <= maxWidth || !lines[lines.length - 1]) lines[lines.length - 1] = test;
+    else lines.push(word);
+  }
+  return lines;
+}
+
+function paw(x, y, s, tilt) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(tilt); ctx.fillStyle = '#a0683a';
+  const dot = (dx, dy, rx, ry) => { ctx.beginPath(); ctx.ellipse(dx * s, dy * s, rx * s, ry * s, 0, 0, Math.PI * 2); ctx.fill(); };
+  dot(0, 8, 13, 11);
+  dot(-17, -7, 5.5, 7); dot(-6, -15, 5.5, 7.5); dot(7, -15, 5.5, 7.5); dot(18, -7, 5.5, 7);
+  ctx.restore();
+}
+
+function drawPhotos() {
+  const count = pictures.length || 3;
+  const width = [700, 480, 330][count - 1], gap = 18, y = 740, height = 350, pad = 26;
+  let x = 540 - (count * width + (count - 1) * gap) / 2;
+  for (let i = 0; i < count; i++, x += width + gap) {
+    ctx.strokeStyle = '#c9bba5'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(x, y, width, height, 22); ctx.stroke();
+    const w = width - pad * 2, h = height - pad * 2, img = pictures[i];
+    if (!img) { paw(x + width / 2, y + height / 2, 2.2, 0); continue; }
+    // crop from the middle so the photo fills the box without stretching
+    const scale = Math.max(w / img.width, h / img.height);
+    const sw = w / scale, sh = h / scale;
+    ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x + pad, y + pad, w, h);
+  }
+}
+
+function draw() {
+  const card = CARDS[$('type').value];
+  ctx.textAlign = 'center';
+  ctx.fillStyle = CREAM; ctx.fillRect(0, 0, 1080, 1620);
+  if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, 312, 8, 456, 334);
+
+  fitText(card.title, 435, 104, 980, NAVY);
+  ctx.fillStyle = card.band; ctx.fillRect(143, 470, 794, 108);
+  fitText($('pets').value.trim() || 'Pet name', 548, 74, 750, '#fff', SERIF, 600);
+  fitText(card.line(/&|,| and /i.test(petNames())), 645, 58, 1020, NAVY);
+
+  // divider with a little symbol in the middle
+  ctx.fillStyle = card.trim; ctx.fillRect(320, 693, 190, 3); ctx.fillRect(570, 693, 190, 3);
+  ctx.font = '36px ' + SANS; ctx.fillText(card.icon, 540, 707);
+
+  drawPhotos();
+
+  let size = 58, lines;
+  do { ctx.font = '700 ' + size + 'px ' + SERIF; lines = rhyme().split('\n').flatMap(part => wrap(part, 960)); size -= 2; }
+  while (lines.length > 2 && size > 30);
+  ctx.fillStyle = NAVY;
+  lines.slice(0, 3).forEach((line, i) => ctx.fillText(line, 540, 1180 + i * 72));
+
+  ctx.fillStyle = NAVY; ctx.fillRect(0, 1320, 1080, 300);
+  ctx.fontVariantCaps = 'small-caps';
+  fitText('The Tails From Home Family', 1405, 62, 900, CREAM);
+  ctx.fontVariantCaps = 'normal';
+  fitText(isThanks() ? 'With love, ' + $('sitter').value : 'With love from all of us', 1470, 40, 760, '#fff', SANS, 400);
+  const dates = stayDates();
+  if (dates) fitText(dates, 1525, 34, 760, '#fff', SANS, 400);
+  fitText('@tailsfromhomecare', dates ? 1580 : 1540, 32, 760, '#d9c3a5', SANS, 400);
+  paw(985, 1385, 1.5, .4); paw(1030, 1455, 1.3, .6); paw(60, 1535, 1.5, -.5); paw(120, 1585, 1.2, -.3);
+}
+
+function refresh() {
+  $('manual').hidden = picked !== null;
+  $('preview').textContent = emailText();
+  draw();
+  const ready = $('pets').value.trim() !== '';
+  $('save').disabled = !ready;
+  $('send').disabled = !ready || sending;
+  $('send').textContent = 'Send to client';
+  if (!ready) $('status').textContent = '';
+}
+
+// ---------- "Which stay?": bookings from our sheet ----------
+const askSheet = body => fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' },
+  body: JSON.stringify(body) }).then(res => res.json());
+
+function showStays() {
+  const list = $('stay');
+  list.length = 0;   // empty the list, then fill it again
+  list.add(new Option(stays.length ? 'Pick a stay...' : 'Type it in myself', ''));
+  stays.forEach((s, i) => list.add(new Option(
+    s.client + ' · ' + s.pets + ' · ' + s.end.slice(5).replace('-', '/') +
+    (s.sitter ? '' : ' (no sitter yet)') + (s.sent ? ' ✓ thanked' : ''), i)));
+  if (stays.length) list.add(new Option('Not on the list (type it in)', ''));
+  const keep = picked ? stays.findIndex(s => s.id === picked.id) : -1;   // rebuilding the list must not forget the stay already picked
+  list.value = keep >= 0 ? String(keep) : '';
+  if (keep < 0 && stays.length === 1 && !picked) { list.value = '0'; pickStay(); }   // only one finished stay to thank: pick it for them
+}
+
+// Fill in (or empty) the boxes that come from a booking
+function pickStay() {
+  const choice = $('stay').value;
+  const next = choice === '' ? null : stays[choice];
+  if (next || picked) {
+    $('pets').value = next ? next.pets : '';
+    $('client').value = next ? next.client : '';
+    $('start').value = next ? next.start : '';
+    $('end').value = next ? next.end : '';
+    $('sendto').value = '';
+  }
+  picked = next;
+  $('manual').hidden = !!next;
+  if (!next && $('stay').value === '' && stays.length) $('manual').open = false;   // a picked stay already knows the pets, the client and the email
+  const sum = $('picked-sum');
+  sum.hidden = !next; sum.textContent = next ? 'Thanking ' + next.client + ' for ' + next.pets + '. Email: from their booking.' : '';
+}
+
+async function loadStays() {
+  const code = $('code').value.trim(), load = ++latestLoad;
+  stays = []; showStays(); pickStay(); refresh();
+  if (!code) { $('stay-hint').textContent = 'Type the family passcode to see your stays.'; return; }
+  $('stay-hint').textContent = 'Finding your stays...';
+  let message = "Couldn't load your stays. You can type it in.";
+  try {
+    const data = await askSheet({ action: 'card', task: 'list', code, sitter: $('sitter').value });
+    if (load !== latestLoad) return;   // a newer request is on the way
+    if (data.ok) {
+      stays = data.stays;
+      message = stays.length ? 'Finished stays from the last week that you have not thanked yet.' : 'No finished stays to thank right now. You can type one in below.';
+      try { localStorage.setItem(CODE_KEY, code); } catch (err) {}
+      $('code-box').hidden = true;
+    } else {
+      message = data.error === 'no email' ? 'Update the Card code in Apps Script.' : PROBLEMS[data.error] || message;
+      if (data.error === 'bad code') $('code-box').hidden = false;
+    }
+  } catch (err) {
+    if (load !== latestLoad) return;
+  }
+  // don't wipe anything the sitter typed while waiting
+  const typed = ['pets', 'client', 'start', 'end', 'sendto'].map(id => [id, $(id).value]);
+  showStays();
+  typed.forEach(([id, value]) => $(id).value = value);
+  $('stay-hint').textContent = message;
+}
+
+// ---------- When the sitter types or picks something ----------
+document.querySelector('main').addEventListener('input', e => {
+  if (e.target.id === 'type') rhymeNumber = 0;
+  if (e.target.id === 'stay') pickStay();
+  refresh();
+});
+
+$('sitter').addEventListener('change', () => {
+  try { localStorage.setItem(SITTER_KEY, $('sitter').value); } catch (err) {}
+  loadStays();
+});
+$('code').addEventListener('change', loadStays);
+
+$('rhyme').addEventListener('click', () => {
+  rhymeNumber = (rhymeNumber + 1) % CARDS[$('type').value].rhymes.length;
+  refresh();
+});
+
+// Each pick ADDS to the card (up to 3 in total), so you can choose photos one at a time. 'Remove' starts over.
+function photoHint() {
+  const h = $('photo-hint'); h.replaceChildren();
+  if (!pictures.length) return;
+  h.append(pictures.length + ' of 3 photos added. ');
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Remove all';
+  b.style.cssText = 'width:auto;display:inline;margin:0;padding:2px 12px;font-size:.85rem';
+  b.onclick = () => { pictures = []; photoHint(); draw(); };
+  h.append(b);
+}
+$('photos').addEventListener('change', async e => {
+  const files = [...e.target.files].slice(0, 3 - pictures.length), tooMany = e.target.files.length > files.length;
+  const loaded = await Promise.all(files.map(file => new Promise(done => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { URL.revokeObjectURL(url); done(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); done(null); };
+    img.src = url;
+  })));
+  pictures = pictures.concat(loaded.filter(Boolean)).slice(0, 3);
+  e.target.value = '';   // so the same photo can be picked again
+  photoHint(); draw();
+  if (loaded.some(x => !x)) $('status').textContent = "A photo couldn't open. Try a JPG or a screenshot of it.";
+  else if (tooMany) $('status').textContent = 'Only 3 photos fit on a card.';
+});
+
+// ---------- Buttons ----------
+const cardFile = () => new Promise(done => canvas.toBlob(blob =>
+  done(new File([blob], 'tails-from-home-' + $('type').value + '.jpg', { type: 'image/jpeg' })), 'image/jpeg', 0.92));
+
+$('save').addEventListener('click', async () => {
+  const file = await cardFile();
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  $('status').textContent = 'Saved!';
+});
+
+// ---------- Send the card by email (through our Google Sheet's Apps Script) ----------
+const PROBLEMS = {
+  'bad code': 'Wrong passcode.',
+  'locked': 'Too many wrong passcodes. Try again in an hour.',
+  'not set up': "Sending isn't set up in Apps Script yet.",
+  'bad phone': "Sending isn't set up in Apps Script yet.",
+  'no email': 'No email saved for that phone. Type their email instead.',
+  'bad email': 'Check the email address.',
+  'bad picture': "The card picture couldn't be sent. Try different photos.",
+  'list changed': 'That booking changed in the sheet. Refresh this page and pick it again.'
+};
+
+// What still needs filling in? (blank answer = ready to send)
+function missing() {
+  const sendTo = $('sendto').value.trim();
+  if (!picked && !sendTo.includes('@') && sendTo.replace(/\D/g, '').length < 10) return "Pick a stay, or type the client's phone or email.";
+  if (!$('code').value.trim()) return 'Type the family passcode.';
+  return '';
+}
+
+$('send').addEventListener('click', async () => {
+  const problem = missing();
+  if (problem) { $('status').textContent = problem; $('code-box').hidden = false; return; }
+  const sendTo = $('sendto').value.trim(), code = $('code').value.trim();
+  const photos = pictures.length ? '' : '\n\nThere are NO PHOTOS on this card.';
+  const who = picked ? picked.client + ' (' + picked.pets + "'s family), using the email on the booking" : sendTo;
+  const again = picked && picked.sent && isThanks() ? '\n\nA thank-you was ALREADY sent for this stay.' : '';
+  if (!confirm('Send this card to ' + who + '?' + again + photos)) return;
+  const booking = picked ? { id: picked.id, check: picked.check } : null, sentStay = picked;
+
+  sending = true; $('send').disabled = true; $('status').textContent = 'Sending...';
+  try {
+    const file = await cardFile();
+    const image = await new Promise((done, fail) => {
+      const reader = new FileReader();   // turns the picture into text so it can travel
+      reader.onload = () => done(reader.result.split(',')[1]);
+      reader.onerror = fail;
+      reader.readAsDataURL(file);
+    });
+    const data = await askSheet({ action: 'card', code, sendTo, booking, image, sitter: $('sitter').value,
+      card: $('type').value, pets: $('pets').value.trim(), start: isThanks() ? $('start').value : '',
+      end: isThanks() ? $('end').value : '', subject: CARDS[$('type').value].subject, message: emailText() });
+    if (!data.ok) {
+      $('status').textContent = PROBLEMS[data.error] || "It didn't send. Try again in a minute.";
+      if (data.error === 'bad code') $('code-box').hidden = false;
+      $('send').disabled = false;
+      return;
+    }
+    try { localStorage.setItem(CODE_KEY, code); } catch (err) {}
+    $('code-box').hidden = true;
+    $('send').textContent = 'Sent ✓';   // stays off so it can't be sent twice by accident
+    $('status').textContent = 'Card sent!';
+    if (sentStay && $('type').value === 'thanks') sentStay.sent = true;   // warns if sent twice
+  } catch (err) {
+    $('status').textContent = "Couldn't confirm it sent. Check the Cards tab before trying again.";
+    $('send').disabled = false;
+  } finally {
+    sending = false;
+  }
+});
+
+try {
+  $('code').value = localStorage.getItem(CODE_KEY) || '';
+  $('sitter').value = localStorage.getItem(SITTER_KEY) || 'Mimi';
+} catch (err) {}
+$('code-box').hidden = $('code').value !== '';
+loadStays();
+// redraw once the fancy fonts finish downloading
+Promise.all(['600 60px "Cormorant Garamond"', '700 60px "Cormorant Garamond"', '400 40px Lato'].map(f => document.fonts.load(f)))
+  .then(draw, () => {});
+</script>
+</body>
+</html>

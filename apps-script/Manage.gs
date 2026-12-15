@@ -10,7 +10,7 @@
  * Bookings tab: column Q = Cancelled, column R = Change request (new start|new end|when asked).
  */
 
-const MANAGE_SITE = 'https://parkeri78.github.io/tails-from-home';
+const MANAGE_SITE = 'https://tailsfromhomecare.com';
 const CANCELLED_COL = 17, CHANGE_COL = 18;
 const ARRIVE_COL = 19;   // S = when the client wants us to arrive on the first day, T (next column) = leave on the last day (minutes after midnight)
 

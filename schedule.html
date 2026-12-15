@@ -725,7 +725,7 @@ button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px;
 <script>
 // Same web address as in script.js
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
-const VER = 'v108';
+const VER = '';
 const ABBR = { Mimi: 'M', Parker: 'P', Grace: 'Gr', Hisa: 'Hi', Griffin: 'Gf' };
 const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
 const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
@@ -1142,7 +1142,7 @@ function menuBar(extras, withX) {
     m.append(make('p', 'Tip: pinch the calendar to switch between month and weeks. ' + VER, 'small menutip'));
     wrap.append(m);
   }
-  extras.forEach(e => { if (e.classList && e.classList.contains('bartitle')) e.dataset.v = VER; });   // tiny version label under the title
+  extras.forEach(e => { if (e.classList && e.classList.contains('bartitle')) if (VER) e.dataset.v = VER; });   // tiny version label under the title
   return wrap;
 }
 let weekScrolled = false;

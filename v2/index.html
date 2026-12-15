@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tails From Home | Family Pet Sitting</title>
+<meta name="description" content="Tails From Home is a family-run pet sitting service: walks, drop-in visits, overnight pet and house sitting, and home care.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="stylesheet" href="style.css?v=116">
+</head>
+<body>
+
+<!-- ============ TOP BAR ============ -->
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a href="#top" class="brand" aria-label="Tails From Home, back to top">
+      <!-- house + paw icon, drawn with SVG (a picture written as code) -->
+      <svg class="brand-icon" viewBox="0 0 64 56" aria-hidden="true">
+        <polyline points="5,26 32,5 59,26" fill="none" stroke="#f7f0e3" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+        <rect x="45" y="7" width="6" height="11" fill="#f7f0e3"/>
+        <g fill="#d39a5c">
+          <ellipse cx="32" cy="39" rx="9" ry="7.5"/>
+          <circle cx="21.5" cy="28.5" r="3.6"/><circle cx="28" cy="23.5" r="3.6"/>
+          <circle cx="36" cy="23.5" r="3.6"/><circle cx="42.5" cy="28.5" r="3.6"/>
+        </g>
+      </svg>
+      <span class="brand-text">
+        <span class="brand-top">TAILS <em>from</em></span>
+        <span class="brand-bottom">HOME</span>
+      </span>
+    </a>
+    <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="main-nav"><span class="menu-icon" aria-hidden="true"></span><span>Menu</span></button>
+    <nav id="main-nav">
+      <a href="#services">Services</a>
+      <a href="#prices">Prices</a>
+      <a href="#how">How It Works</a>
+      <a href="#family">Our Family</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ============ HERO (the big first screen) ============ -->
+<section class="hero" id="top">
+  <div class="wrap hero-inner">
+    <div class="hero-text">
+      <p class="eyebrow">Family-run pet sitting</p>
+      <h1>Every tail deserves to feel <em>at home.</em></h1>
+      <p class="hero-sub">Walks, drop-in visits, overnight sitting and home care, from our family to yours. Your pet gets our full attention, and you get updates the whole time.</p>
+      <div class="hero-buttons">
+        <a href="#book" class="btn">Request a Booking</a>
+        <a href="#how" class="btn btn-outline">How It Works</a>
+      </div>
+    </div>
+
+    <!-- Big logo in a framed card, like the thank-you card -->
+    <div class="hero-card">
+      <svg class="hero-logo" viewBox="0 0 300 220" role="img" aria-label="Tails from Home logo">
+        <polyline points="45,90 150,18 255,90" fill="none" stroke="#1b3357" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+        <rect x="205" y="30" width="13" height="28" fill="#1b3357"/>
+        <g fill="#9c6334">
+          <ellipse cx="150" cy="72" rx="13" ry="10.5"/>
+          <circle cx="134.5" cy="57" r="5"/><circle cx="144" cy="49.5" r="5"/>
+          <circle cx="156" cy="49.5" r="5"/><circle cx="165.5" cy="57" r="5"/>
+        </g>
+        <text x="150" y="122" text-anchor="middle" class="logo-tails">TAILS</text>
+        <line x1="68" y1="135" x2="120" y2="135" stroke="#9a5f2b" stroke-width="1.5"/>
+        <line x1="180" y1="135" x2="232" y2="135" stroke="#9a5f2b" stroke-width="1.5"/>
+        <text x="150" y="142" text-anchor="middle" class="logo-from">from</text>
+        <text x="150" y="186" text-anchor="middle" class="logo-home">HOME</text>
+        <text x="150" y="208" text-anchor="middle" class="logo-tag">EVERY TAIL DESERVES TO FEEL AT HOME.</text>
+      </svg>
+      <p class="hero-card-note">♥ Happy, settled &amp; in good hands.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TRUST STRIP (quick reasons to trust us) ============ -->
+<section class="trust">
+  <div class="wrap trust-grid">
+    <div class="trust-item"><span class="trust-icon">♥</span><div><strong>Family-run</strong><span>Mimi, Hisa, Grace, Griffin &amp; Parker</span></div></div>
+    <div class="trust-item"><span class="trust-icon">✓</span><div><strong>Treated like our own</strong><span>Full attention, every visit</span></div></div>
+    <div class="trust-item"><span class="trust-icon">✉</span><div><strong>Updates the whole time</strong><span>So you can relax</span></div></div>
+  </div>
+</section>
+
+<!-- ============ ABOUT ============ -->
+<section id="about" class="section">
+  <div class="wrap narrow center">
+    <h2>About Us</h2>
+    <p class="lead">We're the Tails From Home family: Mimi, Hisa, Grace, Griffin, and Parker. We started by helping friends and neighbors, and we treat every pet we care for like our own. Whether it's a quick walk or a week-long stay, your pet gets our full attention and love, and you'll always get an update to know they're happy, settled, and in good hands.</p>
+  </div>
+</section>
+
+<!-- ============ SERVICES ============ -->
+<section id="services" class="section alt">
+  <div class="wrap">
+    <h2>Services</h2>
+    <div class="services-grid">
+      <div class="card">
+        <div class="icon-circle" aria-hidden="true">
+          <!-- leash -->
+          <svg viewBox="0 0 24 24"><circle cx="7" cy="5" r="2.5"/><path d="M7 7.5v5l-3 7M7 12.5l3 7M7 9.5l6-2 6 9"/><circle cx="19" cy="18" r="1.6"/></svg>
+        </div>
+        <h3>Dog Walking</h3>
+        <p>Daily walks to keep your dog happy, active and tired out in the best way.</p>
+      </div>
+      <div class="card">
+        <div class="icon-circle" aria-hidden="true">
+          <!-- house -->
+          <svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 9.5V20h14V9.5M10 20v-5h4v5"/></svg>
+        </div>
+        <h3>Drop-In Visits</h3>
+        <p>Quick check-ins for feeding, litter or potty breaks, meds and playtime.</p>
+      </div>
+      <div class="card">
+        <div class="icon-circle" aria-hidden="true">
+          <!-- heart -->
+          <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>
+        </div>
+        <h3>Stays at Our Home</h3>
+        <p>Limited spots for pets to stay with our family, treated like part of it.</p>
+      </div>
+      <div class="card">
+        <div class="icon-circle" aria-hidden="true">
+          <!-- moon -->
+          <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+        </div>
+        <h3>Overnight Sitting</h3>
+        <p>We stay at your home so your pet keeps their routine and stays calm.</p>
+      </div>
+    </div>
+
+    <!-- Home care: extra help for the house while you're away -->
+    <h3 class="sub-heading">Home Care, Too</h3>
+    <p class="section-note">Away from home? We'll look after the house while we look after your pets.</p>
+    <div class="services-grid home-grid">
+      <div class="card">
+        <div class="icon-circle" aria-hidden="true">
+          <!-- key -->
+          <svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/></svg>
+        </div>
+        <h3>Home Sitting</h3>
+        <p>Someone at your home so it looks lived-in and stays safe.</p>
+      </div>
+      <div class="card">
+        <div class="icon-circle" aria-hidden="true">
+          <!-- suitcase -->
+          <svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/></svg>
+        </div>
+        <h3>Vacation Home Checks</h3>
+        <p>Walk-throughs to make sure everything is locked and okay.</p>
+      </div>
+      <div class="card">
+        <div class="icon-circle" aria-hidden="true">
+          <!-- plant -->
+          <svg viewBox="0 0 24 24"><path d="M7 15h10l-1.5 6h-7zM12 15V9M12 11c-3 0-5-2-5-5 3 0 5 2 5 5zM12 9c0-3 2-5 5-5 0 3-2 5-5 5z"/></svg>
+        </div>
+        <h3>Plant Care</h3>
+        <p>Watering for your indoor and outdoor plants.</p>
+      </div>
+      <div class="card">
+        <div class="icon-circle" aria-hidden="true">
+          <!-- envelope -->
+          <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+        </div>
+        <h3>Mail &amp; Packages</h3>
+        <p>We bring them in so nothing piles up on the porch.</p>
+      </div>
+      <div class="card">
+        <div class="icon-circle" aria-hidden="true">
+          <!-- trash can -->
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
+        </div>
+        <h3>Trash Day</h3>
+        <p>Cans out to the curb and back in on the right day.</p>
+      </div>
+      <div class="card">
+        <div class="icon-circle" aria-hidden="true">
+          <!-- shopping bag -->
+          <svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg>
+        </div>
+        <h3>Light Errands</h3>
+        <p>Small tasks while you're away, like a grocery top-up before you get home.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PRICES ============ -->
+<section id="prices" class="section">
+  <div class="wrap">
+    <h2>Simple Pricing</h2>
+    <div class="services-grid">
+      <div class="card">
+        <h3>$65 / night</h3>
+        <p>Overnight pet + house sitting.</p>
+      </div>
+      <div class="card">
+        <h3>$15 / visit</h3>
+        <p>Dog walks and drop-in visits.</p>
+      </div>
+      <div class="card">
+        <h3>$25 holiday fee</h3>
+        <p>Flat fee, once per stay, when your dates include a holiday.</p>
+      </div>
+    </div>
+    <p class="section-note">Anything else: send a request and we'll quote you.</p>
+  </div>
+</section>
+
+<!-- ============ HOW IT WORKS ============ -->
+<section id="how" class="section">
+  <div class="wrap">
+    <h2>How It Works</h2>
+    <div class="steps">
+      <div class="step">
+        <span class="step-num">1</span>
+        <h3>Send a request</h3>
+        <p>Fill out the quick form below. Add as many pets and services as you need.</p>
+      </div>
+      <div class="step">
+        <span class="step-num">2</span>
+        <h3>We reach out</h3>
+        <p>We check our schedule and contact you to plan your pet's stay.</p>
+      </div>
+      <div class="step">
+        <span class="step-num">3</span>
+        <h3>Meet &amp; Greet, or Let's Go!</h3>
+        <p>Your choice: a <strong>free</strong> meet &amp; greet first, or we start the day you leave.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BIG MESSAGE BANNER (like the bottom of the card) ============ -->
+<!-- ============ REVIEWS ============
+     Hidden until we have real reviews. To turn it on:
+     1. Delete the word "hidden" in the <section> line below.
+     2. Copy one <figure> block per review. Use real words from real clients only
+        (ask them first, first name + last initial is enough).
+-->
+<section id="reviews" class="section alt" hidden>
+  <div class="wrap">
+    <h2>What Families Say</h2>
+    <div class="reviews-grid">
+      <figure class="card review">
+        <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
+        <blockquote>REVIEW TEXT GOES HERE</blockquote>
+        <figcaption>NAME, PET NAME</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============ PET PHOTOS ============
+     Hidden until we have photos. To turn it on:
+     1. Put photos in the "photos" folder (small .jpg files, see ../photos/README.md).
+     2. Delete the word "hidden" in the <section> line below.
+     3. Copy one <figure> block per photo and change the file name + caption.
+-->
+<section id="gallery" class="section" hidden>
+  <div class="wrap">
+    <h2>Happy Guests</h2>
+    <p class="section-note">A few of the pets we've cared for.</p>
+    <div class="gallery-grid">
+      <figure class="photo">
+        <img src="../photos/pet-1.jpg" alt="DESCRIBE THE PHOTO, e.g. Luna the cat napping" loading="lazy">
+        <figcaption>PET NAME</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAMILY / CONTACT ============
+     Family photos: put e.g. ../photos/mimi.jpg in the photos folder, then swap
+     <div class="avatar" aria-hidden="true">M</div>
+     for
+     <img class="avatar" src="../photos/mimi.jpg" alt="Mimi">
+-->
+<section id="family" class="section alt">
+  <div class="wrap">
+    <h2>The Tails From Home Family</h2>
+    <p class="section-note">The five of us share every stay, so your pet always has someone they know.</p>
+    <div class="family-grid">
+      <div class="card family-card">
+        <div class="avatar" aria-hidden="true">M</div>
+        <h3>Mimi</h3>
+      </div>
+      <div class="card family-card">
+        <div class="avatar" aria-hidden="true">H</div>
+        <h3>Hisa</h3>
+      </div>
+      <div class="card family-card">
+        <div class="avatar" aria-hidden="true">G</div>
+        <h3>Grace</h3>
+      </div>
+      <div class="card family-card">
+        <div class="avatar" aria-hidden="true">G</div>
+        <h3>Griffin</h3>
+      </div>
+      <div class="card family-card">
+        <div class="avatar" aria-hidden="true">P</div>
+        <h3>Parker</h3>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BOOKING FORM ============ -->
+<section id="book" class="section">
+  <div class="wrap">
+    <h2>Request a Booking</h2>
+    <p class="section-note">Fill this out and we'll get back to you as soon as we can to confirm availability.</p>
+
+    <!-- Sends to our Google Sheet through Google Apps Script. Setup steps: apps-script/SETUP.md -->
+    <form class="booking-form" id="booking-form" novalidate>
+      <fieldset>
+        <legend>Your phone number</legend>
+        <p class="hint">Booked with us before? Type your number and tap <strong>Look me up</strong>. We'll fill in the rest.</p>
+        <div class="lookup-row">
+          <select id="country" aria-label="Country code">
+            <option value="1">🇺🇸 +1</option><option value="44">🇬🇧 +44</option><option value="81">🇯🇵 +81</option>
+            <option value="353">🇮🇪 +353</option><option value="61">🇦🇺 +61</option><option value="52">🇲🇽 +52</option>
+            <option value="other">Other country</option>
+          </select>
+          <input type="tel" name="phone" id="phone" autocomplete="tel" inputmode="tel" placeholder="(555) 555-5555" required aria-label="Phone number">
+          <button type="button" class="btn btn-small" id="lookup-btn">Look me up</button>
+        </div>
+        <p class="lookup-msg" id="lookup-msg" hidden></p>
+      </fieldset>
+
+      <fieldset id="contact-box">
+        <legend>About you</legend>
+        <!-- Shows for returning customers instead of the boxes below -->
+        <p class="on-file" id="on-file" hidden>
+          ✓ We have your name, email and address on file.
+          <button type="button" class="link-btn" id="edit-contact">Need to change something?</button>
+        </p>
+        <div id="contact-fields" class="contact-fields">
+          <label>Your Name
+            <input type="text" name="customer_name" autocomplete="name" autocapitalize="words" enterkeyhint="next" required>
+          </label>
+          <div class="form-row">
+            <label>Email
+              <input type="email" name="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" enterkeyhint="next" required>
+            </label>
+            <label>Address
+              <input type="text" name="address" autocomplete="street-address" autocapitalize="words" enterkeyhint="next" required>
+            </label>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your pets</legend>
+        <div id="pets">
+          <!-- Each pet is one of these boxes. script.js copies it for "Add another pet". -->
+          <div class="pet" data-pet>
+            <div class="pet-head">
+              <span class="pet-title">Pet 1</span>
+              <button type="button" class="link-btn remove-pet" hidden>Remove</button>
+            </div>
+            <div class="form-row">
+              <label>Pet Name
+                <input type="text" name="pet_1_name" autocapitalize="words" enterkeyhint="next" required>
+              </label>
+              <label>Size
+                <select name="pet_1_size" required>
+                  <option value="" disabled selected>Pick a size…</option>
+                  <option value="Tiny">Tiny (under 5 lbs)</option>
+                  <option value="Small">Small (5-25 lbs)</option>
+                  <option value="Medium">Medium (25-50 lbs)</option>
+                  <option value="Large">Large (50+ lbs)</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-row">
+              <label><span>Breed <small>(pick or type)</small></span>
+                <input type="text" name="pet_1_breed" autocomplete="off" placeholder="Start typing, e.g. P for Poodle" required>
+              </label>
+              <label><span>Age <small>(optional)</small></span>
+                <input type="text" name="pet_1_age" placeholder="e.g. 3 years">
+              </label>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline btn-small" id="add-pet">+ Add another pet</button>
+
+        <!-- Pet type + dog breed suggestions. People can still type anything. -->
+        <datalist id="breed-all"><option value="Dog"><option value="Cat"><option value="Rabbit"><option value="Bird"><option value="Snake"><option value="Lizard"><option value="Hamster"><option value="Guinea Pig"><option value="Fish"></datalist>
+        <datalist id="breed-Tiny"><option value="Cat"><option value="Rabbit"><option value="Bird"><option value="Hamster"><option value="Guinea Pig"><option value="Fish"><option value="Snake"><option value="Lizard"><option value="Chihuahua"><option value="Yorkshire Terrier"><option value="Pomeranian"><option value="Maltese"><option value="Toy Poodle"><option value="Mixed breed dog"></datalist>
+        <datalist id="breed-Small"><option value="Cat"><option value="Rabbit"><option value="Mixed breed dog"><option value="Dachshund"><option value="Shih Tzu"><option value="Pug"><option value="French Bulldog"><option value="Boston Terrier"><option value="Beagle"><option value="Cavalier King Charles Spaniel"><option value="Pembroke Welsh Corgi"><option value="Havanese"><option value="Miniature Schnauzer"><option value="Cocker Spaniel"><option value="Jack Russell Terrier"><option value="Bichon Frise"><option value="West Highland Terrier"><option value="Miniature Poodle"><option value="Shiba Inu"><option value="Chihuahua"><option value="Yorkshire Terrier"><option value="Turtle"></datalist>
+        <datalist id="breed-Medium"><option value="Mixed breed dog"><option value="Cat"><option value="Beagle"><option value="Bulldog"><option value="Border Collie"><option value="Australian Shepherd"><option value="Cocker Spaniel"><option value="English Springer Spaniel"><option value="Boxer"><option value="Pembroke Welsh Corgi"><option value="Standard Poodle"><option value="Siberian Husky"><option value="Pit Bull"><option value="Basset Hound"><option value="Whippet"><option value="Brittany"><option value="Shiba Inu"><option value="Collie"><option value="Staffordshire Terrier"><option value="Soft Coated Wheaten Terrier"><option value="Australian Cattle Dog"><option value="Labrador Retriever"></datalist>
+        <datalist id="breed-Large"><option value="Mixed breed dog"><option value="Labrador Retriever"><option value="Golden Retriever"><option value="German Shepherd"><option value="Rottweiler"><option value="Great Dane"><option value="Bernese Mountain Dog"><option value="Goldendoodle"><option value="Labradoodle"><option value="Siberian Husky"><option value="Boxer"><option value="Doberman"><option value="Newfoundland"><option value="Saint Bernard"><option value="Mastiff"><option value="Great Pyrenees"><option value="Weimaraner"><option value="Vizsla"><option value="Bloodhound"><option value="Rhodesian Ridgeback"><option value="Standard Poodle"><option value="Pit Bull"><option value="Australian Shepherd"><option value="Cane Corso"><option value="Irish Wolfhound"><option value="Akita"><option value="Alaskan Malamute"><option value="Greyhound"><option value="German Shorthaired Pointer"></datalist>
+      </fieldset>
+
+      <fieldset>
+        <legend>What do you need? <small>(pick all that apply)</small></legend>
+        <p class="hint">Overnight stays include plants, mail and trash.</p>
+        <div class="choice-grid">
+          <label class="choice"><input type="checkbox" name="services" value="Dog Walking"><span>Dog Walking</span></label>
+          <label class="choice"><input type="checkbox" name="services" value="Drop-In Visits"><span>Drop-In Visits</span></label>
+          <label class="choice"><input type="checkbox" name="services" value="Overnight Stay at Your Home"><span>Overnight Stay at Your Home</span></label>
+          <label class="choice"><input type="checkbox" name="services" value="Stay at Our Home"><span>Stay at Our Home</span></label>
+          <label class="choice"><input type="checkbox" name="services" value="Home Care &amp; Errands"><span>Home Care &amp; Errands</span></label>
+          <label class="choice"><input type="checkbox" name="services" value="Other" id="other-check"><span>Other</span></label>
+        </div>
+        <!-- shows up only when "Other" is ticked -->
+        <label id="other-box" hidden>What else can we help with?
+          <input type="text" name="other_service" id="other-text" maxlength="100" placeholder="e.g. feed the fish, turn on lights">
+        </label>
+        <p class="error" id="service-error" hidden>Please pick at least one service.</p>
+        <p class="datehead">When do you need us?</p>
+        <div class="datewrap">
+          <input type="text" name="start_date" id="start-date" class="sr-only" required tabindex="-1" autocomplete="off" aria-label="First day">
+          <input type="text" name="end_date" id="end-date" class="sr-only" required tabindex="-1" autocomplete="off" aria-label="Last day">
+          <div class="datepick" id="datepick"></div>
+        </div>
+        <div class="form-row">
+          <label>What time should we arrive? <small>(first day, optional)</small>
+            <select name="arrive_time" class="time10"></select>
+          </label>
+          <label>What time should we leave? <small>(last day, optional)</small>
+            <select name="leave_time" class="time10"></select>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Meet &amp; greet</legend>
+        <div class="choice-grid two">
+          <label class="choice"><input type="radio" name="meet_and_greet" value="Yes, free meet and greet first" checked><span><strong>Yes, meet first</strong><br><small>Free, no cost</small></span></label>
+          <label class="choice"><input type="radio" name="meet_and_greet" value="No, start the day I leave"><span><strong>No, just start</strong><br><small>The day you leave</small></span></label>
+        </div>
+        <div id="meet-when" class="meet-when">
+          <p class="hint">We'll text you to pick a day and time that works for everyone.</p>
+        </div>
+      </fieldset>
+
+      <label>Anything else we should know?
+        <textarea name="notes" rows="3" placeholder="Feeding schedule, meds, quirks, favorite toys..."></textarea>
+      </label>
+
+      <label class="remember">
+        <input type="checkbox" id="remember-me" checked>
+        Remember my phone number on this device
+      </label>
+
+      <p class="error" id="form-error" hidden></p>
+      <p class="spam-note">📬 <strong>Don't miss our emails.</strong> After you send this, we'll email you. If you don't see it, check your <strong>Spam / Junk</strong> folder and tap <strong>"Not spam"</strong>.</p>
+      <button type="submit" class="btn btn-full" id="submit-btn">Submit Request</button>
+    </form>
+
+    <!-- Shows after a booking is sent -->
+    <div class="thank-you" id="thank-you" hidden>
+      <div class="thank-you-icon">🐾</div>
+      <h3>Thank you<span id="thank-name"></span>!</h3>
+      <p>We got your request and will reach out soon to confirm.</p>
+      <p class="spam-note">📬 <strong>Don't miss our emails.</strong> We just emailed you. If you don't see it in a minute, check your <strong>Spam / Junk</strong> folder and tap <strong>"Not spam"</strong>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FOOTER ============ -->
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <p class="footer-brand">Tails <em>from</em> Home</p>
+      <p class="footer-tag">Every tail deserves to feel at home.</p>
+    </div>
+    <nav class="footer-nav">
+      <a href="#services">Services</a>
+      <a href="#how">How It Works</a>
+      <a href="#book">Book Now</a>
+    </nav>
+    <div class="footer-social">
+      <a href="https://www.instagram.com/tailsfromhomecare/" target="_blank" rel="noopener" aria-label="Instagram @tailsfromhomecare">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
+      </a>
+      <a href="https://www.facebook.com/tailsfromhomecare" target="_blank" rel="noopener" aria-label="Facebook @tailsfromhomecare">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/></svg>
+      </a>
+      <span>@tailsfromhomecare</span>
+    </div>
+  </div>
+  <p class="copyright">&copy; 2026 Tails From Home &middot; <a href="schedule.html" rel="nofollow" style="color:inherit;opacity:.6">Sitter login</a></p>
+</footer>
+
+<a href="#book" class="sticky-book" id="sticky-book">Request a Booking</a>
+<script src="script.js?v=116"></script>
+</body>
+</html>

@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="family.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0d2845">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tails Family">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex">  <!-- asks Google not to list this family tool -->
+<title>Family Schedule | Tails From Home</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --navy: #0d2845; --cream: #f2f2f7; --accent: #0d2845; --green: #34c759; --blue: #007aff; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--cream); color: #2a2a2a; font: 16px/1.5 Lato, 'Segoe UI', sans-serif; }
+  header { background: var(--navy); color: var(--cream); text-align: center; padding: 16px; }
+  header a { color: var(--cream); }
+  h1, h2 { font-family: 'Cormorant Garamond', Georgia, serif; color: var(--navy); line-height: 1.2; }
+  h1 { margin: 0; font-size: 1.8rem; color: var(--cream); }
+  h2 { margin: 0 0 4px; font-size: 1.4rem; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px; }
+  label { display: block; margin-bottom: 12px; font-weight: 700; }
+  input, select { display: block; width: 100%; margin-top: 4px; padding: 10px; font: inherit;
+                  border: 1px solid #c9bba5; border-radius: 8px; background: #fff; }
+  input[type=checkbox] { display: inline; width: auto; margin-right: 8px; }
+  details { margin-bottom: 12px; }
+  summary { cursor: pointer; font-weight: 700; }
+  button { padding: 10px 16px; font: 700 .95rem Lato, sans-serif; cursor: pointer; color: #fff;
+           background: var(--accent); border: 0; border-radius: 999px; }
+  button.plain { background: #fff; color: var(--navy); border: 1px solid var(--navy); }
+  button:disabled { opacity: .45; cursor: default; }
+  .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 16px; box-shadow: 0 3px 14px #0001; }
+  .small { margin: 0 0 8px; font-size: .9rem; color: #5d5a54; }
+  .day { border-top: 1px solid #e4e7ec; padding: 10px 0 2px; }
+  .slot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; }
+  .slot select { width: auto; margin: 0; padding: 6px; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .who { font-weight: 700; }
+  .slot.taken { opacity: .55; background: #eee; border-radius: 8px; padding: 4px 8px; }
+  .approved { color: var(--green); }
+  .waiting { color: var(--accent); }
+  .tabs { display: flex; gap: 6px; margin: 8px 0 14px; position: sticky; top: 0; z-index: 20; background: var(--cream); padding: 8px 0; }
+  .tabs button { flex: 1; padding: 8px 4px; font-size: .8rem; line-height: 1.15; min-height: 48px; }
+  .tabs button { position: relative; }
+  .badge { position: absolute; top: 2px; right: 6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #d92d20; color: #fff; font-size: .72rem; line-height: 20px; text-align: center; }
+  .tabs button.on { background: var(--navy); color: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+  .dow { text-align: center; font-size: .75rem; font-weight: 700; color: #5d5a54; }
+  .cell { min-height: 64px; padding: 3px; background: #fff; border: 1px solid #e4e7ec; border-radius: 6px;
+          color: #2a2a2a; font-weight: 400; text-align: left; display: block; min-width: 0; overflow: hidden; }
+  .cell.blank { background: transparent; border: 0; cursor: default; }
+  .cell.sel { outline: 3px solid var(--navy); }
+  .cell.mine { background: #fff; border: 3px solid var(--navy); }
+  .cell.mine .n::after { content: ' ★'; color: var(--navy); }
+  .scell { cursor: default; min-height: 70px; }
+  button.scell { cursor: pointer; }
+  .scell.out { opacity: .5; background: #f3efe8; }
+  .scell.out .bar i { height: 5px; }
+  .scell.needs { background: #f1f3f6; border: 2px dashed #e0a100; }
+  .scell.needs .pn { color: #b00020; font-weight: 700; }
+  .calmonth { margin: 12px 0 6px; font-size: 1.1rem; color: var(--navy); }
+  .scell .pn { font-size: .62rem; }
+  .daybox { background: #fff; border: 2px solid var(--navy); border-radius: 12px; padding: 12px; margin: 6px 0; }
+  .cell.today { background: #fff4df; }
+  .cell .n { font-size: .8rem; font-weight: 700; display: block; }
+  .bar { display: flex; gap: 1px; margin-top: 2px; }
+  .bar i { flex: 1; height: 15px; border-radius: 3px; border: 1px solid #0003; background: #fff; color: #fff; font: 700 .58rem/13px Lato, sans-serif; text-align: center; overflow: hidden; font-style: normal; }
+  .bar i.waiting { border-style: dashed; }
+  .pn { display: block; font-size: .62rem; line-height: 1.1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .85rem; margin: 10px 0; }
+  .legend b { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+  .picker { flex-basis: 100%; background: #fff4df; border-radius: 8px; padding: 10px; }
+  .picker .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .picker select { width: auto; margin: 0; padding: 6px; }
+  .picker .row { display: block; }
+  .srow { margin-bottom: 14px; }
+  .alert { color: #b00020; font-weight: 700; font-size: .9rem; margin: 4px 0; }
+  .cell.warn { border-color: #b00020; }
+  /* Phone: big tap targets, nothing wider than the screen */
+  html { -webkit-text-size-adjust: 100%; }
+  button { min-height: 44px; }
+  .cell { min-height: 72px; touch-action: manipulation; }
+  @media (max-width: 520px) {
+    main { padding: 12px; }
+    .card { padding: 12px; }
+    .slot { flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 0; border-bottom: 1px solid #f0e6d6; }
+    .slot .actions { width: 100%; }
+    .slot .actions button, .slot .actions select { flex: 1 1 140px; min-height: 48px; }
+    .picker .actions button { flex: 1; min-height: 48px; }
+    .legend { font-size: .8rem; gap: 4px 10px; }
+    .pn { font-size: .55rem; }
+  }
+  /* Simple one-thing-per-screen look */
+  body { font-size: 18px; }
+  .hi { font-size: 1.1rem; font-weight: 700; margin: 0 0 8px; }
+  .big { display: block; width: 100%; text-align: left; background: #fff; color: #2a2a2a; border: 2px solid #e4e7ec;
+         border-radius: 14px; padding: 16px; margin-bottom: 12px; min-height: 64px; font-weight: 400; font-size: 1rem; line-height: 1.35; }
+  .big.open { border-color: var(--navy); border-bottom-left-radius: 0; border-bottom-right-radius: 0; margin-bottom: 0; }
+  .staybody { border: 2px solid var(--navy); border-top: 0; border-radius: 0 0 14px 14px; padding: 12px; margin-bottom: 14px; background: #ffffff; }
+  .staybody .card { box-shadow: none; border: 1px solid #e4e7ec; }
+  .big strong { display: block; font-size: 1.15rem; color: var(--navy); }
+  .big span { display: block; color: #5d5a54; font-size: .95rem; }
+  .big .ok { color: var(--green); font-weight: 700; }
+  .big .need { color: var(--accent); font-weight: 700; }
+  .part { background: #fff; border: 2px solid #e4e7ec; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .part.mine { border-color: var(--green); }
+  .part.gone { background: #f3efe8; }
+  .mydate { font-weight: 700; color: var(--navy); margin: 10px 0 2px; }
+  .planhrs { display: flex; align-items: center; gap: 8px; }
+  .planhrs select { margin-top: 0; }
+  .planhrs button { width: auto; margin: 0; min-height: 40px; padding: 4px 12px; }
+  .plan > button { width: 100%; margin-top: 10px; }
+  .part .dayhead { margin-top: 0; font-size: 1rem; display: block; width: 100%; text-align: left; background: none; color: #2a2a2a; border: 0; padding: 0; margin: 0; min-height: 0; font: inherit; cursor: pointer; }
+  .dayhead strong { display: block; font-size: 1.15rem; color: var(--navy); }
+  .dayhead span { display: block; font-size: .95rem; margin-top: 2px; }
+  .dayhead .wish { color: var(--navy); font-weight: 700; }
+  .whobox { margin-top: 10px; border-top: 1px solid #e4e7ec; padding-top: 8px; }
+  .sum { font-weight: 700; color: var(--navy); margin: 6px 0; }
+  .part h3 { margin: 0; font-size: 1.15rem; color: var(--navy); }
+  .part .hrs { margin: 2px 0 10px; color: #5d5a54; }
+  .part button { width: 100%; margin-top: 8px; min-height: 52px; font-size: 1rem; }
+  .part select { margin-top: 8px; }
+  .blk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #f0e6d6; }
+  .blk .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+  .blk .dot.waiting { border: 2px dashed #555; background: #fff !important; }
+  .blk .btext { flex: 1; min-width: 150px; }
+  .blk .btext span { display: block; color: #5d5a54; font-size: .95rem; }
+  .blk .actions { width: 100%; }
+  .blk .actions button { width: auto; flex: 1; margin-top: 0; min-height: 44px; }
+  .chip.on { background: var(--navy) !important; color: #fff !important; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .picker .chip { width: auto !important; margin-top: 0 !important; min-height: 40px !important; padding: 6px 12px; font-size: .9rem !important; }
+  .picker label { font-weight: 700; margin: 10px 0; }
+  #status { min-height: 1.5em; font-weight: 700; text-align: center; }
+  /* Phone-app look: a tab bar stuck to the bottom */
+  body { padding-bottom: 76px; padding-top: env(safe-area-inset-top); }
+details.more { margin-top: 10px; }
+details.more > summary { cursor: pointer; font-weight: 600; padding: 10px 12px; border: 1px solid #ccc; border-radius: 10px; list-style: none; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::after { content: ' ▾'; }
+details.more[open] > summary::after { content: ' ▴'; }
+details.more[open] > summary { margin-bottom: 10px; }
+button.bigyes { display: block; width: 100%; min-height: 72px; font-size: 1.4rem; background: var(--green); border-radius: 16px; margin: 8px 0 10px; }
+button.wide { display: block; width: 100%; min-height: 52px; margin-bottom: 8px; }
+  .dayrow { border: 2px solid #e4e7ec; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; background: #fff; }
+  .dayrow.on { border-color: var(--green); }
+  .dayrow .tick { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: transparent; color: var(--navy); text-align: left; padding: 4px 0; }
+  .dayrow .cbx { font-size: 1.8rem; line-height: 1; }
+  .dayrow .hrs { margin-top: 4px; }
+  .dayrow .planhrs { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .dayrow .planhrs select { flex: 1; width: auto; margin: 0; min-width: 0; }
+  .helprow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; margin-bottom: 6px; border: 2px solid #e4e7ec; }
+  .xbtn { padding: 4px 10px; min-height: 40px; }
+  .linkish { border: 0 !important; background: transparent !important; color: var(--accent) !important; padding: 4px 0; min-height: 36px; font-size: .85rem; }
+  .sharedhrs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; font-size: .9rem; }
+  .sharedhrs select { width: auto; margin: 0; }
+  .savebar { position: sticky; bottom: 78px; z-index: 15; padding: 8px 0; background: linear-gradient(transparent, var(--cream) 30%); }
+  .savebar button { width: 100%; min-height: 56px; font-size: 1.15rem; }
+  /* ---- Look that matches the public site: navy, cream, caramel ---- */
+  header { background: var(--navy); border-bottom: 4px solid var(--accent); padding: 18px 16px; }
+  header h1 { font-size: 2rem; }
+  button.plain { border-width: 2px; font-weight: 700; }
+  .tabs button.on { background: var(--navy); }
+  button.bigyes { background: var(--green); box-shadow: none; }
+  .card { border: 1px solid #e4e7ec; }
+  .big { border-left: 8px solid #d6c9b0; }
+  .big.needsb { border-left-color: #e8b923; }
+  .big.okb { border-left-color: var(--green); }
+  .big.open { border-color: var(--navy); border-left-color: var(--navy); }
+  .staybody { border-color: var(--navy); }
+  .daybox { border-color: var(--navy); }
+  .dayrow.on { border-color: var(--green); background: #f4faf5; }
+  .big .ok { color: var(--green); }
+  .big .need { color: var(--accent); }
+  /* ---- Polish ---- */
+  main { padding-bottom: 90px; }
+  header { box-shadow: 0 3px 10px #0d284533; }
+  .card, .part, .big, .daybox, .staybody { border-radius: 16px; }
+  .card, .big { box-shadow: 0 2px 8px #0d28450f; }
+  .big { transition: transform .1s; }
+  .big:active { transform: scale(.99); }
+  .tabs { gap: 8px; padding: 10px 0; }
+  .tabs button { min-height: 46px; padding: 6px 4px; font-size: .95rem; border-radius: 12px; border: 1px solid #d9c9ad; background: #fff; color: var(--navy); box-shadow: none; }
+  .tabs button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .cell { position: relative; border-radius: 10px; border: 1px solid #ecdfc8; min-height: 64px; }
+  .cell.needs { background: #f1f3f6; border-style: dashed; border-color: #e0a100; }
+  .cell.warn { border-color: #ecdfc8; }
+  .cell.warn::after { content: '!'; position: absolute; top: 3px; right: 3px; width: 16px; height: 16px; border-radius: 50%; background: #d92d20; color: #fff; font: 700 .7rem/16px Lato, sans-serif; text-align: center; }
+  .cell.today .n { background: var(--navy); color: #fff; border-radius: 10px; padding: 0 6px; display: inline-block; }
+  .cell.sel { outline: 3px solid var(--accent); }
+  .daybox { background: #fff; padding: 14px; box-shadow: 0 4px 14px #0d284522; }
+  .daybox > h2 { margin-bottom: 8px; }
+  .calstay .dayhead > strong:first-child { display: none; }
+  .calstay .part { border: 0; padding: 0; background: transparent; }
+  .calstay .dayhead { border: 0; }
+  .legend { font-size: .8rem; }
+  h2 { font-weight: 700; }
+  /* ---- Minimal ---- */
+  body { background: #faf8f4; font-family: Lato, 'Segoe UI', system-ui, sans-serif; }
+  header { background: #fff; color: var(--navy); border-bottom: 1px solid #e6e0d4; box-shadow: none; padding: 16px; text-align: left; }
+  header h1 { color: var(--navy); font: 700 1.25rem Lato, sans-serif; letter-spacing: 0; }
+  h2 { font: 700 1.1rem Lato, sans-serif; color: var(--navy); margin: 0 0 8px; }
+  .card, .part, .big, .daybox, .staybody { border-radius: 12px; box-shadow: none; border: 1px solid #e6e0d4; background: #fff; }
+  .big { border-left: 4px solid #cfc7b8; }
+  .big.needsb { border-left-color: #e8b923; background: #fff; }
+  .big.okb { border-left-color: var(--green); }
+  .big.open { border-color: var(--navy); border-left-color: var(--navy); }
+  .big strong { font-size: 1.05rem; }
+  .staybody { background: #fff; border-color: var(--navy); }
+  button { border-radius: 10px; box-shadow: none; font-weight: 600; }
+  button.plain { border: 1px solid #cfc7b8; color: var(--navy); background: #fff; font-weight: 600; }
+  button.bigyes { border-radius: 12px; min-height: 60px; font-size: 1.15rem; background: var(--green); }
+  .tabs { border-bottom: 1px solid #e6e0d4; gap: 0; padding: 4px 0 0; background: #faf8f4; }
+  .tabs button { background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; color: #6b665c; font-size: 1rem; min-height: 44px; }
+  .tabs button.on { background: transparent; color: var(--navy); border-bottom-color: var(--navy); }
+  .cell { border-radius: 8px; border-color: #ece6da; }
+  .svc { display: flex; gap: 3px; margin-top: 3px; color: #1b3357; opacity: .75; }
+  .key svg { vertical-align: -2px; color: #1b3357; }
+  .legend { color: #6b665c; }
+  .dayrow { border-radius: 10px; }
+  .daybox { padding: 12px; }
+  /* ---- iOS look (the family uses iPhones) ---- */
+  body { background: #f2f2f7; font: 17px/1.4 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif; color: #1c1c1e; }
+  h1, h2, h3, button, input, select, label { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif; }
+  header { background: #f2f2f7; border: 0; padding: 20px 16px 4px; }
+  header h1 { font-size: 2.1rem; font-weight: 800; letter-spacing: -.5px; }
+  h2 { font-size: 1.2rem; font-weight: 700; letter-spacing: -.2px; }
+  main { max-width: 640px; }
+  .card, .part, .big, .daybox, .staybody { border: 0; border-radius: 12px; background: #fff; box-shadow: none; }
+  .staybody { border: 0; box-shadow: 0 0 0 2px #007aff22; margin-top: -4px; }
+  /* stays = iOS list rows with a chevron */
+  .big { position: relative; border-left: 0; padding: 14px 40px 14px 16px; margin-bottom: 8px; border-radius: 12px; }
+  .big::after { content: '›'; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 1.8rem; color: #c7c7cc; }
+  .big.open::after { transform: translateY(-50%) rotate(90deg); }
+  .big.needsb, .big.okb, .big.open { border-left: 0; }
+  .big.open { box-shadow: 0 0 0 2px #007aff; border-radius: 12px 12px 0 0; margin-bottom: 0; }
+  .big strong { font-size: 1.05rem; color: #1c1c1e; font-weight: 600; }
+  .big span { color: #8e8e93; }
+  .big .ok { color: #34c759; font-weight: 600; }
+  .big .need { color: #ff9500; font-weight: 600; }
+  /* buttons */
+  button { border-radius: 12px; font-weight: 600; background: #007aff; color: #fff; }
+  button.plain { background: #e9e9ee; color: #007aff; border: 0; }
+  button.bigyes { background: #34c759; border-radius: 14px; min-height: 56px; font-size: 1.1rem; }
+  button.linkish { background: transparent !important; color: #007aff !important; }
+  /* tabs = segmented control */
+  .tabs { background: #f2f2f7; border: 0; padding: 8px 0 12px; gap: 0; }
+  .tabs button { background: #e3e3e8; color: #1c1c1e; border: 0; border-bottom: 0; border-radius: 0; min-height: 36px; font-size: .9rem; font-weight: 600; }
+  .tabs button:first-child { border-radius: 9px 0 0 9px; }
+  .tabs button:last-child { border-radius: 0 9px 9px 0; }
+  .tabs button.on { background: #fff; color: #1c1c1e; box-shadow: 0 1px 4px #0003; border-radius: 8px; border: 0; position: relative; z-index: 1; }
+  .tabs { background: #e3e3e8; border-radius: 10px; padding: 2px; margin: 8px 0 14px; position: sticky; }
+  .tabs button { background: transparent; }
+  .tabs button.on { background: #fff; }
+  /* inputs */
+  input, select { border: 0; background: #e9e9ee; border-radius: 10px; }
+  .dayrow { border: 0; background: #fff; border-radius: 12px; }
+  .dayrow.on { background: #fff; box-shadow: inset 4px 0 0 #34c759; }
+  details.more > summary { border: 0; background: #e9e9ee; color: #007aff; border-radius: 12px; }
+  /* calendar like Apple Calendar */
+  .cell { background: #fff; border: 0; border-radius: 10px; }
+  .cell.today .n { background: #ff3b30; color: #fff; border-radius: 50%; width: 22px; height: 22px; line-height: 22px; text-align: center; padding: 0; }
+  .cell.sel { outline: 2px solid #007aff; }
+  .cell.needs { background: #fff8db; border: 1px dashed #ffcc00; }
+  .cell.mine .n::after { color: #007aff; }
+  .cell.mine { border: 2px solid #007aff; }
+  .scell.needs { background: #fff8db; border: 1px dashed #ffcc00; }
+  .bar i { border: 0; border-radius: 4px; }
+  .dow { color: #8e8e93; }
+  .badge { background: #ff3b30; }
+  /* ---- Match the booking site: navy, cream, caramel, sage; Cormorant headings + Lato (iOS shapes kept) ---- */
+  :root { --navy: #1b3357; --cream: #fbfaf7; --accent: #5b7a99; --green: #5a6b4e; --blue: #1b3357; }
+  body { background: #fbfaf7; font-family: Lato, 'Segoe UI', sans-serif; color: #2a2a2a; }
+  h1, h2, h3, button, input, select, label { font-family: Lato, 'Segoe UI', sans-serif; }
+  header { background: #fbfaf7; }
+  header h1, h2 { font-family: 'Cormorant Garamond', Georgia, serif; color: #1b3357; letter-spacing: 0; }
+  header h1 { font-size: 2.4rem; font-weight: 700; }
+  h2 { font-size: 1.55rem; font-weight: 700; }
+  .card, .part, .big, .daybox, .staybody { background: #ffffff; }
+  .staybody { box-shadow: 0 0 0 2px #1b335733; }
+  .big strong { font-family: Lato, sans-serif; color: #1b3357; font-weight: 700; }
+  .big span { color: #5d5a54; }
+  .big::after { color: #c9b28f; }
+  .big.open { box-shadow: 0 0 0 2px #1b3357; }
+  .big .ok { color: #5a6b4e; }
+  .big .need { color: #5b7a99; }
+  button { background: #1b3357; border-radius: 999px; font-weight: 700; }
+  button.plain { background: #eceff3; color: #1b3357; border: 0; }
+  button.bigyes { background: #5a6b4e; border-radius: 999px; }
+  button.linkish { color: #5b7a99 !important; }
+  .tabs { background: #eef0f3; }
+  .tabs button { background: transparent; color: #1b3357; border-radius: 999px; }
+  .tabs button.on { background: #ffffff; color: #1b3357; box-shadow: 0 1px 4px #1b335733; border-radius: 999px; }
+  .tabs button:first-child, .tabs button:last-child { border-radius: 999px; }
+  .tabs { border-radius: 999px; }
+  input, select { background: #ffffff; border: 1px solid #d9dde3; }
+  .dayrow { background: #ffffff; }
+  .dayrow.on { box-shadow: inset 4px 0 0 #5a6b4e; }
+  details.more > summary { background: #eceff3; color: #1b3357; border-radius: 999px; text-align: center; }
+  .cell { background: #ffffff; }
+  .cell.today .n { background: #5b7a99; }
+  .cell.sel { outline: 2px solid #1b3357; }
+  .cell.mine { border: 2px solid #1b3357; }
+  .cell.mine .n::after { color: #1b3357; }
+  .cell.needs, .scell.needs { background: #f1f3f6; border: 1px dashed #9aa5b4; }
+  .dow { color: #5b7a99; }
+  .picker { background: #eceff3; }
+
+  /* ---- One font system (same as booking site): Lato for text, Cormorant Garamond for big titles ---- */
+  body, input, select, button, textarea, label, summary, p, span, strong, b, small, .big, .big strong, .part, .dayhead, .cell, .legend { font-family: Lato, 'Segoe UI', sans-serif; }
+  h1, h2, .calmonth { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; letter-spacing: 0; }
+  h3 { font-family: Lato, 'Segoe UI', sans-serif; font-weight: 700; }
+  h2 { font-size: 1.7rem; margin: 6px 0 10px; }
+  .calmonth { font-size: 1.5rem; }
+  header h1 { font-size: 2.4rem; }
+  .big strong { font-size: 1.1rem; font-weight: 700; }
+  select, input { font-size: 1rem; font-weight: 700; }
+
+  /* ---- Calmer yellow for 'needs someone' + matching legend swatch ---- */
+  .cell.needs, .scell.needs { background: #f1f3f6; border: 1px dashed #e0b84a; }
+  .cell.mine { border: 2px solid #1b3357; }
+  .legend b.nobody { background: #f1f3f6; border: 1px dashed #9aa5b4; }
+  /* ---- Type scale (same on Schedule + Cards) ---- */
+  body { font-size: 17px; }
+  header h1 { font-size: 2.2rem; }
+  h2, .calmonth { font-size: 1.6rem; }
+  label, .big, .part, .card { font-size: 1rem; }
+  .small, .hint, .legend { font-size: .9rem; }
+  select, input { font-size: 1rem; font-weight: 600; }
+
+  /* ---- Day panel = bottom sheet (no more splitting the calendar in half) ---- */
+  .daybox.sheet { position: fixed; left: 50%; transform: translateX(-50%); width: 100%; max-width: 640px; bottom: calc(58px + env(safe-area-inset-bottom)); z-index: 40; max-height: 62vh; overflow-y: auto; border-radius: 18px 18px 0 0; margin: 0; padding: 16px; box-shadow: 0 -6px 24px #0003; border: 1px solid #e6e0d4; }
+  .sheetx { position: absolute; top: 10px; right: 10px; min-height: 40px; width: auto; padding: 0 16px; }
+  main:has(.daybox.sheet) { padding-bottom: 65vh; }
+  .daybox.sheet > h2 { padding-right: 90px; }
+  .part .dayhead .need, .dayhead .need { color: #5b7a99; font-weight: 700; }
+  button.danger { color: #b3261e; background: transparent; border: 1px solid #e3b5b1; }
+
+  /* ---- Dark mode: follows the phone / Chrome setting. Warm charcoal + cream text, same brand. ---- */
+  @media (prefers-color-scheme: dark) {
+    :root { --navy: #e9dfc9; --cream: #15181d; --accent: #8fb4e0; --green: #8fb07a; --blue: #e9dfc9; color-scheme: dark; }
+    body { background: #15181d; color: #f1ebe0; }
+    header { background: #15181d; }
+    header h1, h2, h3, .calmonth, .mydate, .sum, .part h3, .dayhead strong, .dayhead .wish, .big strong { color: #f1ebe0; }
+    .small, .big span, .dow, .legend, .part .hrs, .blk .btext span { color: #a9a396; }
+    .dow { color: #8fb4e0; }
+    .card, .part, .big, .daybox, .staybody, .cell, .dayrow { background: #1f242b; border-color: #333b46; }
+    .card, .part, .big, .daybox, .staybody { box-shadow: none; }
+    .staybody { box-shadow: 0 0 0 2px #e9dfc933; }
+    .big.open { box-shadow: 0 0 0 2px #8fb4e0; }
+    .big::after { color: #6f6a5f; }
+    .big .ok, .approved { color: #8fb07a; }
+    .big .need, .waiting { color: #8fb4e0; }
+    button { background: #8fb4e0; color: #1a1208; }
+    button.plain { background: #2b323b; color: #f1ebe0; }
+    button.bigyes { background: #6f9460; color: #fff; }
+    button.linkish { color: #8fb4e0 !important; }
+    .tabs { background: #262c34; }
+    .tabs button { background: transparent; color: #d9d2c4; }
+    .tabs button.on { background: #3a424d; color: #f1ebe0; box-shadow: none; }
+    input, select { background: #262c34; color: #f1ebe0; border: 1px solid #3a424d; }
+    ::placeholder { color: #7d776b; }
+    details.more > summary { background: #262c34; color: #f1ebe0; border: 0; }
+    .cell.mine { border-color: #8fb4e0; }
+    .cell.sel { outline-color: #8fb4e0; }
+    .cell.mine .n::after { color: #8fb4e0; }
+    .cell.today .n { background: #8fb4e0; color: #1a1208; }
+    .cell { color: #f1ebe0; }
+    .scell.out { background: #181c21; opacity: .55; }
+    .cell.needs, .scell.needs { background: #262c34; border: 1px dashed #9aa5b4; }
+    .scell.needs .pn, .alert { color: #ff8a80; }
+    .picker { background: #262c34; }
+    .picker .chip { background: #262c34 !important; color: #f1ebe0 !important; border-color: #3a424d !important; }
+    .chip.on { background: #8fb4e0 !important; color: #1a1208 !important; border-color: #8fb4e0 !important; }
+    .dayrow.on { background: #1f242b; box-shadow: inset 4px 0 0 #8fb07a; }
+    .dayrow .tick { color: #f1ebe0; }
+    .part.gone, .slot.taken { background: #181c21; }
+    .part.mine { border-color: #8fb07a; }
+    .day, .whobox, .blk, .slot { border-color: #333b46; }
+    .svc, .key svg { color: #f1ebe0; }
+    .savebar { background: linear-gradient(transparent, #15181d 30%); }
+    .blk .dot.waiting { background: #1f242b !important; border-color: #a9a396; }
+    #status { color: #f1ebe0; }
+    a { color: #8fb4e0; }
+    .big.needsb, .big.okb, .big.open, .cell.mine, .cell.sel, .cell.warn, .daybox, .staybody, .part.mine { background: #1f242b; }
+    .cell.today { background: #2a2f38; }
+    .cell.mine { border: 2px solid #8fb4e0; }
+    .big.needsb { border-left-color: #8fb4e0; }
+    .big.okb { border-left-color: #8fb07a; }
+    .big strong, .big.needsb strong, .big.okb strong { color: #f1ebe0; }
+    .cell .n, .cell .pn { color: #f1ebe0; }
+    header, header h1 { background: #15181d; color: #f1ebe0; }
+    .cell.needs, .scell.needs { background: #262c34; border: 1px dashed #5a6677; }
+    .cell.mine { border: 2px solid #c9b28f; }
+    .cell.mine .n::after { color: #c9b28f; }
+    .legend b.nobody { background: #262c34; border: 1px dashed #5a6677; }
+    .part .dayhead { color: #f1ebe0; }
+    .dayhead .need, .part .dayhead .need { color: #8fb4e0; }
+    .daybox.sheet { background: #1f242b; border-color: #333b46; box-shadow: 0 -6px 24px #000a; }
+    button.danger { color: #ff8a80; background: transparent; border-color: #6b3b38; }
+  }
+  .card.changed { background: #eef2f7; border: 2px solid #b8c4d4; border-left: 8px solid #1b3357; }
+  .card.changed h2 { color: #1b3357; }
+  .card.changed .was { text-decoration: line-through; opacity: .6; }
+  .scell.newday { border: 2px dashed #1b3357 !important; background: #eef2f7; }
+  .scell.newday::after { content: '✦'; position: absolute; top: 2px; right: 3px; font-size: .8rem; font-weight: 700; color: #fff; background: #1b3357; border-radius: 6px; padding: 0 4px; }
+  .scell.gone { opacity: .55; background: #eee; text-decoration: line-through; border: 1px dashed #aaa; }
+  .scell.gone::after { content: 'old'; position: absolute; top: 2px; right: 3px; font-size: .55rem; color: #777; }
+  .scell { position: relative; }
+  .card.cancelled { background: #fdecea; border: 2px solid #e8a9a3; border-left: 8px solid #c8372d; }
+  .card.cancelled h2 { color: #9b2218; }
+  .card.cancelled .slot { background: #fff; border-radius: 12px; padding: 8px 10px; }
+  .card.cancelled .restore { background: var(--green); color: #fff; border: 0; border-radius: 12px; font-weight: 700; }
+  @media (prefers-color-scheme: dark) {
+    .card.changed { background: #262c34; border-color: #6e5328; border-left-color: #8fb4e0; }
+    .card.changed h2 { color: #cfe0f5; }
+    .scell.newday { background: #2c3440; border-color: #8fb4e0 !important; }
+    .scell.newday::after { background: #8fb4e0; color: #1b1405; }
+    .scell.gone { background: #22262c; border-color: #555; }
+    .card.cancelled { background: #35201f; border-color: #7a3b36; border-left-color: #e5645a; }
+    .card.cancelled h2 { color: #ff9d94; }
+    .card.cancelled .slot { background: #251a1a; }
+  }
+  /* v77: stays are one connected bar on the calendar */
+  .calgrid { gap: 3px; grid-auto-rows: auto; }
+  .calgrid .cell { min-height: max(76px, calc((100dvh - 250px) / 6)); }
+  .calgrid .cell .n { font-size: .95rem; padding: 2px 6px 4px 2px; }
+  .calgrid .strip { min-height: 40px; }
+  .calgrid .strip .pn { font-size: .7rem; }
+  .calgrid .bar i { height: 12px; }
+  .calcard { padding: 8px !important; }
+  .calgrid .cell { overflow: visible; }
+  .strip { display: flex; flex-direction: column; justify-content: center; min-height: 34px; margin: 3px -6px 0; padding: 2px 4px; background: #eef0f3; border-radius: 0; position: relative; }
+  .strip.L { margin-left: 0; border-radius: 9px 0 0 9px; }
+  .strip.R { margin-right: 0; border-radius: 0 9px 9px 0; }
+  .strip.L.R { border-radius: 9px; }
+  .strip .pn { font-size: .62rem; font-weight: 700; color: #4a3a22; min-height: .7rem; }
+  .strip .svc { display: none; }
+  .strip .bar { margin-top: 1px; }
+  .strip.needs { background: #f1f3f6; background-image: repeating-linear-gradient(135deg, transparent 0 6px, #f0d98a55 6px 12px); }
+  .strip.on { box-shadow: inset 0 0 0 2px var(--navy), 0 0 0 1px var(--navy); z-index: 1; }
+  .strip.newday { background: #e3eaf3; box-shadow: inset 0 0 0 2px #1b3357; }
+  .strip.newday .pn { color: #1b3357; }
+  .strip.gone { background: transparent; border: 1px dashed #aaa; min-height: 28px; opacity: .7; }
+  .strip.gone .pn { text-decoration: line-through; color: #777; font-weight: 400; }
+  .calgrid .cell.needs { background: #fff; border: 1px solid #e4e7ec; }
+  .chips { display: flex; margin: 8px 0 10px; }
+  .chip { flex: 1; min-width: 0; padding: 6px 0; border: 0; background: #eef0f3; color: #2a2a2a; border-radius: 0; font: 400 .8rem Lato, sans-serif; cursor: pointer; margin: 0; }
+  .chip.first { border-radius: 14px 0 0 14px; } .chip.last { border-radius: 0 14px 14px 0; } .chip.first.last { border-radius: 14px; }
+  .chip.needs { background: #f1f3f6; }
+  .chip.on { box-shadow: inset 0 0 0 2px var(--navy); }
+  .chip b { display: block; font-size: .95rem; }
+  @media (prefers-color-scheme: dark) {
+    .strip { background: #2c3340; } .strip .pn { color: #f1ebe0; }
+    .strip.needs { background: #262c34; background-image: repeating-linear-gradient(135deg, transparent 0 6px, #9aa5b422 6px 12px); }
+    .strip.newday { background: #2c3440; box-shadow: inset 0 0 0 2px #8fb4e0; } .strip.newday .pn { color: #cfe0f5; }
+    .strip.gone { border-color: #666; } .strip.gone .pn { color: #999; }
+    .chip { background: #2c3340; color: #f1ebe0; } .chip.needs { background: #262c34; }
+  }
+  /* v79: slim top bar + week view + day checklist */
+  header { padding: 2px 8px !important; }
+  header h1 { font-size: 1rem !important; }
+  #who-box { position: absolute; top: 3px; right: 42px; width: 112px; margin: 0; z-index: 30; }
+  #who-box select { width: 100%; padding: 2px 4px; min-height: 0; font-size: .8rem; border-radius: 8px; }
+  main { padding-left: 6px; padding-right: 6px; }
+  .topwrap { position: sticky; top: 0; z-index: 25; background: var(--cream); padding: 2px 0 4px; }
+  .topbar { display: flex; align-items: center; gap: 6px; }
+  .topbar .bartitle { flex: 1; text-align: center; font-size: 1.05rem; }
+  .topbar button { min-height: 38px; padding: 0 12px; margin: 0; width: auto; font-size: 1.1rem; position: relative; }
+  .topbar .hamb { font-size: 1.4rem; padding: 0 12px; }
+  .topbar .navbtn { padding: 0 14px; }
+  .topbar .spanbtn { font-size: .85rem; }
+  .hamb .badge { position: absolute; top: -4px; right: -4px; }
+  .menupanel { background: #fff; border-radius: 14px; padding: 8px; margin-top: 6px; box-shadow: 0 6px 20px #0003; display: grid; gap: 6px; }
+  .menupanel button { width: 100%; min-height: 44px; text-align: left; position: relative; }
+  .menupanel button.on { background: var(--navy); color: #fff; }
+  .menupanel .badge { position: static; margin-left: 8px; }
+  .calcard { margin-bottom: 70px; }
+  .daylist { margin-top: 8px; }
+  .dayrow { border-top: 1px solid #e4e7ec; padding: 8px 0; }
+  .dayrow.on { background: #eef2f7; }
+  .dr-main { display: flex; align-items: center; gap: 10px; }
+  .dr-main input[type=checkbox] { width: 26px; height: 26px; flex: none; accent-color: var(--green); }
+  .dr-txt { flex: 1; min-width: 0; } .dr-txt b { display: block; } .dr-txt span { display: block; font-size: .9rem; }
+  .dr-main .small { min-height: 34px; width: auto; padding: 0 10px; margin: 0; font-size: .8rem; }
+  .weeklist { display: grid; gap: 6px; }
+  .wrow { display: flex; gap: 8px; align-items: stretch; min-height: 64px; }
+  .wdate { width: 48px; flex: none; margin: 0; padding: 4px 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px; }
+  .wrow.today .wdate { background: var(--accent); color: #fff; }
+  .wrow.sel .wdate { box-shadow: inset 0 0 0 2px var(--navy); }
+  .wdate b { font-size: 1.2rem; } .wdate small { font-size: .7rem; }
+  .wbody { flex: 1; display: grid; gap: 4px; min-width: 0; }
+  .wempty { border-bottom: 1px dashed #d9dde3; align-self: center; height: 0; }
+  .wstay { display: block; width: 100%; text-align: left; background: #eef0f3; color: #2a2a2a; border: 0; border-radius: 12px; padding: 6px 10px; margin: 0; min-height: 0; }
+  .wstay b { display: block; } .wstay > span { display: block; font-size: .8rem; opacity: .8; }
+  .wstay.needs { background: #f1f3f6; } .wstay.newday { background: #e3eaf3; box-shadow: inset 0 0 0 2px #1b3357; }
+  .wstay.on { box-shadow: inset 0 0 0 3px var(--navy); }
+  .wstay.gone { background: transparent; border: 1px dashed #aaa; opacity: .65; text-decoration: line-through; }
+  .wwho { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .wchip { font-size: .72rem; font-weight: 700; padding: 1px 8px; border: 2px solid #888; border-radius: 999px; color: #fff; background: #888; }
+  .wchip.waiting { color: #2a2a2a; border-style: dashed; background: transparent !important; }
+  @media (prefers-color-scheme: dark) {
+    .menupanel { background: #22262c; } .dayrow { border-color: #3a3f47; } .dayrow.on { background: #262c34; }
+    .wstay { background: #2c3340; color: #f1ebe0; } .wstay.needs { background: #262c34; } .wstay.newday { background: #2c3440; box-shadow: inset 0 0 0 2px #8fb4e0; }
+    .wchip.waiting { color: #f1ebe0; } .wempty { border-color: #444; }
+  }
+  /* v75: use the phone screen better */
+  header { position: relative; padding-top: 10px !important; padding-bottom: 6px !important; }
+  header h1 { font-size: 1.5rem !important; margin: 0; }
+  main { padding-top: 6px; }
+  #who-box { display: block; margin: 0 0 4px; }
+  #who-box select { width: 100%; }
+  .hi:empty { display: none; }
+  .tabs { margin: 2px 0 8px; padding: 4px 0; }
+  #status { position: fixed; left: 12px; right: 12px; bottom: 84px; z-index: 60; min-height: 0; padding: 10px 14px; border-radius: 12px; background: #1c1c1e; color: #fff; box-shadow: 0 4px 16px #0006; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  #status.show { opacity: 1; }
+
+  /* v80: clearer sitter colors, calm blue-gray palette, whiter light mode */
+  :root { --cream: #fbfaf7; --accent: #1b3357; }
+  body { background: #fbfaf7; padding-bottom: 16px !important; }
+  .cell.today .n, .wrow.today .wdate { background: #1b3357; color: #fff; }
+  .dow { color: #5b7a99; }
+  .legend { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: .78rem; margin: 2px 0 0; padding: 2px 2px 0; }
+  .legend b { width: 11px; height: 11px; border-radius: 50%; }
+  .legend b.nobody { border-radius: 3px; background: #f1f3f6; border: 1px dashed #8a95a5; }
+  .cell.needs, .scell.needs, .wstay.needs, .strip.needs { background: #f1f3f6; border: 1px dashed #8a95a5; }
+  .wstay.newday, .strip.newday { background: #fff; box-shadow: inset 0 0 0 2px #1b3357; }
+  .scell.newday { background: #fff; border: 2px solid #1b3357 !important; }
+  .scell.newday::after { background: #1b3357; color: #fff; }
+  .wdate { background: #eceff3; color: #1b3357; }
+  .wkhead { font-weight: 700; font-size: .8rem; color: #5b7a99; margin: 10px 0 2px; padding-top: 6px; border-top: 2px solid #e4e7ec; }
+  .wkhead:first-child { border-top: 0; margin-top: 0; }
+  @media (prefers-color-scheme: dark) {
+    :root { --cream: #121418; --accent: #8fb4e0; }
+    body { background: #121418; }
+    .cell.today .n, .wrow.today .wdate { background: #8fb4e0; color: #10141a; }
+    .wdate { background: #2a3039; color: #e8e4da; }
+    .dow, .wkhead { color: #8fb4e0; } .wkhead { border-color: #2a3039; }
+    .legend b.nobody { background: #262c34; border-color: #6b7686; }
+    .cell.needs, .scell.needs, .wstay.needs, .strip.needs { background: #262c34; border-color: #6b7686; }
+    .wstay.newday, .strip.newday { background: #1b2230; box-shadow: inset 0 0 0 2px #cfe0f5; }
+    .scell.newday { background: #1b2230; border-color: #cfe0f5 !important; }
+    .scell.newday::after { background: #cfe0f5; color: #10141a; }
+  }
+  .card > .card.merged { box-shadow: none; padding: 12px 0 0; margin: 12px 0 0; border: 0; border-top: 1px solid #e4e7ec; border-radius: 0; background: transparent !important; }
+  @media (prefers-color-scheme: dark) { .card > .card.merged { border-top-color: #2a3039; } }
+  /* v82: taller month grid + faint lines between days */
+  .calcard { margin-bottom: 12px; }
+  .calgrid { gap: 0; border-top: 1px solid #e4e7ec; border-left: 1px solid #e4e7ec; }
+  .calgrid .cell { min-height: max(92px, calc((100dvh - 190px) / 6)); border: 0; border-right: 1px solid #e4e7ec; border-bottom: 1px solid #e4e7ec; border-radius: 0; }
+  .calgrid .dow { border-right: 1px solid #e4e7ec; }
+  .calgrid .cell.blank { border-right: 1px solid #e4e7ec; border-bottom: 1px solid #e4e7ec; }
+  .calgrid .cell.sel, .calgrid .cell.mine { outline: 2px solid #1b3357; outline-offset: -2px; }
+  @media (prefers-color-scheme: dark) {
+    .calgrid { border-color: #2e353f; }
+    .calgrid .cell, .calgrid .dow, .calgrid .cell.blank { border-right-color: #2e353f; border-bottom-color: #2e353f; }
+    .calgrid .cell.sel, .calgrid .cell.mine { outline-color: #8fb4e0; }
+  }
+  /* v83: rounded iOS-style cells, icons back, new-day = dashed outline */
+  .calgrid { gap: 4px; border: 0; }
+  .calgrid .cell { min-height: max(100px, calc((100dvh - 150px) / 6)); border: 1px solid #e4e7ec; border-radius: 14px; }
+  .calgrid .dow { border: 0; }
+  .calgrid .cell.blank { border: 0; background: transparent; }
+  .calgrid .cell.sel, .calgrid .cell.mine { outline: 2px solid #1b3357; outline-offset: -2px; border-radius: 14px; }
+  .calgrid .cell.today { background: #f1f5fb; }
+  .strip .svc { display: flex; gap: 3px; margin: 0 0 1px; opacity: .85; color: #1b3357; }
+  .strip .svc svg { width: 13px; height: 13px; }
+  .strip.newday, .strip.newday.L, .strip.newday.R { background: transparent; box-shadow: none; border: 2px dashed #1b3357; border-radius: 10px; margin: 3px 0 0; }
+  .strip.newday .pn { color: #1b3357; font-weight: 900; letter-spacing: .02em; }
+  @media (prefers-color-scheme: dark) {
+    .calgrid .cell, .calgrid .cell.blank { border-color: #2e353f; }
+    .calgrid .cell.blank { border: 0; }
+    .calgrid .cell.today { background: #1a2230; }
+    .calgrid .cell.sel, .calgrid .cell.mine { outline-color: #8fb4e0; }
+    .strip .svc { color: #e8e4da; }
+    .strip.newday, .strip.newday.L, .strip.newday.R { background: transparent; box-shadow: none; border-color: #cfe0f5; }
+    .strip.newday .pn { color: #cfe0f5; }
+  }
+  /* v84: more room on phones, clearer 'new day' */
+  header h1 { display: none; }
+  header { padding: 0 !important; min-height: 30px; }
+  .scell.newday::after { content: '✦'; font-size: .85rem; padding: 0 3px; top: 1px; right: 2px; line-height: 1.1; }
+  main { padding-left: 3px; padding-right: 3px; }
+  .calcard { padding: 8px 6px; }
+  .calgrid { gap: 3px; }
+  .calgrid .cell { min-height: max(104px, calc((100dvh - 120px) / 6)); padding: 2px; }
+  .calgrid .strip { margin-left: -2px; margin-right: -2px; }
+  .calgrid .strip.L { margin-left: 0; } .calgrid .strip.R { margin-right: 0; }
+  .calgrid .strip .pn { font-size: .7rem; }
+  /* v85: no icons in the calendar, even taller grid */
+  .strip .svc { display: none !important; }
+  .calgrid .cell { min-height: max(108px, calc((100dvh - 92px) / 6)); }
+  .calcard { margin-bottom: 4px; padding-bottom: 6px; }
+  /* v86: pinch to zoom between month and weeks */
+  html, body { touch-action: pan-x pan-y; }   /* two fingers never zoom the whole page: the app uses them for month/week */
+  .calcard { touch-action: pan-x pan-y; }
+  .wrow, .wkhead { scroll-margin-top: 96px; }
+  .spanbtn { display: none; }
+  /* v87: smooth zoom, no iPhone auto-zoom */
+  .calcard.zin { animation: zin .28s ease-out; } .calcard.zout { animation: zout .28s ease-out; }
+  @keyframes zin { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+  @keyframes zout { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: none; } }
+  input, select, textarea, #who-box select { font-size: 16px !important; }   /* iPhone zooms the page when a box under 16px is tapped */
+  #who-box select { padding: 0 4px; }
+  /* v88: name picker inside the menu, version under the title, softer zoom */
+  header { display: none; }
+  body { padding-top: env(safe-area-inset-top); }
+  #app > #who-box { display: none; }
+  #app.noname > #who-box { display: block; position: static; width: auto; margin: 14px 8px; }
+  .menupanel #who-box { position: static; width: auto; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .menupanel #who-box select { flex: 1; width: auto; margin: 0; padding: 8px; border-radius: 10px; }
+  .menutip { margin: 4px 6px 2px; }
+  .bartitle[data-v]::after { content: attr(data-v); display: block; font-size: .6rem; font-weight: 400; opacity: .5; line-height: 1; }
+  .calcard.zin { animation: zin .5s cubic-bezier(.22, 1, .36, 1); transform-origin: 50% 25%; }
+  .calcard.zout { animation: zout .5s cubic-bezier(.22, 1, .36, 1); transform-origin: 50% 25%; }
+  @keyframes zin { from { opacity: 0; transform: scale(.78); } to { opacity: 1; transform: none; } }
+  @keyframes zout { from { opacity: 0; transform: scale(1.3); } to { opacity: 1; transform: none; } }
+  .menupanel button.on { background: #1b3357 !important; color: #fff !important; }
+  @media (prefers-color-scheme: dark) { .menupanel button.on { background: #3b5a85 !important; } }
+  /* v89: only the calendar moves; red X to zoom out; rounded week rows */
+  .calcard.zin, .calcard.zout { animation: none; overflow: hidden; }
+  .calcard.zin > .calgrid, .calcard.zin > .weeklist { animation: zin .5s cubic-bezier(.22, 1, .36, 1); transform-origin: 50% 20%; }
+  .calcard.zout > .calgrid, .calcard.zout > .weeklist { animation: zout .5s cubic-bezier(.22, 1, .36, 1); transform-origin: 50% 20%; }
+  .zoomx { margin: 0 0 0 auto; width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%; background: #e5484d; color: #fff; font-size: .85rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+  .legend { align-items: center; }
+  .wrow { background: #fff; border: 1px solid #e4e7ec; border-radius: 14px; padding: 6px; }
+  .wrow.today { background: #f1f5fb; }
+  .wdate { border-radius: 10px; }
+  .wstay { border-radius: 12px; }
+  .weeklist { gap: 4px; }
+  @media (prefers-color-scheme: dark) { .wrow { background: #1a1f26; border-color: #2e353f; } .wrow.today { background: #1a2230; } }
+  /* v90: smoother zoom, rounded week card, gray floating X, shorter legend, tighter top */
+  .calcard { border-radius: 24px !important; }
+  .calcard.zin > .calgrid, .calcard.zin > .weeklist { animation: zin .45s ease-out; will-change: transform, opacity; }
+  .calcard.zout > .calgrid, .calcard.zout > .weeklist { animation: zout .45s ease-out; will-change: transform, opacity; }
+  @keyframes zin { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+  @keyframes zout { from { opacity: 0; transform: scale(1.1); } to { opacity: 1; transform: none; } }
+  .zoomx { position: fixed; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 60; width: 44px; height: 44px; margin: 0; border-radius: 50%; background: #8e8e93e6; color: #fff; font-size: 1.1rem; box-shadow: 0 4px 14px #0004; display: flex; align-items: center; justify-content: center; padding: 0; }
+  .legend { gap: 2px 12px; font-size: .85rem; font-weight: 700; }
+  .topbar button { min-height: 34px; }
+  .topbar { gap: 4px; }
+  .topwrap { padding-top: 0; padding-bottom: 2px; }
+  .calcard { padding: 6px 4px; }
+  .calgrid .cell { min-height: max(108px, calc((100dvh - 78px) / 6)); }
+  /* v91: week view = floating rounded tiles (no big box); fade-only zoom */
+  .calcard.weekmode { background: transparent !important; box-shadow: none !important; border: 0 !important; padding: 4px 0 0; }
+  .topwrap { position: sticky; }
+  .topwrap::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 14px; background: linear-gradient(var(--cream), transparent); pointer-events: none; }
+  .calcard.zin > .calgrid, .calcard.zin > .weeklist, .calcard.zout > .calgrid, .calcard.zout > .weeklist { animation: zfade .4s ease-out; will-change: opacity; transform: none; }
+  @keyframes zfade { from { opacity: 0; } to { opacity: 1; } }
+  /* v92: no swipe-back / pull-refresh bounce; small day number in the corner */
+  html, body { overscroll-behavior: none; }
+  .calgrid .cell { padding: 15px 2px 2px; }
+  .calgrid .cell .n { position: absolute; top: 2px; left: 4px; padding: 0 !important; margin: 0; font-size: .72rem !important; line-height: 16px; min-width: 16px; height: 16px; text-align: center; border-radius: 8px; }
+  .calgrid .cell.today .n { background: #1b3357; color: #fff; }
+  @media (prefers-color-scheme: dark) { .calgrid .cell.today .n { background: #8fb4e0; color: #10141a; } }
+  .calgrid .cell .n::after { font-size: .6rem; }
+  .calgrid .cell.warn::after { top: 2px; right: 3px; }
+  .calgrid .cell { min-height: max(104px, calc((100dvh - 78px) / 6)); }
+  /* v93: more info inside month days */
+  .calgrid .strip { min-height: 46px; padding: 3px 4px; }
+  .calgrid .strip .pn { font-size: .68rem; }
+  .calgrid .strip .stm { font-size: .6rem; font-weight: 700; opacity: .75; line-height: 1.1; margin-top: 2px; white-space: nowrap; }
+  .calgrid .bar i { height: 11px; }
+  /* v95: calmer stay rows: plain dates, gray 'was', colored status chips */
+  .big .rowdates { margin: 2px 0 6px; }
+  .big .rd-main { font-weight: 700; font-size: 1.02rem; color: #1c1c1e; }
+  .big .rd-was { margin-left: 10px; font-size: .85rem; color: #8e8e93; text-decoration: line-through; }
+  .rowchips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rchip { font-size: .8rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+  .need-chip { background: #fde8ea; color: #b42330; }
+  .ok-chip { background: #e2f3e7; color: #1f7a3a; }
+  .me-chip { background: #e6edf7; color: #1b3357; }
+  .canhead { display: flex; align-items: center; justify-content: space-between; }
+  .clearx { width: 28px; height: 28px; min-height: 0; padding: 0; margin: 0; border-radius: 50%; background: #8e8e9333; color: #8e8e93; font-size: .85rem; }
+  @media (prefers-color-scheme: dark) {
+    .big .rd-main { color: #f1ebe0; }
+    .need-chip { background: #3a1d21; color: #ff9aa2; } .ok-chip { background: #1d3326; color: #8fd3a1; } .me-chip { background: #25344a; color: #cfe0f5; }
+  }
+  .svcrow { display: inline-flex; gap: 6px; margin-left: 10px; vertical-align: middle; color: #8e8e93; }
+  .svcrow svg { width: 16px; height: 16px; }
+  .calstay .rowdates { margin: 2px 0 10px; }
+  /* v98: no star, no ✦, no outline on days with people. Dashed box = dates changed. */
+  .scell.newday::after { content: none !important; }
+  .legend b.chgSw { width: 14px; height: 14px; border: 2px dashed #1b3357; border-radius: 4px; background: none; display: inline-block; vertical-align: -2px; margin-right: 4px; }
+  @media (prefers-color-scheme: dark) { .legend b.chgSw { border-color: #cfe0f5; } }
+  /* v104: passcode box sits in the middle of the screen (easy thumb reach), big field */
+  #code-box { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(88vw, 340px); display: flex; flex-direction: column; gap: 12px; padding: 22px 18px; border-radius: 16px; background: #fff; box-shadow: 0 8px 30px #0002; z-index: 50; text-align: center; }
+  #code-box[hidden] { display: none; }
+  #code-box label { display: flex; flex-direction: column; gap: 8px; font-weight: 700; }
+  #code-box input { font-size: 20px; padding: 14px; text-align: center; border: 1px solid #d1d1d6; border-radius: 12px; width: 100%; box-sizing: border-box; }
+  #code-box button { font-size: 18px; padding: 14px; border-radius: 12px; border: 0; background: #1b3357; color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { #code-box { background: #2c2c2e; color: #f1ebe0; } #code-box input { background: #1c1c1e; color: #fff; border-color: #48484a; } }
+</style>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+</head>
+<body>
+
+
+<main>
+  <p id="hi" class="hi"></p>
+  <div id="code-box">
+    <label>Family passcode <input id="code" type="password" maxlength="60"></label>
+    <button id="gate-go">Open</button>
+  </div>
+  <p id="status" aria-live="polite"></p>
+  <div id="app" hidden>
+  <label id="who-box" aria-label="Who are you?"><span class="whol">Who are you?</span>
+    <select id="sitter">
+      <option value="">Pick your name...</option>
+      <option>Mimi</option><option>Parker</option><option>Grace</option><option>Hisa</option><option>Griffin</option>
+    </select>
+  </label>
+  <div id="screen"></div>
+  </div>
+</main>
+
+<script>
+// Same web address as in script.js
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
+const VER = '';
+const ABBR = { Mimi: 'M', Parker: 'P', Grace: 'Gr', Hisa: 'Hi', Griffin: 'Gf' };
+const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
+const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
+const PROBLEMS = {
+  'bad code': 'Wrong passcode. Check it and try again.',
+  'bad time': 'Those hours are not allowed. Try again.',
+  'wait': 'The family was already asked a few minutes ago. Try again later.',
+  'nothing open': 'Every day already has someone.',
+  'locked': 'Too many wrong passcodes. Try again in an hour.',
+  'not set up': "The family passcode isn't set up in Apps Script yet.",
+  'taken': 'Someone else just took that time.',
+  'busy': 'That person is already on another job at that time.',
+  'only mimi': 'Times that overlap need Mimi to approve them.',
+  'mimi needs admin code': 'Mimi is for the admin only. Pick your own name above.',
+  'pick your name': 'Pick your name above.',
+  'admin only': 'Only an admin (Mom or Parker) can change that.',
+  'list changed': 'That job changed. The list is now up to date.',
+  'already accepted': 'This booking was already accepted. No second email was sent.',
+  'no booking email': "There's no good email on this booking. Fix it in the Bookings tab.",
+  'no email': 'Update the Card and Schedule code in Apps Script.'
+};
+
+const $ = id => document.getElementById(id);
+let jobs = [], isAdmin = false, busy = false, unlocked = false;
+const adminOn = () => isAdmin;   // the server says yes to everyone with the family passcode
+let planning = '';   // the stay whose 'only some days or hours' list is open
+let picking = null;   // the part someone is choosing hours for: { key, date, half }
+let view = (['cal', 'easy'].indexOf(location.hash.slice(1)) !== -1 ? location.hash.slice(1) : 'cal'), monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+// One color per person. Open = white. Waiting for OK = dashed outline.
+const COLORS = { Mimi: '#1f6feb', Parker: '#1a9d3f', Grace: '#e83e8c', Hisa: '#7c3aed', Griffin: '#f28c00' };   // Apple Calendar system colors (Mimi always blue; same in Google Calendar)
+const INITIAL = { Mimi: 'M', Hisa: 'H', Grace: 'Gr', Griffin: 'Gf', Parker: 'P' };   // letters inside the boxes so color is not the only clue
+// small line icons for the kind of job (fixed text only, nothing from the sheet goes in as code)
+const SVG = p => '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+const ICON = {
+  moon: SVG('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
+  paw: SVG('<circle cx="6" cy="11" r="1.7"/><circle cx="10" cy="6" r="1.7"/><circle cx="14" cy="6" r="1.7"/><circle cx="18" cy="11" r="1.7"/><path d="M12 12c-3 0-5.5 3-4.5 5.5 1 2 3 1.5 4.5 1.5s3.500.5 4.500-1.500C17.500 15 15 12 12 12z"/>'),
+  house: SVG('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>')
+};
+function svcIcons(job) {
+  const t = String(job.services || '').toLowerCase(), out = [];
+  if (/overnight|stays? at|home sitting/.test(t)) out.push(ICON.moon);
+  if (/walk/.test(t)) out.push(ICON.paw);
+  if (/drop|visit|check/.test(t)) out.push(ICON.house);
+  return out.join('');
+}
+// One dog = its name. Two or more = first letters: 'Roxy, Satella' -> 'R & S'
+const petShort = p => { const n = String(p || '').split(/\s*(?:,|&|\band\b)\s*/i).filter(Boolean); return n.length > 1 ? n.map(x => x[0].toUpperCase()).join(' & ') : (n[0] || ''); };
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+
+// Make a piece of the page. Text goes in as plain text, so nothing from the sheet can run as code.
+function make(tag, text, className) {
+  const el = document.createElement(tag);
+  if (text) el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+
+function button(text, task, details, plain) {
+  const el = make('button', text, plain ? 'plain' : '');
+  el.disabled = busy;
+  el.addEventListener('click', () => send(task, details));
+  return el;
+}
+
+const niceDate = iso => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+};
+
+// ---------- Hours ----------
+// Quick fill buttons in the time picker (minutes after midnight). A sitter can still pick any hours.
+const PRESETS = [['Morning', 420, 600], ['Afternoon', 720, 900], ['Evening', 1080, 1260], ['Overnight', 1260, 1860]];
+const MAX_ALONE = 300;   // more than 5 hours alone gets a red warning
+const clock = m => {
+  const t = m % 1440, h = Math.floor(t / 60), min = t % 60;
+  return (h % 12 || 12) + ':' + String(min).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM') + (m >= 1440 ? ' (next day)' : '');
+};
+const timeText = b => clock(b.from % 1440).replace(':00', '') + ' – ' + clock(b.to % 1440).replace(':00', '') + (b.to > 1440 ? ' (next day)' : '');
+
+// Looks for stretches over 5 hours where nobody is there, across the whole stay.
+// `extra` = a time someone is about to pick: { date (or all:true), from, to }.
+function aloneGaps(job, extra) {
+  return [];   // 2026-12-11: no 'pet alone' warning (sitters sleep over, so long gaps are normal)
+  const spans = [];
+  job.days.forEach((day, i) => {
+    day.blocks.forEach(b => spans.push({ start: i * 1440 + b.from, end: i * 1440 + b.to, extra: false }));
+    if (extra && extra.dates.indexOf(day.date) !== -1) spans.push({ start: i * 1440 + extra.from, end: i * 1440 + extra.to, extra: true });
+  });
+  spans.sort((a, b) => a.start - b.start);
+  const merged = [];
+  spans.forEach(sp => {
+    const last = merged[merged.length - 1];
+    if (last && sp.start <= last.end) { last.end = Math.max(last.end, sp.end); last.extra = last.extra || sp.extra; }
+    else merged.push({ ...sp });
+  });
+  const gaps = [];
+  for (let i = 1; i < merged.length; i++) {
+    const a = merged[i - 1], b = merged[i];
+    // Overnight stay: midnight to 6 AM the sitter is asleep there, so those hours don't count as alone
+    let alone = b.start - a.end;
+    if (/overnight/i.test(job.services || '')) {
+      for (let m = Math.floor(a.end / 1440) * 1440; m < b.start; m += 1440) alone -= Math.max(0, Math.min(b.start, m + 360) - Math.max(a.end, m));
+    }
+    if (alone <= MAX_ALONE) continue;
+    const day = job.days[Math.min(job.days.length - 1, Math.floor((a.end - 1) / 1440))];
+    const hrs = Math.round(alone / 6) / 10;
+    gaps.push({ date: day.date, involvesExtra: a.extra || b.extra,
+      text: 'Pet alone about ' + hrs + ' hours (' + clock(a.end % 1440) + ' to ' + clock(b.start % 1440) + ')' });
+  }
+  return gaps;
+}
+
+// ---------- Talk to our Google Sheet ----------
+let seq = 0;
+async function send(task, details = {}) {
+  if (busy) return;
+  const quiet = Boolean(details.quiet); delete details.quiet;
+  const mySeq = quiet ? seq : ++seq;   // a tap by the person wins over an older background refresh   // quiet = automatic refresh: no messages, no redraw unless something changed
+  let same = false;
+  const code = $('code').value.trim();
+  if (!code) { $('code-box').hidden = false; $('status').textContent = 'Type the family passcode ( ).'; return; }
+  if (!quiet) { busy = true; $('status').textContent = 'One moment...'; draw(); }   // background refreshes never lock the buttons
+  try {
+    const ask = () => fetch(SCRIPT_URL, { method: 'POST', signal: AbortSignal.timeout(25000), headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'card', task: 'schedule-' + task, code, sitter: $('sitter').value, ...details }) }).then(r => r.json());
+    let data;
+    try { data = await ask(); } catch (e1) { if (task === 'list') data = await ask(); else throw e1; }   // the first try can be slow (waking up): quietly try again
+    if (quiet && mySeq !== seq) return;   // the person tapped something meanwhile: ignore this old answer
+    if (data.jobs) {
+      same = quiet && JSON.stringify(data.jobs) === JSON.stringify(jobs);
+      jobs = data.jobs; isAdmin = data.admin; unlocked = true;
+      try {
+        localStorage.setItem(CODE_KEY, code);
+        localStorage.setItem('tfh-jobs', JSON.stringify(data.jobs));   // so the next visit can show the last list right away
+      } catch (err) {}
+      $('code-box').hidden = true;
+      let done = task === 'accept' ? 'Booking confirmed. Email sent to ' + (data.sentTo || 'the client') + ' ✓' : task === 'changeok' ? 'New dates saved. Client emailed ✓' : task === 'changeno' ? 'Declined. Client emailed ✓' : task === 'restore' ? 'Stay is back on the schedule ✓' : task === 'cantdo' ? 'Client emailed ✓ The stay moved to Cancelled.' : task === 'confirm' ? 'Confirmed ✓' : task === 'help' ? 'Family emailed ✓ They will see the open days.' : task === 'offeryes' ? 'You are on the new days ✓' : task === 'offerno' ? 'OK, the family was emailed to find someone ✓' : task === 'dropall' ? 'You are off this job ✓ (the family was emailed if it was approved)' : task === 'drop' ? 'Removed ✓ (if it was approved, the family was emailed)' : (task === 'yes' || task === 'plan' || task === 'setday' || task === 'claim') ? 'Saved ✓' : '';
+      if (data.ok && data.auto) done = 'Every day has someone, so the client was emailed "Yes, we can do it!" ✓';
+      if (data.ok && task === 'claim' && data.overlap) done = 'Saved ✓ (someone else is on that time too)';
+      $('status').textContent = data.ok ? done : PROBLEMS[data.error] || "That didn't work.";
+      if (data.ok && data.driveNotes && data.driveNotes.length) $('status').textContent = ($('status').textContent + ' ' + data.driveNotes.join(' ')).trim();
+      if (data.ok && data.busyAsked && data.busyAsked.length) $('status').textContent = 'Saved ✓ You are busy ' + data.busyAsked.map(niceDate).join(', ') + ', so the family was asked to cover those days.';
+      if (quiet && data.ok) $('status').textContent = '';
+      if (data.conflict) $('status').textContent = '⚠ ' + data.conflict + '. ' + (data.ok ? 'Other days were saved.' : 'Nothing was saved.');
+    } else {
+      jobs = []; isAdmin = false;
+      // This answer still means "the family passcode was right"
+      unlocked = data.error === 'pick your name';
+      if (unlocked) {
+        try { localStorage.setItem(CODE_KEY, code); } catch (err) {}
+        $('code-box').hidden = true;
+      }
+      if (data.error === 'bad code') $('code-box').hidden = false;
+      if (!quiet) $('status').textContent = PROBLEMS[data.error] || "That didn't work. Try Refresh.";
+    }
+  } catch (err) {
+    if (!quiet) $('status').textContent = "Couldn't reach the schedule. Tap Refresh.";
+  }
+  if (!quiet) busy = false; if (!same) draw();
+}
+
+// ---------- Show the jobs ----------
+// Pick your hours (and save). `job`/`day` = which day. Shows a red warning if it leaves the pet alone too long.
+function picker(job, day) {
+  const box = make('div', '', 'picker');
+  // Start from the client's wish: first day = the time they want us to arrive, last day = the time they want us to leave
+  let from = 540, to = 1080, toTod = 1080;
+  if (job.arrive != null && day.date === job.start) from = job.arrive;
+  if (job.leave != null && day.date === job.end) toTod = job.leave;
+  let showClash = () => {};   // filled in below
+  const warn = make('div'), buttons = make('div', '', 'actions');
+  // A drop-down list of times of day (every 15 minutes), like "9:00 AM"
+  const clockSelect = (start, onChange) => {
+    const sel = make('select');
+    const times = new Set(); for (let m = 0; m < 1440; m += 15) times.add(m); times.add(start % 1440);
+    [...times].sort((a, b) => a - b).forEach(m => sel.add(new Option(clock(m), String(m))));
+    sel.value = String(start % 1440);
+    sel.addEventListener('change', () => onChange(Number(sel.value)));
+    return sel;
+  };
+  const fromVal = { textContent: '' }, toVal = { textContent: '' };
+  // The end time is always after the start. It may roll into the next morning.
+  let figure = () => {
+    let t = toTod;
+    if (t <= from) t += 1440;
+    to = Math.min(t, from + 1080, 2160);
+    fromVal.textContent = clock(from); toVal.textContent = clock(to);
+  };
+  const check = () => {
+    warn.replaceChildren();
+    const gaps = aloneGaps(job, { dates: [day.date], from, to }).filter(g => g.involvesExtra);
+    gaps.forEach(g => warn.append(make('p', g.text, 'alert')));
+    if (gaps.length) warn.append(make('p', 'You can still save. Maybe ask someone to cover the gap.', 'small'));
+    showClash();
+  };
+  const fw = clockSelect(from, t => { from = t; figure(); check(); });
+  const tw = clockSelect(toTod, t => { toTod = t; figure(); check(); });
+  figure(); check();
+
+  const sum = make('p', '', 'sum');
+  const showSum = () => { sum.textContent = 'Your hours: ' + clock(from) + ' to ' + clock(to); };
+  const fwrap = make('div', '', 'srow'), twrap = make('div', '', 'srow');
+  const fl = make('label', 'From'), tl = make('label', 'To'); fl.append(fw); tl.append(tw); fwrap.append(fl); twrap.append(tl);
+  const row = make('div', '', 'row'); row.append(fwrap, twrap);
+  const baseFigure = figure;
+  figure = () => { baseFigure(); showSum(); };
+  figure();
+
+  const clash = make('p', '', 'alert'); clash.hidden = true;
+  showClash = () => {
+    const hit = day.blocks.some(b => b.sitter !== $('sitter').value && from < b.to && b.from < to);
+    clash.hidden = !hit;
+    clash.textContent = hit ? 'Someone else is also on this time.' : '';
+  };
+
+  // Set the time you can be there, then save
+  // More time slots for the same person on this day (e.g. morning AND night)
+  const extras = [];
+  const extraBox = make('div', '', 'extras');
+  const slotOf = x => { let t = x.tod; if (t <= x.from) t += 1440; return { from: x.from, to: Math.min(t, x.from + 1080, 2160) }; };
+  const drawExtras = () => {
+    extraBox.replaceChildren();
+    extras.forEach((x, i) => {
+      const r = make('div', '', 'planhrs');
+      const fs = clockSelect(x.from, t => { x.from = t; }), ts = clockSelect(x.tod, t => { x.tod = t; });
+      const rm = make('button', '✕', 'plain xbtn'); rm.setAttribute('aria-label', 'Remove this time');
+      rm.addEventListener('click', () => { extras.splice(i, 1); drawExtras(); });
+      r.append(fs, make('span', 'to'), ts, rm); extraBox.append(r);
+    });
+  };
+  const addTime = make('button', '+ Add another time this day', 'linkish');
+  addTime.addEventListener('click', () => { extras.push({ from: Math.min(to % 1440 + 60, 1380), tod: Math.min(to % 1440 + 180, 1439) }); drawExtras(); });
+  const claimDetails = () => ({ key: job.key, dates: [day.date], from, to, extra: extras.map(slotOf) });
+  const save = make('button', 'Save my time'); save.disabled = busy;
+  save.addEventListener('click', () => { picking = null; send('claim', claimDetails()); });
+  const back = make('button', 'Cancel', 'plain');
+  back.addEventListener('click', () => { picking = null; draw(); });
+  buttons.append(save, back);
+  const hoursBox = make('div'); hoursBox.append(make('strong', 'What time can you be there?'), row, sum, extraBox, addTime, warn);
+  box.append(hoursBox, clash, buttons);
+  check();
+  return box;
+}
+
+function gapNotes(job, date) {
+  return aloneGaps(job).filter(g => g.date === date).map(g => make('p', g.text, 'alert'));
+}
+
+// "Yes, but only some days or hours": a small row of dates. Tap a date you can do, then set the time you can be there.
+function planEditor(job) {
+  const box = make('div', '', 'plan');
+  const chosen = {};   // date -> [[from, to], ...]  (a day that is not here = not me)
+  let allF = 360, allT = 0;
+  const startHours = date => {
+    let f = 360, t = 1440;
+    if (date === job.start && job.arrive != null) f = job.arrive;
+    if (date === job.end && job.leave != null) t = job.leave;
+    if (t <= f) t = f + 180;
+    return [f, t % 1440];
+  };
+  const timeSelect = (pick, onChange) => {
+    const s = make('select'); const times = new Set();
+    for (let m = 0; m < 1440; m += 15) times.add(m);
+    times.add(pick);
+    [...times].sort((a, b) => a - b).forEach(m => s.add(new Option(clock(m), String(m))));
+    s.value = String(pick);
+    s.addEventListener('change', () => onChange(Number(s.value)));
+    return s;
+  };
+  job.days.forEach(day => { chosen[day.date] = [startHours(day.date)]; });
+  const list = make('div', '', 'dayrows');
+  const drawRows = () => {
+    list.replaceChildren();
+    job.days.forEach(day => {
+      const pairs = chosen[day.date], row = make('div', '', 'dayrow' + (pairs ? ' on' : ''));
+      const left = make('button', '', 'tick plain');
+      left.append(make('b', pairs ? '☑' : '☐', 'cbx'), make('strong', niceDate(day.date)));
+      left.addEventListener('click', () => { if (chosen[day.date]) delete chosen[day.date]; else chosen[day.date] = [startHours(day.date)]; drawRows(); });
+      row.append(left);
+      if (pairs) {
+        const right = make('div', '', 'hrs');
+        pairs.forEach((pr, idx) => {
+          const w = make('div', '', 'planhrs');
+          w.append(timeSelect(pr[0] % 1440, v => { pr[0] = v; }), make('span', 'to'), timeSelect(pr[1] % 1440, v => { pr[1] = v; }));
+          if (pairs.length > 1) { const x = make('button', '✕', 'plain xbtn'); x.addEventListener('click', () => { pairs.splice(idx, 1); drawRows(); }); w.append(x); }
+          right.append(w);
+        });
+        const add = make('button', '＋ another time this day', 'plain linkish');
+        add.addEventListener('click', () => { pairs.push([1080, 1380]); drawRows(); });
+        right.append(add);
+        row.append(right);
+      } else row.append(make('span', 'Not me', 'small'));
+      list.append(row);
+    });
+  };
+  drawRows();
+  // same hours for every ticked day (shortcut)
+  const sharedBox = make('div', '', 'planhrs sharedhrs');
+  const applyAll = () => { job.days.forEach(day => { if (chosen[day.date]) { const h = startHours(day.date); chosen[day.date] = [[day.date === job.start && job.arrive != null ? h[0] : allF, day.date === job.end && job.leave != null ? h[1] : allT]]; } }); drawRows(); };
+  sharedBox.append(make('span', 'Same hours for all ticked days: '), timeSelect(allF, v => { allF = v; applyAll(); }), make('span', 'to'), timeSelect(allT, v => { allT = v; applyAll(); }));
+  const save = make('button', 'Save'); save.disabled = busy;
+  save.addEventListener('click', () => {
+    const items = [];
+    Object.keys(chosen).forEach(date => chosen[date].forEach(([f, t]) => {
+      const from = f % 1440; let to = t % 1440; if (to <= from) to += 1440;
+      items.push({ date, from, to: Math.min(to, from + 1080, 2160) });
+    }));
+    if (!items.length) { $('status').textContent = 'Tick at least one day you can do.'; return; }
+    const who = $('sitter').value;
+    const lines = items.map(it => niceDate(it.date) + ':  ' + hoursText([it.from, it.to]));
+    const pickedDates = items.map(it => it.date);
+    const stillOpen = job.days.filter(d => pickedDates.indexOf(d.date) === -1 && !d.blocks.some(b => b.status === 'approved')).map(d => niceDate(d.date));
+    const openNote = stillOpen.length ? '\n\nStill needs someone: ' + stillOpen.join(', ') + '.\nThe client gets the yes email once every day is covered.' : '\n\nThat covers every day, so the client gets the yes email.';
+    if (!confirm('Say YES' + (who !== $('sitter').value ? ' for ' + who + ' (they get an email and must confirm)' : '') + ' to these days?\n\n' + job.pets + ' (' + job.client + ')\n' + lines.join('\n') + openNote + '\n\nOK?')) return;
+    planning = '';
+    send('plan', { key: job.key, items, who: '' });
+  });
+  const saveBar = make('div', '', 'savebar'); saveBar.append(save);
+  box.append(make('p', "Untick the days you can't do. Set your hours on the right.", 'small'), list, sharedBox, saveBar);
+  return box;
+}
+
+// A small calendar of ONE stay: who is on each day, red = needs someone, green = you
+let helpFor = '', helpPick = {};   // 'Ask the family for help': which stay, which days are ticked
+let stayDay = { key: '', date: '' };   // the day tapped on a stay's calendar
+function stayCal(job) {
+  const me = $('sitter').value, card = make('section', '', 'card');
+  const legend = make('div', '', 'legend');
+  SITTERS.forEach(name => { const it = make('span'), dot = make('b'); dot.style.background = COLORS[name]; it.append(dot, ABBR[name]); it.title = name; legend.append(it); });
+  const need = make('span'), nd = make('b', '', 'nobody'); need.append(nd, 'Needs someone');
+    const nw = make('span'), nwd = make('b', '', 'chgSw'); nw.append(nwd, 'Dates changed'); legend.append(need, nw); card.append(legend);
+  const byDate = {}; job.days.forEach(d => { byDate[d.date] = d; });
+  const others = {};   // other stays on the greyed days (faint hint only)
+  jobs.filter(j => !j.cancelled && j.key !== job.key).forEach(j => j.days.forEach(d => { (others[d.date] = others[d.date] || []).push({ j, d }); }));
+  const p = job.start.split('-').map(Number), q = job.end.split('-').map(Number);
+  let m = new Date(p[0], p[1] - 1, 1); const last = new Date(q[0], q[1] - 1, 1);
+  while (m <= last) {
+    card.append(make('h3', m.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), 'calmonth'));
+    const grid = make('div', '', 'grid');
+    ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(x => grid.append(make('div', x, 'dow')));
+    for (let i = 0; i < m.getDay(); i++) grid.append(make('div', '', 'cell blank'));
+    const n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+    for (let k = 1; k <= n; k++) {
+      const date = iso(new Date(m.getFullYear(), m.getMonth(), k)), day = byDate[date];
+      const wasR = recentWas(job) ? job.was : null;   // changed lately: mark what is NEW and what is gone
+      const isNew = day && !day.blocks.some(b => b.status === 'approved') && wasR && (date < wasR.start || date > wasR.end), isGone = !day && wasR && date >= wasR.start && date <= wasR.end;
+      const cell = make(day ? 'button' : 'div', '', 'cell scell' + (day ? '' : ' out') + (isNew ? ' newday' : '') + (isGone ? ' gone' : '') + (stayDay.key === job.key && stayDay.date === date ? ' sel' : ''));
+      cell.append(make('span', String(k), 'n'));
+      if (day) {
+        if (!day.blocks.length) { cell.classList.add('needs'); }
+        else {
+          const bar = make('div', '', 'bar');
+          day.blocks.forEach(b => { const i = make('i', '', b.status !== 'approved' ? 'waiting' : ''); i.style.background = COLORS[b.sitter] || '#888'; bar.append(i); });
+          cell.append(bar);
+        }
+      }
+      else if (others[date]) {   // not this stay, but another one is on this day: a faint hint
+        const here = others[date];
+        const bar = make('div', '', 'bar');
+        here.forEach(x => (x.d.blocks.length ? x.d.blocks : [{ sitter: '' }]).forEach(b => { const i = make('i'); i.style.background = COLORS[b.sitter] || '#fff'; bar.append(i); }));
+        cell.append(bar, make('span', here.map(x => x.j.pets).join(', '), 'pn'));
+      }
+      if (day) cell.addEventListener('click', () => { const closing = stayDay.key === job.key && stayDay.date === date; stayDay = closing ? { key: '', date: '' } : { key: job.key, date: date }; picking = null; draw(); });
+      grid.append(cell);
+      const pos = m.getDay() + k;   // end of a week: the tapped day opens right under its week
+      if (stayDay.key === job.key && (pos % 7 === 0 || k === n)) {
+        const sel = byDate[stayDay.date];
+        if (sel && stayDay.date.slice(0, 7) === date.slice(0, 7) && Math.floor((m.getDay() + Number(stayDay.date.slice(8)) - 1) / 7) === Math.floor((pos - 1) / 7)) {
+          const box = make('div', '', 'daybox sheet');
+          const x = make('button', 'Close', 'plain sheetx'); x.setAttribute('aria-label', 'Close'); x.addEventListener('click', () => { stayDay = { key: '', date: '' }; picking = null; draw(); });
+          box.append(x, dayCard(job, sel, false, adminOn()));
+          card.append(box);
+        }
+      }
+    }
+    card.append(grid);
+    m = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+  }
+  return card;
+}
+
+// ---------- Screens: 1) pick a stay  2) see its days ----------
+let screen = 'stays', curKey = '', curDate = '';
+let menuOpen = false, menuBadge = 0, calSpan = 'month', stayOff = {};
+let weekStart = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - d.getDay()); return d; })();
+function legendEl() {
+  const legend = make('div', '', 'legend');
+  for (const name of SITTERS) { const item = make('span'), dot = make('b'); dot.style.background = COLORS[name]; item.append(dot, ABBR[name]); item.title = name; legend.append(item); }
+  const open = make('span'), od = make('b', '', 'nobody'); open.append(od, 'Needs someone'); const nw = make('span'), nwd = make('b', '', 'chgSw'); nw.append(nwd, 'Dates changed'); legend.append(open, nw);
+  return legend;
+}
+// Slim top bar: a 3-bar menu button (Calendar / Jobs / colors), plus whatever else the screen wants beside it
+function menuBar(extras, withX) {
+  const wrap = make('div', '', 'topwrap');
+  const bar = make('div', '', 'topbar');
+  const hb = make('button', '☰', 'hamb plain'); hb.setAttribute('aria-label', 'Menu');
+  if (menuBadge) hb.append(make('b', menuBadge > 9 ? '9+' : String(menuBadge), 'badge'));
+  hb.addEventListener('click', () => { menuOpen = !menuOpen; draw(); });
+  bar.append(hb, ...extras); wrap.append(bar);
+  if (view === 'cal') {
+    const lg = legendEl();
+    if (withX) { const x = make('button', '✕', 'zoomx'); x.setAttribute('aria-label', 'Back to month'); x.addEventListener('click', () => { const el = document.elementFromPoint(window.innerWidth / 2, 170), h = el && el.closest('[data-date]'); zoomTo('month', h ? h.dataset.date : ''); }); document.body.append(x); }
+    wrap.append(lg);
+  }
+  if (menuOpen) {
+    const m = make('div', '', 'menupanel');
+    m.append($('who-box'));
+    [['cal', '📅  Calendar', 0], ['easy', '🐾  Jobs', menuBadge], ['card', '✉️  Card maker', 0]].forEach(([id, label, n]) => {
+      const b = make('button', label, view === id ? 'on' : 'plain');
+      if (n) b.append(make('b', n > 9 ? '9+' : String(n), 'badge'));
+      b.addEventListener('click', () => { if (id === 'card') { location.href = 'card.html'; return; } view = id; picking = null; screen = 'stays'; menuOpen = false; draw(); window.scrollTo(0, 0); });
+      m.append(b);
+    });
+    m.append(make('p', 'Tip: pinch the calendar to switch between month and weeks. ' + VER, 'small menutip'));
+    wrap.append(m);
+  }
+  extras.forEach(e => { if (e.classList && e.classList.contains('bartitle')) if (VER) e.dataset.v = VER; });   // tiny version label under the title
+  return wrap;
+}
+let weekScrolled = false;
+let zoomDate = '';   // the day under the fingers when you pinch: the other view opens there
+function zoomTo(span, date) {
+  if (calSpan === span) return;
+  calSpan = span; calSel = ''; calStay = ''; weekScrolled = false;
+  zoomDate = date || iso(new Date());
+  if (span === 'month') { const p = zoomDate.split('-').map(Number); monthStart = new Date(p[0], p[1] - 1, 1); }
+  zoomAnim = span === 'week' ? 'zin' : 'zout';
+  draw();
+  if (span === 'month') window.scrollTo(0, 0);
+}
+let zoomAnim = '';
+// An accidental swipe-back should not leave the page: keep one extra history step and put it back
+try { history.pushState({ tfh: 1 }, ''); window.addEventListener('popstate', () => { history.pushState({ tfh: 1 }, ''); }); } catch (err) {}
+let titleTick = 0;
+window.addEventListener('scroll', () => {   // week view: the month name follows what you scroll past
+  if (view !== 'cal' || calSpan !== 'week' || titleTick) return;
+  titleTick = requestAnimationFrame(() => {
+    titleTick = 0;
+    const t = document.querySelector('.bartitle'), el = document.elementFromPoint(window.innerWidth / 2, 190), h = el && el.closest('[data-date]');
+    if (t && h) { const p = h.dataset.date.split('-').map(Number); t.firstChild.nodeValue = new Date(p[0], p[1] - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); }
+  });
+}, { passive: true });
+['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));   // iPhone Safari: no page zoom
+(function pinchZoom() {   // spread two fingers = week by week, pinch together = month (like the iPhone calendar)
+  let d0 = 0, date0 = '', done = false, lastR = 1;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const dateAt = t => { const el = document.elementFromPoint((t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); const h = el && el.closest('[data-date]'); return h ? h.dataset.date : ''; };
+  const card = () => document.querySelector('.calcard > .calgrid, .calcard > .weeklist');
+  const shell = on => { const k = document.querySelector('.calcard'); if (k) k.style.overflow = on ? 'hidden' : ''; };
+  const reset = () => { const c = card(); if (c) { c.style.transition = 'transform .3s ease, opacity .3s ease'; c.style.transform = ''; c.style.opacity = ''; setTimeout(() => shell(false), 320); } };
+  document.addEventListener('touchstart', e => { if (view === 'cal' && e.touches.length === 2) { d0 = dist(e.touches); date0 = dateAt(e.touches); done = false; shell(true); const c = card(); if (c) { c.style.transition = 'none'; c.style.transformOrigin = ((e.touches[0].clientX + e.touches[1].clientX) / 2 - c.getBoundingClientRect().left) + 'px ' + ((e.touches[0].clientY + e.touches[1].clientY) / 2 - c.getBoundingClientRect().top) + 'px'; } } else d0 = 0; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (d0 && !done && e.touches.length < 2) {   // fingers lifted: switch if you pinched far enough, else glide back
+      if (lastR > 1.25 && calSpan === 'month') { done = true; zoomTo('week', date0); }
+      else if (lastR < 0.8 && calSpan === 'week') { done = true; zoomTo('month', date0); }
+      else reset();
+    }
+    if (e.touches.length === 0) { d0 = 0; lastR = 1; }
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (view !== 'cal' || !d0 || done || e.touches.length !== 2) return;
+    lastR = dist(e.touches) / d0;
+    const c = card(); if (c) { c.style.opacity = String(Math.max(0.15, 1 - Math.abs(lastR - 1) * 2.5)); }   // the calendar follows your fingers
+  }, { passive: true });
+  document.addEventListener('wheel', e => {   // computer: Ctrl + scroll wheel
+    if (view !== 'cal' || !e.ctrlKey) return;
+    const h = e.target.closest && e.target.closest('[data-date]'), dt = h ? h.dataset.date : '';
+    e.preventDefault();
+    if (e.deltaY < 0) zoomTo('week', dt); else zoomTo('month', dt);
+  }, { passive: false });
+})();
+let calSel = '', calStay = '';   // calStay = a whole stay is open (tapped its bar)
+// A closed "More" box: basics stay short, tap to see the rest
+let okOpen = false;   // remembers if the 'Waiting for your OK' box was left open
+function more(title, ...kids) {
+  const d = make('details', '', 'more');
+  d.append(make('summary', title), ...kids);
+  return d;
+}
+
+// The usual hours for "Yes": 5 AM to 11 PM; first day from the client's arrive time, last day until their leave time
+function usualHours(job, date) {
+  let f = 360, t = 1440;
+  if (date === job.start && job.arrive != null) f = job.arrive;
+  if (date === job.end && job.leave != null) t = job.leave;
+  if (t <= f) t = f + 180;
+  return [f, t % 1440];
+}
+const hoursText = ([f, t]) => clock(f).replace(':00', '') + ' – ' + clock(t % 1440).replace(':00', '');
+
+// Open / close a stay right under its button
+function toggleStay(key) {
+  const opening = !(screen === 'days' && curKey === key);
+  screen = opening ? 'days' : 'stays'; curKey = key; picking = null; planning = ''; draw();
+  if (opening) { const el = document.querySelector('#screen .big.open'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+}
+
+function go(next, key, date) {
+  screen = next; if (key !== undefined) curKey = key; if (date !== undefined) curDate = date;
+  picking = null; draw(); window.scrollTo(0, 0);
+}
+const dateRange = job => niceDate(job.start) + ' to ' + niceDate(job.end);
+const emptyDays = job => job.days.filter(d => !d.blocks.length).length;
+
+function bigButton(strong, lines, onTap) {
+  const b = make('button', '', 'big');
+  b.append(make('strong', strong));
+  lines.forEach(([text, cls]) => b.append(make('span', text, cls)));
+  b.addEventListener('click', onTap);
+  return b;
+}
+
+// One time someone has taken
+function blockRow(job, day, b) {
+  const me = $('sitter').value, mine = b.sitter === me;
+  const row = make('div', '', 'blk' + (mine ? ' mine' : ''));
+  const dot = make('i', '', 'dot' + (b.status !== 'approved' ? ' waiting' : '')); dot.style.background = COLORS[b.sitter] || '#888';
+  const text = make('div', '', 'btext');
+  text.append(make('strong', b.sitter + (mine ? ' (you)' : '')), make('span', timeText(b)),
+    make('span', b.status === 'approved' ? '✓ covered' : b.status === 'overlap' ? '⚠ overlaps someone · needs Mimi to OK' : b.status === 'assigned' ? (mine ? 'You were put on this job. Please confirm.' : 'waiting for ' + b.sitter + ' to confirm') : 'waiting for OK', 'who ' + (b.status === 'approved' ? 'approved' : 'waiting')));
+  row.append(dot, text);
+  const where = { key: job.key, date: day.date, half: b.id };
+  const actions = make('div', '', 'actions');
+  if (adminOn() && b.status !== 'approved' && b.status !== 'assigned' && (b.status !== 'overlap' || $('sitter').value === 'Mimi')) actions.append(button('Approve', 'approve', where));
+  if (mine && b.status === 'assigned') {
+    // someone (Mimi) put me on this job: say yes or no
+    const yes = button('Confirm', 'confirm', where);
+    actions.append(yes, button("I can't do this", 'drop', where, true));
+  } else if (mine && b.status === 'approved') {
+    // already approved, but plans change: you can back out. The family gets an email so someone picks it up.
+    const out = make('button', "I can't do this anymore", 'plain'); out.disabled = busy;
+    out.addEventListener('click', () => { if (confirm('Take yourself off ' + niceDate(day.date) + ', ' + timeText(b) + '? The family will be emailed so someone else can pick it up.')) send('drop', where); });
+    actions.append(out);
+  } else if (adminOn() || mine) actions.append(button('Remove', 'drop', where, true));
+  if (actions.children.length) row.append(actions);
+  return row;
+}
+
+// One day of a stay: a simple row (date, client's times, who is there). Tap it to open and add your time.
+// "All day" unless the client asked for an arrive / leave time on this day
+function dayTimes(job, date) {
+  const [f, t] = usualHours(job, date);
+  if (f === 360 && t === 0) return 'All day';
+  if (f === 360) return 'Morning to ' + clock(t);
+  return clock(f) + ' to ' + (t === 0 ? 'end of day' : clock(t));
+}
+function dayCard(job, day, withPets, adminDays) {
+  const open = Boolean(picking && picking.key === job.key && picking.date === day.date);
+  const card = make('div', '', 'part');
+  const head = make('button', '', 'dayhead');
+  head.append(make('strong', niceDate(day.date)));
+  if (withPets) head.append(make('span', 'Pets: ' + job.pets + ' (' + job.client + ')' + (job.accepted ? '' : ' · not confirmed yet')));
+  if (withPets && job.services) head.append(make('span', 'Client asked for: ' + String(job.services).replace(/;/g, ',').replace(/&amp;/g, '&'), 'wish'));
+  head.append(make('span', dayTimes(job, day.date), 'wish'));
+  if (!day.blocks.length) head.append(make('span', 'Needs someone', 'need'));
+  else if (!adminDays) day.blocks.forEach(b => head.append(make('span', (b.status === 'approved' ? '✓ ' : '… ') + b.sitter + ' · ' + timeText(b), 'who ' + (b.status === 'approved' ? 'approved' : 'waiting'))));
+  gapNotes(job, day.date).forEach(n => head.append(n));
+  head.addEventListener('click', () => {
+    picking = open ? null : { key: job.key, date: day.date }; draw();
+    if (!open) { const pk = document.querySelector('#screen .picker'); if (pk) pk.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  });
+  card.append(head);
+  if (adminDays && !open) {
+    // everything on this day, with Approve / Remove for admins
+    if (day.blocks.length) { const who = make('div', '', 'whobox'); day.blocks.forEach(b => who.append(blockRow(job, day, b))); card.append(who); }
+    const put = make('button', '＋ Put someone on ' + niceDate(day.date), 'plain'); put.disabled = busy;
+    put.addEventListener('click', () => head.click());
+    card.append(put);
+  }
+  if (open) {
+    if (day.blocks.length) { const who = make('div', '', 'whobox'); day.blocks.forEach(b => who.append(blockRow(job, day, b))); card.append(who); }
+    card.append(picker(job, day));
+  }
+  return card;
+}
+
+// Days that still need someone (nobody yet, or the pet would be alone too long)
+// "Dates changed" red dot: remember each stay's dates the last time this person looked at it
+function datesMap() { try { return JSON.parse(localStorage.getItem('tfh-dates-' + $('sitter').value)) || {}; } catch (err) { return {}; } }
+function wasOf(job) {   // the server's old dates, or (older changes) the dates this phone saw last
+  if (job.was) return job.was;
+  const m = datesMap(), v = m[job.key];
+  if (v && v !== job.start + '|' + job.end) { const p = v.split('|'); return { start: p[0], end: p[1] }; }
+  return null;
+}
+function wasSeen() { try { return JSON.parse(localStorage.getItem('tfh-wason-' + $('sitter').value)) || {}; } catch (err) { return {}; } }
+function recentWas(job) { return job.was && job.was.on && (Date.now() - Date.parse(job.was.on)) < 4 * 86400000; }   // server says: changed in the last 4 days
+function datesChanged(job) {
+  const m = datesMap(), now = job.start + '|' + job.end;
+  if (recentWas(job) && wasSeen()[job.key] !== job.was.on) return true;   // red dot until opened
+  return m[job.key] !== undefined && m[job.key] !== now;
+}
+function ackDates(jobList) {
+  const m = datesMap(); let dirty = false;
+  jobList.forEach(j => { const now = j.start + '|' + j.end; if (m[j.key] !== now) { m[j.key] = now; dirty = true; } });
+  const w = wasSeen(); jobList.forEach(j => { if (recentWas(j) && w[j.key] !== j.was.on) { w[j.key] = j.was.on; dirty = true; } });
+  if (dirty) { try { localStorage.setItem('tfh-wason-' + $('sitter').value, JSON.stringify(w)); } catch (err) {} }
+  if (dirty) { try { localStorage.setItem('tfh-dates-' + $('sitter').value, JSON.stringify(m)); } catch (err) {} }
+}
+function needDays() {
+  const out = [];
+  jobs.filter(j => !j.cancelled).forEach(job => job.days.forEach(day => {
+    if (!day.blocks.length || gapNotes(job, day.date).length) out.push({ job, day });
+  }));
+  return out.sort((a, b) => a.day.date.localeCompare(b.day.date));
+}
+// Days where this person has a time
+function drawDays(root, list, emptyText) {
+  if (!list.length) { root.append(make('p', emptyText, 'hi')); return; }
+  list.forEach(({ job, day }) => root.append(dayCard(job, day, true)));
+}
+
+const nextIso = t => { const p = t.split('-').map(Number); return iso(new Date(p[0], p[1] - 1, p[2] + 1)); };
+// "Dec 20-22" or "Dec 30 - Jan 2"
+function shortRange(a, b) {
+  const f = t => { const p = t.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+  const x = f(a), y = f(b), mo = d => d.toLocaleDateString('en-US', { month: 'short' });
+  if (a === b) return mo(x) + ' ' + x.getDate();
+  return x.getMonth() === y.getMonth() ? mo(x) + ' ' + x.getDate() + '-' + y.getDate() : mo(x) + ' ' + x.getDate() + ' - ' + mo(y) + ' ' + y.getDate();
+}
+function drawCalView(root) {
+  const anim = zoomAnim; zoomAnim = '';
+  const byDate = {};
+  for (const job of jobs.filter(j => !j.cancelled)) for (const day of job.days) (byDate[day.date] = byDate[day.date] || []).push({ job, day });
+  const week = calSpan === 'week';
+  const card = make('section', '', 'card calcard' + (week ? ' weekmode' : '') + (anim ? ' ' + anim : ''));
+  const prev = make('button', '‹', 'plain navbtn'), next = make('button', '›', 'plain navbtn');
+  prev.setAttribute('aria-label', week ? 'Previous week' : 'Previous month'); next.setAttribute('aria-label', week ? 'Next week' : 'Next month');
+  const step = dir => { if (week) weekStart = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 7 * dir); else monthStart = new Date(monthStart.getFullYear(), monthStart.getMonth() + dir, 1); calSel = ''; calStay = ''; draw(); };
+  prev.addEventListener('click', () => step(-1)); next.addEventListener('click', () => step(1));
+  const wEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
+  const titleTxt = monthStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const span = make('button', week ? 'Month' : 'Week', 'plain spanbtn');
+  span.addEventListener('click', () => { calSpan = week ? 'month' : 'week'; weekScrolled = false; calSel = ''; calStay = ''; if (!week) { weekStart = new Date(); weekStart.setHours(0, 0, 0, 0); weekStart.setDate(weekStart.getDate() - weekStart.getDay()); } draw(); });
+  const bt = make('strong', titleTxt, 'bartitle');
+  if (week) { prev.style.visibility = 'hidden'; next.style.visibility = 'hidden'; prev.disabled = next.disabled = true; }
+  root.append(menuBar([prev, bt, next], week));
+  const me0 = $('sitter').value;
+  const stayRange = job => shortRange(job.start, job.end);
+  // Tap a day -> the WHOLE stay opens: one summary, a connected bar of its days, then every day to scroll through
+  const buildDayBox = () => {
+    const box = make('div', '', 'daybox sheet');
+    const me = $('sitter').value;
+    const whole = !!calStay;
+    const here = whole ? jobs.filter(j => j.key === calStay) : (byDate[calSel] || []).map(x => x.job);
+    if (!whole) box.append(make('h2', niceDate(calSel)));
+    if (!here.length) box.append(make('p', 'No stays on this day.', 'small'));
+    if (!whole) {   // just this one day: short and simple
+      for (const job of here) {
+        const day = job.days.filter(d => d.date === calSel)[0];
+        const w1 = make('div', '', 'calstay');
+        w1.append(dayCard(job, day, true));
+        if (!day.blocks.some(x => x.sitter === me)) {
+          const yes = make('button', 'Yes, I can do this day', 'bigyes'); yes.disabled = busy;
+          yes.addEventListener('click', () => { if (confirm('Say YES, you can do this day?\n\n' + job.pets + ' (' + job.client + ')\n' + niceDate(day.date) + ':  ' + dayTimes(job, day.date) + '\n\nOK?')) send('yes', { key: job.key, dates: [day.date], who: '' }); });
+          w1.append(yes);
+        }
+        const more1 = make('button', 'See the whole stay ›', 'plain wide');
+        more1.addEventListener('click', () => { calStay = job.key; draw(); });
+        w1.append(more1); box.append(w1);
+      }
+      const x1 = make('button', 'Close', 'plain sheetx'); x1.addEventListener('click', () => { calSel = ''; calStay = ''; picking = null; draw(); });
+      box.prepend(x1); return box;
+    }
+    for (const job of here) {
+      const wrap = make('div', '', 'calstay');
+      wrap.append(make('h2', job.pets + ' (' + job.client + ')'));
+      const rd = make('div', '', 'rowdates');   // plain dates, old dates gray + crossed out, small service icons
+      rd.append(make('span', shortRange(job.start, job.end), 'rd-main'));
+      if (wasOf(job) && recentWas(job)) rd.append(make('span', shortRange(wasOf(job).start, wasOf(job).end), 'rd-was'));
+      const ic = svcIcons(job); if (ic) { const sv = make('span', '', 'svcrow'); sv.innerHTML = ic; rd.append(sv); }
+      wrap.append(rd);
+      if (job.notes) wrap.append(make('p', 'Notes: ' + job.notes, 'small'));
+      // every open day is ticked; untick the ones you can't do
+      const offKey = d => job.key + '|' + d;
+      const mineD = d => d.blocks.some(x => x.sitter === me);
+      const canPick = job.days.filter(d => !d.blocks.length && !mineD(d));
+      const chosen = canPick.filter(d => !stayOff[offKey(d.date)]);
+      if (canPick.length) {
+        const yes = make('button', chosen.length ? 'Yes, I can do ' + (chosen.length === 1 ? niceDate(chosen[0].date) : 'these ' + chosen.length + ' days') : 'Tick the days you can do', 'bigyes'); yes.disabled = busy || !chosen.length;
+        yes.addEventListener('click', () => { if (confirm('Say YES, you can do ' + chosen.length + ' day(s)?\n\n' + job.pets + ' (' + job.client + ')\n' + chosen.map(d => niceDate(d.date) + ':  ' + dayTimes(job, d.date)).join('\n') + '\n\nOK?')) send('yes', { key: job.key, dates: chosen.map(d => d.date), who: '' }); });
+        wrap.append(yes);
+      }
+      const list = make('div', '', 'daylist');
+      job.days.forEach(d => {
+        const row = make('div', '', 'dayrow');
+        const pickable = canPick.indexOf(d) !== -1;
+        const main = make('div', '', 'dr-main');
+        if (pickable) {
+          const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !stayOff[offKey(d.date)];
+          cb.addEventListener('change', () => { stayOff[offKey(d.date)] = !cb.checked; draw(); });
+          main.append(cb);
+        }
+        const txt = make('div', '', 'dr-txt');
+        txt.append(make('b', niceDate(d.date)), make('span', dayTimes(job, d.date)));
+        txt.append(!d.blocks.length ? make('span', 'Open', 'rchip need-chip') : make('span', d.blocks.map(x => (x.status === 'approved' ? '✓ ' : '… ') + x.sitter + ' · ' + timeText(x)).join('   '), mineD(d) ? 'approved' : ''));
+        main.append(txt);
+        const ct = make('button', picking && picking.key === job.key && picking.date === d.date ? 'Close' : 'Change time', 'plain small');
+        ct.addEventListener('click', () => { picking = (picking && picking.key === job.key && picking.date === d.date) ? null : { key: job.key, date: d.date }; draw(); });
+        main.append(ct); row.append(main);
+        if (picking && picking.key === job.key && picking.date === d.date) { if (d.blocks.length) { const who = make('div', '', 'whobox'); d.blocks.forEach(bk => who.append(blockRow(job, d, bk))); row.append(who); } row.append(picker(job, d)); }
+        list.append(row);
+      });
+      wrap.append(list);
+      const whole = make('button', 'Open in Jobs ›', 'plain wide');
+      whole.addEventListener('click', () => { view = 'easy'; screen = 'days'; curKey = job.key; picking = null; draw(); const el = document.querySelector('#screen .big.open'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      wrap.append(whole);
+      box.append(wrap);
+    }
+    const x = make('button', 'Close', 'plain sheetx'); x.setAttribute('aria-label', 'Close'); x.addEventListener('click', () => { calSel = ''; calStay = ''; picking = null; draw(); });
+    box.prepend(x);
+    return box;
+  };
+  const selKeys = new Set(calStay ? [calStay] : []);
+  // stays that moved lately: their old days (now gone) show faded
+  const ghosts = {};
+  jobs.filter(j => !j.cancelled && recentWas(j)).forEach(j => { for (let t = j.was.start; t <= j.was.end; t = nextIso(t)) if (!j.days.some(d => d.date === t)) (ghosts[t] = ghosts[t] || []).push(j); });
+  if (calSpan === 'week') {   // one long list of days; scroll through weeks, no arrows
+    const list = make('div', '', 'weeklist');
+    const base = new Date(); base.setHours(0, 0, 0, 0); base.setDate(base.getDate() - base.getDay() - 7 * 4);
+    let thisWeekEl = null, targetEl = null;
+    for (let i = 0; i < 7 * 30; i++) {
+      const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i), date = iso(dt);
+      if (i % 7 === 0) { const wk = make('div', shortRange(iso(dt), iso(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 6))), 'wkhead'); list.append(wk); if (date <= iso(new Date()) && iso(new Date()) < iso(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 7))) thisWeekEl = wk; }
+      const row = make('div', '', 'wrow' + (date === iso(new Date()) ? ' today' : '') + (date === calSel && !calStay ? ' sel' : ''));
+      const dl = make('button', '', 'wdate'); dl.append(make('small', dt.toLocaleDateString('en-US', { weekday: 'short' })), make('b', String(dt.getDate())));
+      dl.addEventListener('click', () => { if (calSel === date && !calStay) calSel = ''; else { calSel = date; calStay = ''; } picking = null; draw(); });
+      const body = make('div', '', 'wbody');
+      for (const { job, day } of byDate[date] || []) {
+        const isNew = recentWas(job) && !day.blocks.some(b => b.status === 'approved') && (date < job.was.start || date > job.was.end);   // once someone said yes, no dashed outline
+        const st = make('button', '', 'wstay' + (!day.blocks.length ? ' needs' : '') + (isNew ? ' newday' : '') + (selKeys.has(job.key) ? ' on' : ''));
+        st.append(make('b', petShort(job.pets) + (isNew ? '  · NEW day' : '')), make('span', dayTimes(job, date)));
+        const who = make('div', '', 'wwho');
+        if (!day.blocks.length) who.append(make('span', 'Needs someone', 'need'));
+        day.blocks.forEach(bk => { const c = make('span', bk.sitter + ' ' + timeText(bk), 'wchip' + (bk.status !== 'approved' ? ' waiting' : '')); c.style.borderColor = COLORS[bk.sitter] || '#888'; c.style.background = bk.status === 'approved' ? COLORS[bk.sitter] : ''; who.append(c); });
+        st.append(who);
+        st.addEventListener('click', () => { if (calStay === job.key) { calStay = ''; calSel = ''; } else { calStay = job.key; calSel = date; } picking = null; draw(); });
+        body.append(st);
+      }
+      for (const j of jobs.filter(x => !x.cancelled && recentWas(x) && date >= x.was.start && date <= x.was.end && !x.days.some(d => d.date === date))) { const g = make('div', '', 'wstay gone'); g.append(make('b', petShort(j.pets) + ' (was)')); body.append(g); }
+      if (!body.childNodes.length) body.append(make('span', '', 'wempty'));
+      row.dataset.date = date; if (date === zoomDate) targetEl = row;
+      row.append(dl, body); list.append(row);
+      if (calSel === date && !calStay) list.append(buildDayBox());
+      else if (calStay && date === calSel) list.append(buildDayBox());
+    }
+    card.append(list);
+    root.append(card);
+    if (!weekScrolled && (targetEl || thisWeekEl)) { weekScrolled = true; const el = targetEl || thisWeekEl; el.scrollIntoView({ block: 'start' }); }
+    return;
+  }
+  const grid = make('div', '', 'grid calgrid');
+  ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(d => grid.append(make('div', d, 'dow')));
+  for (let i = 0; i < monthStart.getDay(); i++) grid.append(make('div', '', 'cell blank'));
+  const days = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
+  for (let n = 1; n <= days; n++) {
+    const date = iso(new Date(monthStart.getFullYear(), monthStart.getMonth(), n));
+    const dow = new Date(monthStart.getFullYear(), monthStart.getMonth(), n).getDay();
+    const cell = make('button', '', 'cell' + (date === calSel ? ' sel' : '') + (date === iso(new Date()) ? ' today' : ''));
+    cell.dataset.date = date;
+    cell.append(make('span', String(n), 'n'));
+    if ((byDate[date] || []).some(({ job }) => gapNotes(job, date).length)) cell.classList.add('warn');   // small red ! badge
+    for (const { job, day } of byDate[date] || []) {
+      const first = date === job.start, lastDay = date === job.end;
+      const isNew = recentWas(job) && !day.blocks.some(b => b.status === 'approved') && (date < job.was.start || date > job.was.end);
+      const strip = make('div', '', 'strip' + (first || dow === 0 ? ' L' : '') + (lastDay || dow === 6 ? ' R' : '') + (!day.blocks.length ? ' needs' : '') + (isNew ? ' newday' : '') + (selKeys.has(job.key) ? ' on' : ''));
+      const ic = svcIcons(job); if (ic && (first || dow === 0)) { const sv = make('span', '', 'svc'); sv.innerHTML = ic; strip.append(sv); }
+      const label = petShort(job.pets);
+      strip.append(make('span', label, 'pn'));
+      const bar = make('div', '', 'bar');
+      for (const b of day.blocks) {
+        const box = make('i', '', b.status !== 'approved' ? 'waiting' : '');
+        box.style.background = COLORS[b.sitter] || '#888';
+        bar.append(box);
+      }
+      strip.append(bar);
+      const tm = first && job.arrive != null ? 'in ' + clock(job.arrive).replace(':00', '').replace(' ', '').toLowerCase() : (lastDay && job.leave != null ? 'out ' + clock(job.leave).replace(':00', '').replace(' ', '').toLowerCase() : (!day.blocks.length ? 'needs' : ''));
+      if (tm) strip.append(make('span', tm, 'stm'));
+      strip.addEventListener('click', ev => { ev.stopPropagation(); if (calStay === job.key) { calStay = ''; calSel = ''; } else { calStay = job.key; calSel = date; } picking = null; draw(); });
+      cell.append(strip);
+    }
+    for (const j of ghosts[date] || []) {   // a day the stay used to have
+      const g = make('div', '', 'strip gone L R'); g.append(make('span', petShort(j.pets) + ' (was)', 'pn')); cell.append(g);
+    }
+    cell.addEventListener('click', () => {   // the date number: just this day
+      if (calSel === date && !calStay) calSel = ''; else { calSel = date; calStay = ''; }
+      picking = null; draw();
+    });
+    grid.append(cell);
+    const pos = monthStart.getDay() + n;   // which box in the grid this is (1-based)
+    if (calSel && (pos % 7 === 0 || n === days)) {   // end of a week: the tapped stay opens right under its week
+      const selN = Number(calSel.slice(8)), selOk = calSel.slice(0, 7) === date.slice(0, 7);
+      if (selOk && Math.floor((monthStart.getDay() + selN - 1) / 7) === Math.floor((pos - 1) / 7)) card.append(buildDayBox());
+    }
+  }
+  card.append(grid);
+  root.append(card);
+
+}
+
+// The inside of one stay (opens right under the stay in the list)
+function drawStay(root, job) {
+  const holder = make('div', '', 'staybody'); const realRoot = root; root = holder;
+    const myOffer = (job.offers || []).filter(o => o.sitter === $('sitter').value)[0];
+    const was = wasOf(job);
+    // (the old 'new dates' card is gone: the ✦ days on the calendar and the answer buttons below say it all)
+    if (job.notes) root.append(make('p', 'Notes: ' + job.notes, 'small'));
+    if (job.services) root.append(make('p', 'Client asked for: ' + String(job.services).replace(/;/g, ',').replace(/&amp;/g, '&'), 'small'));
+    let calCard = null;
+    if (!job.cancelled) { calCard = stayCal(job); root.append(calCard); }   // calendar first, so you see the dates before you answer
+    // "Can you do Dec 13-20?"  ->  "Yes!"
+    const me = $('sitter').value;
+    const allBox = make('div', '', 'card');
+    const onIt = !!me && job.days.some(d => d.blocks.some(b => b.sitter === me));
+    allBox.append(make('h2', onIt ? "You're on this job ✓" : 'Can you do these dates?'));
+    const yesAll = make('button', 'Yes, I can do it', 'bigyes'); yesAll.disabled = busy;
+    yesAll.addEventListener('click', () => {
+      if (myOffer) { send('offeryes', { key: job.key }); return; }   // answering the 'new dates' question
+      const lines = job.days.map(d => niceDate(d.date) + ':  ' + hoursText(usualHours(job, d.date)));
+      if (confirm('Say YES, you can do this job?\n\n' + job.pets + ' (' + job.client + ')\n' + lines.join('\n') + '\n\nThe client gets the yes email once every day has someone.' + '\n\nOK?'))
+        send('yes', { key: job.key, who: '' });
+    });
+    const someBtn = make('button', onIt ? 'Change my hours' : 'Only some days or hours', 'plain wide'); someBtn.disabled = busy;
+    someBtn.addEventListener('click', () => { planning = planning === job.key ? '' : job.key; draw(); });
+    if (!onIt || myOffer) allBox.append(yesAll);
+    allBox.append(someBtn);
+    if (myOffer) { const noOffer = make('button', "No, I can't", 'plain wide'); noOffer.disabled = busy; noOffer.addEventListener('click', () => send('offerno', { key: job.key })); allBox.append(noOffer); }
+    if (planning === job.key) allBox.append(planEditor(job));
+    if (!job.cancelled && (onIt || planning === job.key) && job.days.some(d => !d.blocks.some(b => b.status === 'approved'))) {   // inside 'Only some days or hours': ask the family for the rest
+      const ask = make('button', 'Ask the family to cover the rest', 'plain wide'); ask.disabled = busy;
+      ask.addEventListener('click', () => {
+        helpFor = helpFor === job.key ? '' : job.key;
+        helpPick = {}; job.days.forEach(d => { if (!d.blocks.some(b => b.status === 'approved')) helpPick[d.date] = true; });
+        draw();
+      });
+      allBox.append(ask);
+      if (helpFor === job.key) {
+        const box = make('div', '', 'card');
+        box.append(make('h2', 'Which days do you need help with?'));
+        job.days.forEach(d => {
+          const on = helpPick[d.date], row = make('button', '', 'plain tick helprow');
+          row.append(make('b', on ? '☑' : '☐', 'cbx'), make('strong', niceDate(d.date) + (d.blocks.some(b => b.status === 'approved') ? '  (has someone)' : '')));
+          row.addEventListener('click', () => { if (helpPick[d.date]) delete helpPick[d.date]; else helpPick[d.date] = true; draw(); });
+          box.append(row);
+        });
+        const go2 = make('button', 'Email the family'); go2.disabled = busy;
+        go2.addEventListener('click', () => {
+          const dates = Object.keys(helpPick).sort();
+          if (!dates.length) { $('status').textContent = 'Tick at least one day.'; return; }
+          if (confirm('Email the family that you need help on:\n\n' + dates.map(niceDate).join('\n') + '\n\nOK?')) { helpFor = ''; send('help', { key: job.key, dates }); }
+        });
+        box.append(go2); allBox.append(box);
+      }
+    }
+    if (adminOn() && !myOffer) {
+      const cant = make('button', "We can't do this job (tell the client)", 'plain wide danger'); cant.disabled = busy;
+      cant.addEventListener('click', () => {
+        if (confirm('Email ' + job.client + ' that we are NOT able to do ' + dateRange(job) + ' anymore, and move the stay to Cancelled?')) send('cantdo', { key: job.key });
+      });
+      allBox.append(cant);
+    }
+    if (!job.cancelled) {   // one box: the calendar, then the question under it
+      if (calCard) { allBox.classList.add('merged'); calCard.append(allBox); } else root.append(allBox);
+    }
+    // My times on this job: change or drop one day, or the whole booking
+    const myDaysHere = job.days.filter(d => d.blocks.some(b => b.sitter === me));
+    if (me && myDaysHere.length && !job.cancelled) {
+      const mineBox = make('div', '', 'card');
+      const mineList = more('My days on this job (' + myDaysHere.length + ')');
+      myDaysHere.forEach(d => {
+        mineList.append(make('p', niceDate(d.date), 'mydate'));
+        d.blocks.filter(b => b.sitter === me).forEach(b => mineList.append(blockRow(job, d, b)));
+      });
+      mineBox.append(mineList);
+      const all = make('button', "I can't do this job anymore", 'plain'); all.disabled = busy;
+      all.addEventListener('click', () => {
+        if (confirm('Take yourself off ALL your days on ' + job.pets + ' (' + dateRange(job) + ')? The family will be emailed so someone else can pick it up.')) send('dropall', { key: job.key });
+      });
+      mineList.append(all);
+      root.append(mineBox);
+    }
+  realRoot.append(holder);
+  ackDates([job]);   // opened = seen, red dot clears next time
+}
+
+function draw() {
+  document.querySelectorAll('.zoomx').forEach(x => x.remove());
+  const root = $('screen'), me = $('sitter').value;
+  $('app').insertBefore($('who-box'), root); $('app').classList.toggle('noname', !me);   // the name picker lives in the ☰ menu once you picked a name
+  root.replaceChildren();
+  $('app').hidden = !unlocked;   // nothing shows until the family passcode is accepted
+  if (!me) { root.append(make('p', 'Pick your name to see the stays.', 'hi')); return; }
+  let job = jobs.find(j => j.key === curKey);
+  if (screen !== 'stays' && (!job || job.cancelled)) screen = 'stays';
+
+  {
+    // Top tabs, like a phone app
+    const need = new Set(needDays().map(x => x.job.key)).size + (localStorage.getItem('tfh-dates-' + me) ? jobs.filter(j => !j.cancelled && datesChanged(j)).length : 0);
+    // "New for me": jobs of mine that got approved since I last opened My jobs (like an Instagram red dot)
+    const mineIds = [];
+    jobs.filter(j => !j.cancelled).forEach(j => j.days.forEach(d => d.blocks.forEach(b => { if (b.sitter === me && b.status === 'approved') mineIds.push(j.key + '|' + d.date + '|' + b.id); })));
+    let seen = null; const SEEN = 'tfh-seen-' + me;
+    try { seen = JSON.parse(localStorage.getItem(SEEN)); } catch (err) {}
+    if (!Array.isArray(seen)) seen = mineIds;   // first visit: nothing is "new"
+    let toConfirm = 0;   // jobs someone put me on that wait for my yes: always shown until I answer
+    jobs.filter(j => !j.cancelled).forEach(j => j.days.forEach(d => d.blocks.forEach(b => { if (b.sitter === me && b.status === 'assigned') toConfirm++; })));
+    const hadMap = !!localStorage.getItem('tfh-dates-' + me);
+    const liveJobs = jobs.filter(j => !j.cancelled);
+    const changedAll = hadMap ? liveJobs.filter(datesChanged) : [];
+    const myChanged = changedAll.filter(j => j.days.some(d => d.blocks.some(b => b.sitter === me)));
+    { const m0 = datesMap(); ackDates(liveJobs.filter(j => m0[j.key] === undefined)); }   // first time we see a stay: remember it, not 'changed'
+    // new stays that appear later are quietly remembered; a stay you open is marked as seen
+    const offerCount = jobs.filter(j => !j.cancelled && (j.offers || []).some(o => o.sitter === me)).length;   // 'can you do the new days?' waiting for my answer
+    const news = (me ? new Set(mineIds.filter(x => seen.indexOf(x) === -1).map(x => x.split('|')[0])).size : 0) + toConfirm + myChanged.length + offerCount;
+    if (view === 'easy' || !localStorage.getItem(SEEN)) { try { localStorage.setItem(SEEN, JSON.stringify(mineIds)); } catch (err) {} }
+    // the number on the app's home-screen icon (works when the app is installed)
+    try { if (navigator.setAppBadge) (need + news) ? navigator.setAppBadge(need + news) : navigator.clearAppBadge(); } catch (err) {}
+    menuBadge = need + news;
+    if (view !== 'cal') root.append(menuBar([make('strong', view === 'easy' ? 'Jobs' : '', 'bartitle')]));
+  }
+  if (view === 'grabs') { drawDays(root, needDays(), 'Every day has someone ✓'); return; }
+  if (view === 'mine') {
+    // My jobs = the bookings I am on. Tap one to see my days, change them, or drop them.
+    root.append(make('h2', 'My jobs'));
+    const mineJobs = jobs.filter(j => !j.cancelled && j.days.some(d => d.blocks.some(b => b.sitter === me)));
+    if (!mineJobs.length) root.append(make('p', "You aren't on a job yet. Tap Stays, then say yes to one.", 'hi'));
+    mineJobs.forEach(j => {
+      const mine = j.days.filter(d => d.blocks.some(b => b.sitter === me));
+      const ok = mine.every(d => d.blocks.some(b => b.sitter === me && b.status === 'approved'));
+      const bb = bigButton(j.pets + ' (' + j.client + ')', [[dateRange(j)], ...(wasOf(j) ? [['⚠ Dates changed. Was ' + niceDate(wasOf(j).start) + ' to ' + niceDate(wasOf(j).end), 'need']] : []), ['You: ' + (mine.length > 3 ? mine.length + ' days' : mine.map(d => niceDate(d.date)).join(', ')) + (ok ? ' · you are on it ✓' : ' · waiting for OK'), ok ? 'ok' : 'need']], () => toggleStay(j.key));
+      const isOpen = screen === 'days' && curKey === j.key; if (isOpen) bb.classList.add('open');
+      root.append(bb); if (isOpen) drawStay(root, j);
+    });
+    return;
+  }
+  if (view === 'cal') { drawCalView(root); return; }
+
+  {
+    // two sections: "Help needed" (days with nobody) first, then stays that are all covered
+    const live = jobs.filter(x => !x.cancelled);
+    const drawRow = j => {
+      const n = emptyDays(j);
+      const moved = wasOf(j) && recentWas(j);
+      const mineN = j.days.filter(d => d.blocks.some(b => b.sitter === me)).length;
+      const bb = make('button', '', 'big');
+      bb.append(make('strong', (j.returning ? '⭐ ' : '') + j.pets + ' (' + j.client + ')'));
+      const dl = make('div', '', 'rowdates');   // dates stay plain; the old dates are gray + crossed out
+      dl.append(make('span', shortRange(j.start, j.end), 'rd-main'));
+      if (moved) dl.append(make('span', shortRange(wasOf(j).start, wasOf(j).end), 'rd-was'));
+      bb.append(dl);
+      const chips = make('div', '', 'rowchips');   // colored chips say the status, no sentences
+      if (n) chips.append(make('span', n + (n === 1 ? ' day open' : ' days open'), 'rchip need-chip')); else chips.append(make('span', 'Covered ✓', 'rchip ok-chip'));
+      if (mineN) chips.append(make('span', 'You: ' + mineN + (mineN === 1 ? ' day' : ' days'), 'rchip me-chip'));
+      bb.append(chips);
+      bb.addEventListener('click', () => toggleStay(j.key));
+      const isOpen = screen === 'days' && curKey === j.key; if (isOpen) bb.classList.add('open');
+      bb.classList.add(n ? 'needsb' : 'okb');
+      root.append(bb); if (isOpen) drawStay(root, j);
+    };
+    live.sort((a, b) => (b.returning ? 1 : 0) - (a.returning ? 1 : 0));   // returning clients first
+    const movedJobs = live.filter(x => wasOf(x) && recentWas(x));   // 'Dates changed' sits on top, so several changes can be scrolled through
+    if (movedJobs.length) { root.append(make('h2', 'Dates changed (' + movedJobs.length + ')')); movedJobs.forEach(drawRow); }
+    const rest = live.filter(x => movedJobs.indexOf(x) === -1);
+    const helpJobs = rest.filter(x => emptyDays(x) > 0), okJobs = rest.filter(x => emptyDays(x) === 0);
+    const hasAnyone = j => j.days.some(d => d.blocks.length);   // someone is already on it = they need HELP with the rest; nobody at all = a new available job
+    const helpOnly = helpJobs.filter(hasAnyone), freshJobs = helpJobs.filter(j => !hasAnyone(j));
+    if (helpOnly.length) { root.append(make('h2', 'Help needed (' + helpOnly.length + ')')); helpOnly.forEach(drawRow); }
+    if (freshJobs.length) { root.append(make('h2', 'Available jobs (' + freshJobs.length + ')')); freshJobs.forEach(drawRow); }
+    const isMine = j => j.days.some(d => d.blocks.some(b => b.sitter === me));
+    const myOk = okJobs.filter(isMine), otherOk = okJobs.filter(j => !isMine(j));
+    if (myOk.length) { root.append(make('h2', 'My jobs')); myOk.forEach(drawRow); }
+    if (otherOk.length) { root.append(make('h2', 'All covered')); otherOk.forEach(drawRow); }
+    if (!live.length) root.append(make('p', 'No stays yet.', 'hi'));
+    let cleared = []; try { cleared = JSON.parse(localStorage.getItem('tfh-clear-' + me)) || []; } catch (err) {}   // each person clears their own
+    const gone = jobs.filter(x => x.cancelled && x.cancelledAt && Date.now() - x.cancelledAt < 86400000 && cleared.indexOf(x.key) === -1);   // gone after 1 day
+    if (gone.length) {
+      const box = make('div', '', 'card cancelled');
+      const hd = make('div', '', 'canhead'); hd.append(make('h2', '✕ Cancelled (' + gone.length + ')'));
+      const clr = make('button', '✕', 'clearx'); clr.setAttribute('aria-label', 'Clear cancelled');
+      clr.addEventListener('click', () => { try { localStorage.setItem('tfh-clear-' + me, JSON.stringify(cleared.concat(gone.map(x => x.key)))); } catch (err) {} send('clearcal', { key: gone[0].key, quiet: true }); draw(); });
+      hd.append(clr); box.append(hd);
+      for (const j of gone) {
+        const row = make('div', '', 'slot'), actions = make('div', '', 'actions');
+        row.append(make('span', '✕ ' + j.pets + ' (' + j.client + ') · ' + dateRange(j) + ' · cancelled'));
+        row.append(actions); box.append(row);
+      }
+      root.append(box);
+    }
+    if (!jobs.length && !busy && !$('status').textContent) root.append(make('p', 'No upcoming stays.'));
+  }
+
+}
+
+// ---------- Start ----------
+$('sitter').addEventListener('change', () => {
+  try { localStorage.setItem(SITTER_KEY, $('sitter').value); } catch (err) {}
+  send('list');
+});
+$('code').addEventListener('change', () => send('list'));
+$('gate-go').addEventListener('click', () => send('list'));
+$('code').addEventListener('keydown', e => { if (e.key === 'Enter') send('list'); });
+
+// Messages pop up at the bottom and fade away by themselves
+{
+  let toastTimer = 0;
+  new MutationObserver(() => {
+    const el = $('status'), text = el.textContent.trim();
+    clearTimeout(toastTimer);
+    el.classList.toggle('show', Boolean(text));
+    if (text && text !== 'One moment...') toastTimer = setTimeout(() => { el.classList.remove('show'); setTimeout(() => { if (!el.classList.contains('show')) el.textContent = ''; }, 400); }, text.length > 60 ? 7000 : 4000);
+  }).observe($('status'), { childList: true, characterData: true, subtree: true });
+}
+// Keep the page fresh by itself (no Refresh button needed). Waits while someone is picking hours.
+const idle = () => unlocked && !busy && !document.hidden && !picking && !planning && !helpFor && !document.querySelector('#screen select, #screen input');
+setInterval(() => { if (idle() && $('sitter').value) send('list', { quiet: true }); }, 25000);
+document.addEventListener('visibilitychange', () => { if (idle() && $('sitter').value) send('list', { quiet: true }); });
+
+try {
+  $('code').value = localStorage.getItem(CODE_KEY) || '';
+  localStorage.removeItem('tfh-admin-code'); localStorage.removeItem('tfh-adminview');   // forget old admin leftovers
+  $('sitter').value = localStorage.getItem(SITTER_KEY) || '';
+} catch (err) {}
+$('code-box').hidden = $('code').value !== '';
+let showedOld = false;
+try {   // show the last list instantly, then update it quietly when the new one arrives
+  const old = JSON.parse(localStorage.getItem('tfh-jobs') || 'null');
+  if (old && old.length && $('code').value && $('sitter').value) { jobs = old; unlocked = true; showedOld = true; }
+} catch (err) {}
+draw();
+send('list', { quiet: showedOld });
+</script>
+</body>
+</html>

@@ -1,0 +1,527 @@
+// =========================================================
+// Tails From Home: booking form
+// - Look up returning customers by phone (Google Sheet)
+// - Add / remove pets
+// - Send the booking to the Google Sheet
+// =========================================================
+
+// 👉 After setup, paste the Web App URL from Google Apps Script here.
+//    Steps are in apps-script/SETUP.md
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
+
+const form       = document.getElementById('booking-form');
+const petsBox    = document.getElementById('pets');
+const phoneInput = document.getElementById('phone');
+const lookupMsg  = document.getElementById('lookup-msg');
+const SAVE_KEY   = 'tfh-phone';   // only the phone number is saved on the device
+let returning    = false;         // true once we find them in the Sheet
+
+const isConnected = () => !SCRIPT_URL.includes('PASTE');
+// ---------- Phone: USA = 10 digits. Another country = pick it (or choose "Other" and type the +number) ----------
+const countryBox = document.getElementById('country');
+// Returns "5551234567" (USA), "+441234567890" (other), or "" if it is not a full number yet
+function getPhone() {
+  const typed = phoneInput.value.trim(), all = typed.replace(/\D/g, '');
+  if (countryBox.value === 'other' || typed.startsWith('+')) return all.length >= 8 && all.length <= 15 ? '+' + all : '';
+  if (countryBox.value === '1') return all.length === 10 ? all : (all.length === 11 && all[0] === '1' ? all.slice(1) : '');
+  const local = all.replace(/^0+/, '');
+  return local.length >= 6 && local.length <= 13 ? '+' + countryBox.value + local : '';
+}
+function showPhoneHelp() {
+  const other = countryBox.value === 'other';
+  phoneInput.placeholder = other ? '+44 20 7946 0958' : countryBox.value === '1' ? '(555) 555-5555' : 'Phone number';
+}
+countryBox.addEventListener('change', () => { showPhoneHelp(); phoneInput.focus(); });
+// USA numbers format themselves as you type: (555) 555-5555
+phoneInput.addEventListener('input', () => {
+  if (countryBox.value !== '1') return;
+  const d = phoneInput.value.replace(/\D/g, '').slice(0, 10);
+  phoneInput.value = d.length > 6 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : d.length > 3 ? `(${d.slice(0, 3)}) ${d.slice(3)}` : d;
+});
+// Put a saved number back in the box
+function setPhone(saved) {
+  if (saved.startsWith('+')) { countryBox.value = 'other'; phoneInput.value = saved; }
+  else { countryBox.value = '1'; phoneInput.value = saved; phoneInput.dispatchEvent(new Event('input')); }
+  showPhoneHelp();
+}
+
+// ---------- Pets ----------
+
+function renumberPets() {
+  petsBox.querySelectorAll('[data-pet]').forEach((pet, i) => {
+    const n = i + 1;
+    pet.querySelector('.pet-title').textContent = 'Pet ' + n;
+    pet.querySelectorAll('input, select').forEach(f => f.name = f.name.replace(/pet_\d+_/, 'pet_' + n + '_'));
+    pet.querySelector('.remove-pet').hidden = (n === 1);
+  });
+}
+
+function addPet() {
+  const copy = petsBox.querySelector('[data-pet]').cloneNode(true);
+  copy.querySelectorAll('input').forEach(f => f.value = '');
+  copy.querySelector('select').selectedIndex = 0;
+  const cb = copy.querySelector('input[name$="_breed"]'); if (cb) cb.placeholder = 'Start typing, e.g. P for Poodle';
+  petsBox.appendChild(copy);
+  renumberPets();
+  return copy;
+}
+
+function readPets() {
+  return [...petsBox.querySelectorAll('[data-pet]')].map(pet => {
+    const [name, breed, age] = pet.querySelectorAll('input');
+    return { name: name.value.trim(), breed: breed.value.trim(), age: age.value.trim(),
+             size: pet.querySelector('select').value };
+  });
+}
+
+function fillPets(pets) {
+  petsBox.querySelectorAll('[data-pet]').forEach((p, i) => { if (i > 0) p.remove(); });
+  pets.forEach((p, i) => {
+    const pet = i === 0 ? petsBox.querySelector('[data-pet]') : addPet();
+    const [name, breed, age] = pet.querySelectorAll('input');
+    name.value = p.name || ''; breed.value = p.breed || ''; age.value = p.age || '';
+    if (p.size) pet.querySelector('select').value = p.size;
+  });
+  renumberPets();
+}
+
+document.getElementById('add-pet').addEventListener('click', () => addPet().querySelector('input').focus());
+petsBox.addEventListener('click', e => {
+  if (e.target.classList.contains('remove-pet')) { e.target.closest('[data-pet]').remove(); renumberPets(); }
+});
+
+// ---------- Returning customer look-up ----------
+
+// "parts" are plain text or ready-made elements, so saved names can never run as code
+function showMsg(parts, kind) {
+  lookupMsg.replaceChildren(...[].concat(parts));
+  lookupMsg.className = 'lookup-msg ' + (kind || '');
+  lookupMsg.hidden = false;
+}
+
+// Returning customers don't need to retype name / email / address
+function setReturning(on) {
+  returning = on;
+  document.getElementById('on-file').hidden = !on;
+  document.getElementById('contact-fields').hidden = on;
+  ['customer_name', 'email', 'address'].forEach(n => {
+    form.elements[n].required = !on;
+    form.elements[n].placeholder = on ? 'Leave blank to keep what we have' : '';
+  });
+}
+
+document.getElementById('edit-contact').addEventListener('click', () => {
+  document.getElementById('contact-fields').hidden = false;
+  document.getElementById('on-file').hidden = true;
+});
+
+async function lookUp() {
+  const phone = getPhone();
+  if (!phone) { showMsg(countryBox.value === '1' ? 'Please type your full 10-digit phone number.' : 'Please type your full phone number.', 'bad'); return; }
+  if (!isConnected()) { showMsg('Look-up isn\'t turned on yet. Please fill in the form below.', 'bad'); return; }
+
+  showMsg('Looking you up...');
+  try {
+    // fetch = ask our Google Sheet (through Apps Script) if this phone is a customer
+    const res = await fetch(SCRIPT_URL + '?phone=' + encodeURIComponent(phone));
+    const data = await res.json();
+    if (data.found) {
+      setReturning(true);
+      if (data.pets && data.pets.length) fillPets(data.pets);
+      const name = document.createElement('strong'), notMe = document.createElement('button');
+      name.textContent = data.firstName;
+      Object.assign(notMe, { type: 'button', className: 'link-btn', id: 'not-me', textContent: 'Not you?' });
+      showMsg(['Welcome back, ', name, '! 🐾 We filled in your pets. Just pick your dates and services. ', notMe], 'good');
+    } else {
+      setReturning(false);
+      showMsg('We didn\'t find that number. No problem, just fill in the form below!');
+    }
+  } catch (err) {
+    setReturning(false);
+    showMsg('We couldn\'t look you up right now. Please fill in the form below.', 'bad');
+  }
+}
+
+document.getElementById('lookup-btn').addEventListener('click', lookUp);
+phoneInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lookUp(); } });
+
+lookupMsg.addEventListener('click', e => {
+  if (e.target.id !== 'not-me') return;
+  try { localStorage.removeItem(SAVE_KEY); } catch (err) {}
+  phoneInput.value = '';
+  setReturning(false);
+  fillPets([{}]);
+  lookupMsg.hidden = true;
+  phoneInput.focus();
+});
+
+// ---------- "Other" service: show a type-in box ----------
+
+const otherCheck = document.getElementById('other-check');
+const otherText  = document.getElementById('other-text');
+otherCheck.addEventListener('change', () => {
+  document.getElementById('other-box').hidden = !otherCheck.checked;
+  otherText.required = otherCheck.checked;   // must type something if "Other" is ticked
+  if (otherCheck.checked) otherText.focus();
+});
+
+// ---------- Say what's missing ----------
+
+const FIELD_NAMES = { phone: 'Phone number', customer_name: 'Your name', email: 'Email', address: 'Address',
+  other_service: 'What else we can help with', start_date: 'Start date', end_date: 'End date',
+  name: 'name', breed: 'type / breed', size: 'size' };
+
+// "pet_2_breed" becomes "Pet 2 type / breed"
+function fieldName(field) {
+  const pet = field.name.match(/^pet_(\d+)_(\w+)$/);
+  return pet ? 'Pet ' + pet[1] + ' ' + FIELD_NAMES[pet[2]] : FIELD_NAMES[field.name] || field.name;
+}
+
+// Take the red outline off as soon as someone fixes a box
+form.addEventListener('input', e => e.target.classList.remove('missing'));
+
+// ---------- Send the booking ----------
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();   // stop the page from reloading; we send it ourselves
+  const errorBox = document.getElementById('form-error');
+  const services = [...form.querySelectorAll('input[name="services"]:checked')].map(c => c.value === 'Other' ? 'Other: ' + otherText.value.trim() : c.value);
+
+  // Trim extra spaces first, so a box with only spaces still counts as empty
+  form.querySelectorAll('input[type="text"], input:not([type])').forEach(f => f.value = f.value.trim());
+
+  document.getElementById('service-error').hidden = services.length > 0;
+
+  // Every box that is empty or wrong gets a red outline and a spot on the list
+  form.querySelectorAll('.missing').forEach(f => f.classList.remove('missing'));
+  const bad = [...form.querySelectorAll('input:invalid, select:invalid')];
+  if (phoneInput.value && !getPhone()) bad.unshift(phoneInput);   // too few numbers
+  bad.forEach(f => f.classList.add('missing'));
+  const list = bad.map(fieldName);
+  if (!services.length) list.push('At least one service');
+
+  if (list.length) {
+    errorBox.textContent = 'Your request was NOT sent. Please fill in or fix: ' + list.join(', ') + '.';
+    errorBox.hidden = false;
+    form.reportValidity();   // jumps to the first problem box
+    return;
+  }
+  errorBox.hidden = true;
+  if (!isConnected()) {
+    errorBox.textContent = 'Sorry, online booking isn\'t turned on yet. Please reach out to our family directly.';
+    errorBox.hidden = false; return;
+  }
+
+  const booking = {
+    phone:    getPhone(),
+    name:     form.elements.customer_name.value.trim(),
+    email:    form.elements.email.value.trim(),
+    address:  form.elements.address.value.trim(),
+    pets:     readPets(),
+    services: services,
+    start:    form.elements.start_date.dataset.iso || '',
+    end:      form.elements.end_date.dataset.iso || '',
+    arrive:   toMinutes(form.elements.arrive_time.value),
+    leave:    toMinutes(form.elements.leave_time.value),
+    meet:     meetText(),
+    notes:    form.elements.notes.value.trim()
+  };
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = 'Sending...'; errorBox.hidden = true;
+
+  try {
+    // "text/plain" keeps Google happy (no extra security check from the browser)
+    const res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' },
+                                          body: JSON.stringify(booking) });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error);
+
+    if (document.getElementById('remember-me').checked) {
+      try { localStorage.setItem(SAVE_KEY, booking.phone); } catch (err) {}
+    }
+    document.getElementById('thank-name').textContent = data.firstName ? ', ' + data.firstName : '';
+    form.hidden = true;
+    document.getElementById('thank-you').hidden = false;
+    document.getElementById('thank-you').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (err) {
+    errorBox.textContent = 'Something went wrong sending your request. Please try again in a minute.';
+    errorBox.hidden = false;
+    btn.disabled = false; btn.textContent = 'Submit Request';
+  }
+});
+
+// ---------- On page load: returning visitor on the same device ----------
+try {
+  const saved = localStorage.getItem(SAVE_KEY);
+  if (saved) { setPhone(saved); if (isConnected()) lookUp(); }
+} catch (err) {}
+
+// ---------- Gallery: photos the family drops in the Google Drive folder ----------
+(async () => {
+  const gallery = document.getElementById('gallery');
+  if (!gallery || !isConnected()) return;
+  try {
+    // Google can be slow to wake up, so try up to 3 times
+    let data = null;
+    try { const old = JSON.parse(localStorage.getItem('tfh-photos') || 'null'); if (old && old.photos && old.photos.length) { showPhotos(old); } } catch (err) {}   // last visit's photos show instantly
+    for (let i = 0; i < 3 && !data; i++) {
+      try { data = await (await fetch(SCRIPT_URL + '?photos=1')).json(); }
+      catch (err) { await new Promise(r => setTimeout(r, 2000)); }
+    }
+    if (!data) return;
+    if (!data.photos || !data.photos.length) return;
+    try { localStorage.setItem('tfh-photos', JSON.stringify(data)); } catch (err) {}
+    if (!gallery.hidden) return;   // already showing last visit's photos: the new mix shows next time (no jump)
+    showPhotos(data);
+  } catch (err) { /* no photos yet: the section just stays hidden */ }
+  function showPhotos(data) {
+    const grid = gallery.querySelector('.gallery-grid');
+    grid.replaceChildren();
+    for (const p of data.photos) {
+      if (!/^[\w-]+$/.test(p.id)) continue;   // only plain Drive IDs
+      const fig = document.createElement('figure'); fig.className = 'photo';
+      const img = document.createElement('img');
+      img.src = 'https://drive.google.com/thumbnail?id=' + p.id + '&sz=w400';
+      img.alt = p.caption ? p.caption + ' at Tails From Home' : 'A pet we cared for';
+      img.loading = 'lazy';
+      img.addEventListener('error', () => { fig.remove(); if (!grid.querySelector('figure')) gallery.hidden = true; });   // a photo that can't load just disappears (no broken-picture icon)
+      fig.append(img);
+      if (p.caption) { const cap = document.createElement('figcaption'); cap.textContent = p.caption; fig.append(cap); }
+      grid.append(fig);
+    }
+    if (grid.children.length) { gallery.hidden = false; makeCarousel(grid); }
+  }
+})();
+
+// Rotating gallery: slides on its own every 4 seconds. Swipe or use the arrows any time.
+function makeCarousel(grid) {
+  grid.classList.add('carousel');
+  const wrap = grid.parentElement;
+  const step = () => (grid.firstElementChild ? grid.firstElementChild.getBoundingClientRect().width + 18 : 250);
+  const go = dir => {
+    const atEnd = grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 4;
+    if (dir > 0 && atEnd) grid.scrollTo({ left: 0, behavior: 'smooth' });
+    else if (dir < 0 && grid.scrollLeft < 4) grid.scrollTo({ left: grid.scrollWidth, behavior: 'smooth' });
+    else grid.scrollBy({ left: dir * step(), behavior: 'smooth' });
+  };
+  const bar = document.createElement('div'); bar.className = 'carousel-btns';
+  for (const [label, text, dir] of [['Previous photo', '‹', -1], ['Next photo', '›', 1]]) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.setAttribute('aria-label', label);
+    b.addEventListener('click', () => go(dir)); bar.append(b);
+  }
+  wrap.append(bar);
+  let paused = false;
+  ['mouseenter', 'touchstart', 'focusin'].forEach(ev => grid.addEventListener(ev, () => { paused = true; }, { passive: true }));
+  ['mouseleave', 'touchend', 'focusout'].forEach(ev => grid.addEventListener(ev, () => { setTimeout(() => { paused = false; }, 4000); }, { passive: true }));
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    setInterval(() => { if (!paused && !document.hidden) go(1); }, 4000);
+  }
+}
+
+// "14:30" from a time box -> 870 (minutes after midnight). Blank stays blank.
+function toMinutes(t) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(t || '');
+  return m ? Number(m[1]) * 60 + Math.round(Number(m[2]) / 5) * 5 : '';
+}
+
+
+// ---------- Times: every 30 minutes ----------
+document.querySelectorAll('select.time10').forEach(sel => {
+  sel.append(new Option('Any time', ''));
+  for (let m = 5 * 60; m < 24 * 60; m += 30) {
+    const h = Math.floor(m / 60), mm = m % 60, h12 = h % 12 || 12;
+    sel.append(new Option(h12 + ':' + String(mm).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'), String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0')));
+  }
+});
+
+// ---------- Dates: a drop-down calendar (first tap = first day, second tap = last day) ----------
+(function () {
+  const box = document.getElementById('datepick'), a = document.getElementById('start-date'), b = document.getElementById('end-date');
+  if (!box || !a || !b) return;
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const parse = t => { const [y, m, d] = t.split('-').map(Number); return new Date(y, m - 1, d); };
+  const nice = t => parse(t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  let start = '', end = '', month = new Date(); month.setDate(1);
+  const today = iso(new Date());
+  function put() {
+    a.value = start ? nice(start) : ''; a.dataset.iso = start;
+    b.value = end ? nice(end) : ''; b.dataset.iso = end;
+    a.classList.remove('missing'); b.classList.remove('missing');
+  }
+  function draw() {
+    box.replaceChildren();
+    const head = document.createElement('div'); head.className = 'dp-head';
+    const prev = document.createElement('button'), next = document.createElement('button'), title = document.createElement('strong');
+    prev.type = next.type = 'button'; prev.textContent = '‹'; next.textContent = '›';
+    prev.setAttribute('aria-label', 'Earlier month'); next.setAttribute('aria-label', 'Later month');
+    prev.disabled = month <= new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    prev.onclick = () => { month = new Date(month.getFullYear(), month.getMonth() - 1, 1); draw(); };
+    next.onclick = () => { month = new Date(month.getFullYear(), month.getMonth() + 1, 1); draw(); };
+    title.textContent = month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    head.append(prev, title, next);
+    const tip = document.createElement('p'); tip.className = 'dp-tip';
+    tip.textContent = !start ? 'Tap your FIRST day' : !end ? 'Now tap your LAST day (same day again if it is just one day)' : '✓ ' + nice(start) + (start === end ? '' : '  →  ' + nice(end));
+    const grid = document.createElement('div'); grid.className = 'dp-grid';
+    ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(x => { const d = document.createElement('div'); d.className = 'dp-dow'; d.textContent = x; grid.append(d); });
+    for (let i = 0; i < month.getDay(); i++) grid.append(document.createElement('div'));
+    const n = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+    for (let k = 1; k <= n; k++) {
+      const date = iso(new Date(month.getFullYear(), month.getMonth(), k));
+      const wrap = document.createElement('div'), btn = document.createElement('button');
+      btn.type = 'button'; btn.textContent = k; btn.disabled = date < today;
+      wrap.className = 'dp-cell';
+      const last = end || start, edge = date === start || date === end;
+      if (start && last && start !== last && date >= start && date <= last) wrap.classList.add(date === start ? 'rs' : date === last ? 're' : 'rm');
+      if (edge) btn.classList.add('end');
+      btn.onclick = () => {
+        if (!start || end || date < start) { start = date; end = ''; } else { end = date; }
+        put(); draw();
+      };
+      wrap.append(btn); grid.append(wrap);
+    }
+    box.append(head, tip, grid, slider);
+    syncSlider();
+  }
+  // ----- Day-by-day arrows: move the first day or the last day one day at a time -----
+  const addDays = (t, n) => { const d = parse(t); d.setDate(d.getDate() + n); return iso(d); };
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
+  const slider = mk('div', 'dp-slider');
+  const rows = {};
+  ['start', 'end'].forEach(w => {
+    const row = mk('div', 'dp-row'), lab = mk('span', 'dp-rowlab'), back = mk('button', '', '‹'), fwd = mk('button', '', '›');
+    back.type = fwd.type = 'button'; back.setAttribute('aria-label', 'One day earlier'); fwd.setAttribute('aria-label', 'One day later');
+    lab.append(mk('small', '', w === 'start' ? 'First day' : 'Last day'), mk('b'));
+    const go = n => {
+      if (w === 'start') { if (!start) return; start = addDays(start, n); if (start < today) start = today; if (end && end < start) end = start; }
+      else { if (!end) end = start; end = addDays(end, n); if (end < start) end = start; }
+      month = parse(w === 'start' ? start : end); month.setDate(1); put(); draw();
+    };
+    back.onclick = () => go(-1); fwd.onclick = () => go(1);
+    row.append(back, lab, fwd); slider.append(row); rows[w] = lab.lastChild;
+  });
+  function syncSlider() {
+    slider.hidden = !start;
+    if (!start) return;
+    rows.start.textContent = nice(start); rows.end.textContent = end ? nice(end) : '(tap a last day)';
+  }
+
+  box.hidden = false; draw();   // the calendar + slider are always showing
+})();
+
+// Pets: breed suggestions pop up as you type (our own list, because phones ignore the built-in one).
+// Picking a size puts that size's breeds first. People can still type anything.
+(function () {
+  const lists = {};
+  document.querySelectorAll('datalist').forEach(d => { lists[d.id.replace('breed-', '')] = [...d.options].map(o => o.value); });
+  const all = [...new Set(Object.keys(lists).filter(k => k !== 'all').flatMap(k => lists[k]).concat(lists.all || []))];
+  const box = document.createElement('div');
+  box.className = 'breed-suggest'; box.hidden = true; document.body.appendChild(box);
+  let current = null;
+  const hide = () => { box.hidden = true; current = null; };
+  function show(input) {
+    const q = input.value.trim().toLowerCase();
+    if (!q) return hide();
+    const pet = input.closest('[data-pet]'), sel = pet && pet.querySelector('select[name$="_size"]');
+    const first = (sel && lists[sel.value]) || [];
+    const pool = [...new Set(first.concat(all))];
+    const starts = pool.filter(v => v.toLowerCase().startsWith(q));
+    const words = pool.filter(v => !starts.includes(v) && v.toLowerCase().split(/\s+/).some(w => w.startsWith(q)));
+    const hits = starts.concat(words).filter(v => v.toLowerCase() !== q).slice(0, 6);
+    if (!hits.length) return hide();
+    box.replaceChildren(...hits.map(v => { const b = document.createElement('button'); b.type = 'button'; b.textContent = v; return b; }));
+    const r = input.getBoundingClientRect();
+    box.style.left = (r.left + window.scrollX) + 'px'; box.style.width = r.width + 'px';
+    box.hidden = false; current = input;
+    // Phone keyboards cover the space under the box, so if there is no room below, open the list ABOVE the box
+    const view = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    const need = box.offsetHeight + 8;
+    if (view - r.bottom < need && r.top > need) box.style.top = (r.top + window.scrollY - box.offsetHeight - 2) + 'px';
+    else box.style.top = (r.bottom + window.scrollY + 2) + 'px';
+  }
+  document.addEventListener('input', e => { if (e.target.matches && e.target.matches('input[name$="_breed"]')) show(e.target); });
+  document.addEventListener('focusin', e => { if (!(e.target.matches && e.target.matches('input[name$="_breed"]'))) hide(); });
+  box.addEventListener('pointerdown', e => e.preventDefault());   // keep the keyboard open while tapping
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (b && current) { current.value = b.textContent; current.dispatchEvent(new Event('change', { bubbles: true })); hide(); } });
+  document.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('input[name$="_breed"]')) setTimeout(hide, 150); });
+  window.addEventListener('scroll', () => { if (current) show(current); }, { passive: true });
+})();
+
+// ---------- Phones: the big "Request a Booking" button hides once the form is on screen ----------
+(function () {
+  const bar = document.getElementById('sticky-book'), book = document.getElementById('book'), hero = document.getElementById('top');
+  if (!bar || !book || !('IntersectionObserver' in window)) return;
+  const seen = new Set();
+  const update = () => bar.classList.toggle('off', seen.has('book') || seen.has('top'));   // also hidden while the top buttons are showing
+  const watch = (el, name) => new IntersectionObserver(es => { es.forEach(e => { e.isIntersecting ? seen.add(name) : seen.delete(name); }); update(); }, { threshold: 0.15 }).observe(el);
+  watch(book, 'book'); if (hero) watch(hero, 'top');
+})();
+
+// ---------- Meet & greet: no day/time picker. If "Yes", we text them to set a time. ----------
+const meetBox = document.getElementById('meet-when');
+const wantsMeet = () => form.elements.meet_and_greet.value.indexOf('Yes') === 0;
+(function () {
+  const show = () => { meetBox.hidden = !wantsMeet(); };
+  form.querySelectorAll('input[name="meet_and_greet"]').forEach(r => r.addEventListener('change', show));
+  show();
+})();
+// Saved in the Sheet's "Meet & greet" column, e.g. "Yes, free meet and greet first"
+function meetText() { return form.elements.meet_and_greet.value; }
+
+// ---------- Gentle scroll: menu links glide down (about 1 second) instead of jumping ----------
+(function () {
+  const reduce = false;   // Parker wants the slow glide always (his device may say "reduce motion", which made it jump)
+  let raf = 0;
+  const stop = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } };
+  ['wheel', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, stop, { passive: true }));
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
+    const id = a.getAttribute('href').slice(1);
+    const el = id ? document.getElementById(id) : document.body;
+    if (!el) return;
+    e.preventDefault();
+    const header = document.querySelector('.site-header');
+    const stuck = header && getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0;   // the top bar only covers the page on computers
+    const from = window.scrollY, to = Math.max(0, el.getBoundingClientRect().top + from - stuck - 8), dist = to - from;
+    try { history.pushState(null, '', id ? '#' + id : location.pathname); } catch (err) {}
+    stop();
+    if (reduce || Math.abs(dist) < 4) { window.scrollTo(0, to); return; }
+    const ms = Math.min(1900, Math.max(850, Math.abs(dist) * 0.65)), t0 = performance.now();
+    const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;   // slow start, smooth middle, soft landing
+    const step = now => {
+      const k = Math.min(1, (now - t0) / ms);
+      window.scrollTo(0, from + dist * ease(k));
+      raf = k < 1 ? requestAnimationFrame(step) : 0;
+    };
+    raf = requestAnimationFrame(step);
+  });
+})();
+
+// ---------- Menu tabs: the section you are on (or just tapped) lights up ----------
+(function () {
+  const links = [...document.querySelectorAll('.site-header nav a[href^="#"]:not(.nav-btn)')];
+  const secs = links.map(a => document.getElementById(a.getAttribute('href').slice(1)));
+  const mark = i => links.forEach((a, n) => a.classList.toggle('active', n === i));
+  let lock = 0;
+  links.forEach((a, i) => a.addEventListener('click', () => { mark(i); lock = Date.now() + 2500; }));
+  const spy = () => {
+    if (Date.now() < lock) return;
+    let cur = -1;
+    secs.forEach((el, i) => { if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.35) cur = i; });
+    mark(cur);
+  };
+  window.addEventListener('scroll', spy, { passive: true });
+  spy();
+})();
+
+// ---------- Phone menu: Menu button opens a dropdown ----------
+(function () {
+  const btn = document.getElementById('menu-btn'), nav = document.getElementById('main-nav');
+  if (!btn || !nav) return;
+  const set = open => { nav.classList.toggle('open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+  btn.addEventListener('click', () => set(!nav.classList.contains('open')));
+  nav.addEventListener('click', e => { if (e.target.closest('a')) set(false); });
+  document.addEventListener('click', e => { if (!e.target.closest('.site-header')) set(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+})();

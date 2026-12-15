@@ -60,7 +60,7 @@ function removePracticeJobs() {
  */
 function sendTeamSamples() {
   const me = Session.getEffectiveUser().getEmail();
-  const url = 'https://parkeri78.github.io/tails-from-home/schedule.html';
+  const url = 'https://tailsfromhomecare.com/schedule.html';
   const client = 'Name: Sam Practice\nPhone: 555-555-0101\nEmail: sam@example.com\nAddress: 12 Maple Lane, Suwanee GA\nPets: Biscuit (Beagle)\nNeeds: Overnight Sitting\nDates: Friday, December 18 to Sunday, December 20\nNotes: Biscuit gets one treat at bedtime.';
   [
     ['You are on: Biscuit (Sam)', ['Hi Parker! You are on this job. The client got their yes. 🐾', 'YOUR TIMES\n- Friday, December 18, 6:00 PM to 12:00 AM\n- Saturday, December 19, 6:00 AM to 12:00 AM', 'TEAM\n- Friday, December 18: Parker (6:00 PM to 12:00 AM)\n- Saturday, December 19: Parker (6:00 AM to 12:00 AM), Grace (6:00 PM to 12:00 AM)', 'CLIENT\n' + client, 'To do: text the client to say hi.\nTap the attached file to add this job to your calendar.', url]],

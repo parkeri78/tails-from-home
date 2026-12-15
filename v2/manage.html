@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Your Booking | Tails From Home</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy: #1b3357; --cream: #f7f0e3; --accent: #9a5f2b; --green: #56662f; --tan: #f1e4d0; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: #fffdf9; color: #2a2a2a; font: 20px/1.45 Lato, 'Segoe UI', sans-serif; }
+  header { background: var(--navy); color: var(--cream); padding: 12px 16px; }
+  .brand { display: flex; align-items: center; justify-content: center; gap: 12px; line-height: 1; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; }
+  .brand svg { width: 52px; height: 46px; }
+  .brand-top { display: block; font-size: 1.05rem; letter-spacing: 4px; }
+  .brand-top em { font-weight: 600; letter-spacing: 1px; color: #e0b88a; }
+  .brand-bottom { display: block; font-size: 1.75rem; letter-spacing: 5px; }
+  h1, h2 { font-family: 'Cormorant Garamond', Georgia, serif; color: var(--navy); line-height: 1.2; margin: 0 0 8px; }
+  h1 { color: var(--cream); font-size: 2rem; }
+  h2 { font-size: 1.7rem; }
+  main { max-width: 520px; margin: 0 auto; padding: 16px; }
+  .card { background: #fff; border: 1px solid #efe4d0; border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 3px 14px #0001; }
+  .card p { margin: 4px 0; }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; }
+  .row b { color: var(--navy); }
+  button { display: block; width: 100%; min-height: 64px; margin-top: 12px; padding: 14px; font: 700 1.2rem Lato, sans-serif;
+           cursor: pointer; color: #fff; background: var(--accent); border: 0; border-radius: 16px; }
+  button.plain { background: #fff; color: var(--navy); border: 2px solid var(--navy); }
+  button.danger { background: #fff; color: #b00020; border: 2px solid #b00020; }
+  button.small { min-height: 48px; font-size: 1rem; }
+  button:disabled { opacity: .45; cursor: default; }
+  #msg { min-height: 1.4em; font-weight: 700; text-align: center; margin: 4px 0 12px; } .bad { color: #b00020; } .wait { color: var(--accent); }
+  .step { font-size: 1.3rem; font-weight: 700; color: var(--navy); text-align: center; margin: 0 0 10px; }
+  .calnav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .calnav strong { font-size: 1.25rem; color: var(--navy); }
+  .calnav button { width: 56px; min-height: 52px; margin: 0; padding: 0; font-size: 1.6rem; }
+  .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px 0; }
+  .cw { padding: 0 2px; }                                   /* one day + the band behind it (Airbnb style) */
+  .cw.rs { background: linear-gradient(to right, transparent 50%, var(--tan) 50%); }
+  .cw.re { background: linear-gradient(to left, transparent 50%, var(--tan) 50%); }
+  .cw.rm { background: var(--tan); }
+  .cw.os { background: linear-gradient(to right, transparent 50%, #ece9e3 50%); }   /* your CURRENT dates, in gray */
+  .cw.oe { background: linear-gradient(to left, transparent 50%, #ece9e3 50%); }
+  .cw.om { background: #ece9e3; }
+  .cw .day { width: 100%; }
+  .cw.rm .day { background: transparent; border-color: transparent; border-radius: 0; }
+  .cw.om .day:not(.end) { background: transparent; border-color: transparent; border-radius: 0; color: #8a857b; }
+  .cw .day.cur { border: 2px dashed #9a948a; color: #6b665c; background: #ece9e3; }
+  .tlabel { display: block; margin: 8px 0; font-weight: 700; color: var(--navy); }
+  .tlabel select { display: block; width: 100%; margin-top: 4px; padding: 12px; font: 400 1.1rem Lato, sans-serif; border: 2px solid #e3d6c0; border-radius: 12px; background: #fff; }
+  .legend2 { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; font-size: .9rem; color: #6b665c; margin: 10px 0 0; }
+  .legend2 i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; margin-right: 5px; }
+  html, body, button, select { touch-action: manipulation; }   /* no zoom on double-tap */
+  .arrows { margin-top: 12px; border-top: 1px solid #eee3d2; padding-top: 6px; }
+  .arow { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .arow button { width: 56px; min-height: 52px; margin: 0; padding: 0; font-size: 1.6rem; flex: none; }
+  .arow span { flex: 1; text-align: center; line-height: 1.2; }
+  .arow small { display: block; color: #6b665c; font-size: .85rem; }
+  .arow b { color: var(--navy); }
+  .dim { opacity: .55; }
+  .dim h2 { color: #6b665c; }
+  .dow { text-align: center; font-size: .8rem; font-weight: 700; color: #6b6760; }
+  .day { margin: 0; min-height: 46px; padding: 0; font-size: 1.05rem; font-weight: 700; color: var(--navy); background: #fff;
+         border: 1px solid #e3d6c0; border-radius: 10px; }
+  .day:disabled { color: #bbb; background: #f6f3ee; border-color: #eee; opacity: 1; }
+  .day.end { background: var(--navy); color: #fff; border-color: var(--navy); border-radius: 50%; }
+  .blank { min-height: 48px; }
+  .big { text-align: center; }
+  .big .check { font-size: 3.5rem; line-height: 1; }
+  a.btn { display: block; text-align: center; margin-top: 12px; padding: 16px; font-weight: 700; color: var(--navy); text-decoration: none;
+          border: 2px solid var(--navy); border-radius: 16px; background: #fff; }
+</style>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+</head>
+<body>
+<header><div class="brand">
+  <svg viewBox="0 0 64 56" aria-hidden="true"><polyline points="5,26 32,5 59,26" fill="none" stroke="#f7f0e3" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><rect x="45" y="7" width="6" height="11" fill="#f7f0e3"/><g fill="#d39a5c"><ellipse cx="32" cy="39" rx="9" ry="7.5"/><circle cx="21.5" cy="28.5" r="3.6"/><circle cx="28" cy="23.5" r="3.6"/><circle cx="36" cy="23.5" r="3.6"/><circle cx="42.5" cy="28.5" r="3.6"/></g></svg>
+  <span><span class="brand-top">TAILS <em>from</em></span><span class="brand-bottom">HOME</span></span>
+</div></header>
+<main>
+  <p id="msg" aria-live="polite">One moment...</p>
+  <div id="screen"></div>
+</main>
+<script>
+// Same web address as in script.js
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
+const params = new URLSearchParams(location.search);
+const KEY = params.get('k') || '', TOKEN = params.get('t') || '';
+const PROBLEMS = {
+  'bad link': 'This link does not look right. Please use the link from your email.',
+  'locked': 'Too many tries. Please try again in an hour.',
+  'not found': 'We could not find this booking.',
+  'bad dates': 'Those dates did not work. Please pick again (up to 4 months, not in the past).',
+  'cancelled': 'This booking is already cancelled.'
+};
+const $ = id => document.getElementById(id);
+let stay = null, busy = false;
+let mode = 'home';                 // home | pick | cancel | sent-change | sent-cancel
+let calStart = '', calEnd = '', month = null;
+let arriveMin = '', leaveMin = '';   // minutes after midnight, '' = any time
+
+function make(tag, text, className) {
+  const el = document.createElement(tag);
+  if (text) el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const parse = t => { const [y, m, d] = t.split('-').map(Number); return new Date(y, m - 1, d); };
+const nice = t => parse(t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+const rangeText = (a, b) => a === b ? nice(a) : nice(a) + '  →  ' + nice(b);
+const today = () => iso(new Date());
+function btn(text, cls, onTap) {
+  const b = make('button', text, cls); b.disabled = busy; b.addEventListener('click', onTap); return b;
+}
+function row(label, value) {
+  const r = make('div', '', 'row'); r.append(make('span', label), make('b', value)); return r;
+}
+
+async function ask(task, extra = {}) {
+  if (busy) return;
+  busy = true; $('msg').className = ''; $('msg').textContent = 'One moment...'; draw();
+  try {
+    const res = await fetch(SCRIPT_URL, { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'manage', task, key: KEY, token: TOKEN, ...extra }) });
+    const data = await res.json();
+    if (data.ok) {
+      stay = data.stay; $('msg').textContent = '';
+      mode = task === 'cancel' ? 'sent-cancel' : task === 'change' ? 'sent-change' : 'home';
+    } else {
+      $('msg').className = 'bad';
+      $('msg').textContent = PROBLEMS[data.error] || "That didn't work. Please try again.";
+    }
+  } catch (err) {
+    $('msg').className = 'bad'; $('msg').textContent = "We couldn't reach the website. Please try again.";
+  }
+  busy = false; draw();
+}
+
+function summary(root) {
+  const card = make('div', '', 'card' + (mode === 'pick' ? ' dim' : ''));
+  card.append(make('h2', mode === 'pick' ? 'Your booking now' : 'Your booking'), row('Pets', stay.pets), row('Dates', rangeText(stay.start, stay.end)));
+  if (stay.change) card.append(make('p', '⏳ Waiting for our family: ' + rangeText(stay.change.start, stay.change.end), 'wait'));
+  root.append(card);
+}
+
+// A simple month calendar: tap your first day, then your last day
+function calendar(root) {
+  const card = make('div', '', 'card');
+  const step = !calStart ? '1. Tap your FIRST day' : !calEnd ? '2. Now tap your LAST day' : '✓ Your new dates';
+  card.append(make('p', step, 'step'));
+  const nav = make('div', '', 'calnav');
+  const prev = btn('‹', 'plain', () => { month = new Date(month.getFullYear(), month.getMonth() - 1, 1); draw(); });
+  const next = btn('›', 'plain', () => { month = new Date(month.getFullYear(), month.getMonth() + 1, 1); draw(); });
+  prev.setAttribute('aria-label', 'Earlier month'); next.setAttribute('aria-label', 'Later month');
+  prev.disabled = month <= new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  nav.append(prev, make('strong', month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })), next);
+  card.append(nav);
+  const grid = make('div', '', 'grid');
+  ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(d => grid.append(make('div', d, 'dow')));
+  for (let i = 0; i < month.getDay(); i++) grid.append(make('div', '', 'blank'));
+  const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  for (let n = 1; n <= days; n++) {
+    const date = iso(new Date(month.getFullYear(), month.getMonth(), n));
+    const last = calEnd || calStart;
+    const isEnd = date === calStart || date === calEnd;
+    const inNew = calStart && last && date >= calStart && date <= last && calStart !== last;
+    const inOld = date >= stay.start && date <= stay.end;
+    const wrap = make('div', '', 'cw');
+    if (inNew) wrap.classList.add(date === calStart ? 'rs' : date === last ? 're' : 'rm');   // one band through all the new days
+    else if (inOld && !isEnd) wrap.classList.add(date === stay.start && date === stay.end ? 'x' : date === stay.start ? 'os' : date === stay.end ? 'oe' : 'om');
+    const b = make('button', String(n), 'day' + (isEnd ? ' end' : '') + (inOld && !isEnd && !inNew ? ' cur' : ''));
+    b.disabled = busy || date < today();
+    b.addEventListener('click', () => {
+      if (!calStart || calEnd || date < calStart) { calStart = date; calEnd = ''; }
+      else calEnd = date;
+      draw();
+    });
+    wrap.append(b); grid.append(wrap);
+  }
+  card.append(grid);
+  if (calStart) {   // move the first or last day one day at a time
+    const box = make('div', '', 'arrows');
+    const arrowRow = (label, which) => {
+      const r = make('div', '', 'arow'), val = which === 'start' ? calStart : (calEnd || calStart);
+      const go = n => {
+        const d = parse(which === 'start' ? calStart : (calEnd || calStart)); d.setDate(d.getDate() + n);
+        let v = iso(d); if (v < today()) v = today();
+        if (which === 'start') { calStart = v; if (calEnd && calEnd < calStart) calEnd = calStart; }
+        else { calEnd = v < calStart ? calStart : v; }
+        month = parse(which === 'start' ? calStart : calEnd); month.setDate(1); draw();
+      };
+      const sp = make('span'); sp.append(make('small', label), make('b', nice(val)));
+      r.append(btn('‹', 'plain', () => go(-1)), sp, btn('›', 'plain', () => go(1)));
+      return r;
+    };
+    box.append(arrowRow('First day', 'start'), arrowRow('Last day', 'end'));
+    card.append(box);
+  }
+  const lg = make('div', '', 'legend2');
+  const l1 = make('span'), d1 = make('i'); d1.style.background = 'var(--navy)'; l1.append(d1, 'New dates');
+  const l2 = make('span'), d2 = make('i'); d2.style.cssText = 'background:#ece9e3;border:2px dashed #9a948a;width:10px;height:10px'; l2.append(d2, 'Current dates: ' + rangeText(stay.start, stay.end));
+  lg.append(l1, l2); card.append(lg);
+  if (calStart && calEnd) {
+    card.append(make('p', rangeText(calStart, calEnd), 'step'));
+  } else if (calStart) card.append(make('p', 'Just one day? Tap that same day again.', 'wait'));
+  root.append(card);
+  if (calStart && calEnd) {
+    // arrival / leave times, every 30 minutes
+    const tc = make('div', '', 'card');
+    tc.append(make('p', 'Times (optional)', 'step'));
+    const timeSel = (label, val, set) => {
+      const wrap = make('label', '', 'tlabel'); wrap.append(make('span', label));
+      const sel = document.createElement('select');
+      sel.append(new Option('Any time', ''));
+      const opts = [];
+      for (let m = 5 * 60; m < 24 * 60; m += 30) opts.push(m);
+      if (val !== '' && opts.indexOf(val) === -1) { opts.push(val); opts.sort((x, y) => x - y); }   // an older time that is not on the 30-minute list
+      opts.forEach(m => { const h = Math.floor(m / 60), mm = m % 60; sel.append(new Option((h % 12 || 12) + ':' + String(mm).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'), String(m))); });
+      sel.value = String(val);
+      sel.addEventListener('change', () => set(sel.value === '' ? '' : Number(sel.value)));
+      wrap.append(sel); return wrap;
+    };
+    tc.append(timeSel('Arrive on ' + nice(calStart), arriveMin, v => { arriveMin = v; }), timeSel('Leave on ' + nice(calEnd), leaveMin, v => { leaveMin = v; }));
+    root.append(tc);
+    const same = calStart === stay.start && calEnd === stay.end;
+    root.append(btn(same ? 'Save my new times' : 'Send my new dates', '', () => ask('change', { start: calStart, end: calEnd, arrive: arriveMin, leave: leaveMin })));
+  }
+  if (calStart) root.append(btn('Start over', 'plain small', () => { calStart = calEnd = ''; draw(); }));
+  root.append(btn('Back', 'plain small', () => { mode = 'home'; $('msg').textContent = ''; draw(); }));
+}
+
+function draw() {
+  const root = $('screen');
+  root.replaceChildren();
+  if (!stay) return;
+
+  if (mode === 'sent-cancel' || stay.cancelled) {
+    const card = make('div', '', 'card big');
+    card.append(make('div', '✓', 'check'), make('h2', 'Your booking is cancelled'), make('p', 'No problem at all. We would love to help another time.'));
+    root.append(card);
+    const again = make('a', 'Book again', 'btn'); again.href = 'index.html#book'; root.append(again);
+    return;
+  }
+  if (mode === 'sent-change') {
+    const card = make('div', '', 'card big');
+    card.append(make('div', '✓', 'check'), make('h2', 'Dates saved!'),
+      make('p', stay.change ? rangeText(stay.change.start, stay.change.end) : ''), make('p', 'Thank you! Our family is checking our calendars. We will email you when we are lined up for every day.'));
+    root.append(card);
+    root.append(btn('Back', 'plain small', () => { mode = 'home'; draw(); }));
+    return;
+  }
+
+  summary(root);
+  if (mode === 'pick') { calendar(root); return; }
+  if (mode === 'cancel') {
+    const card = make('div', '', 'card big');
+    card.append(make('h2', 'Cancel this booking?'), make('p', 'This will cancel the stay for ' + stay.pets + '.'));
+    root.append(card, btn('Yes, cancel it', 'danger', () => ask('cancel')), btn('No, keep it', '', () => { mode = 'home'; draw(); }));
+    return;
+  }
+  root.append(
+    btn('📅  Change my dates', '', () => {
+      mode = 'pick'; calStart = stay.start; calEnd = stay.end; arriveMin = stay.arrive != null ? stay.arrive : ''; leaveMin = stay.leave != null ? stay.leave : '';
+      month = parse((stay.change || stay).start); month.setDate(1);
+      if (month < new Date(new Date().getFullYear(), new Date().getMonth(), 1)) month = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+      $('msg').textContent = ''; draw();
+    }),
+    btn('✕  Cancel my booking', 'danger', () => { mode = 'cancel'; $('msg').textContent = ''; draw(); })
+  );
+}
+
+if (!KEY || !TOKEN) { $('msg').className = 'bad'; $('msg').textContent = PROBLEMS['bad link']; }
+else ask('info');
+</script>
+</body>
+</html>
