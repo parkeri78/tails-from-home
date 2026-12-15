@@ -44,7 +44,8 @@ function schedule_(d) {
     Object.keys(groups).forEach(k => {
       const g = groups[k];
       if (AUTO_SENT_ && g.job.key === d.key) return;   // the stay was just confirmed: everyone already got the details email
-      mailSitterJob_(g.job, g.who, g.blocks, g.job.accepted
+      const fresh = listJobs_().filter(x => x.key === g.job.key)[0] || g.job;   // re-read, so the TEAM list shows the change just saved
+      mailSitterJob_(fresh, g.who, g.blocks, g.job.accepted
         ? 'Hi ' + g.who + '! You are on this booking. Here are the details. 🐾'
         : 'Hi ' + g.who + '! You confirmed these days. Thank you! 🐾\nWe will tell the client yes once every day has someone.');
     });
