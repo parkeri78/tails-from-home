@@ -102,16 +102,16 @@ function doPost(e) {
         SpreadsheetApp.getActive().getUrl()
       ].join('\n\n')
     };
-    later_({ kind: 'team', mail: teamMail }, true);   // sent a few seconds later, so the page doesn't wait for it
+    try { sendTeam_(teamMail); } catch (err) { console.error('team email: ' + err); }   // sent right now (the timer was up to a minute late)
 
     // A thank-you to the client so they know we got it. If it fails, the booking is still saved.
     if (/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)) {
       try {
-        later_({ kind: 'client', mail: { to: email, subject: 'We got your request',
+        sendClient_({ to: email, subject: 'We got your request',
           body: 'Hi ' + (String(name).split(' ')[0] || 'there') + ',\n\nThanks for choosing Tails From Home. We got your request!\n\n' +
             'Pets: ' + petsText + '\nDates: ' + clean_(d.start) + ' to ' + clean_(d.end) + '\n\n' +
             'We are lining up your sitters and will email you again to confirm.\n\n' + myLink_(bookings.getLastRow()) +
-            'With love,\nThe Tails From Home Family' } }, true);
+            'With love,\nThe Tails From Home Family' });
       } catch (err) { console.error('client email: ' + err); }
     }
 
