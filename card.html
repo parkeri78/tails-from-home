@@ -114,7 +114,7 @@
 <div class="topwrap">
   <div class="topbar">
     <button id="hamb" class="hamb" aria-label="Menu" aria-expanded="false">☰</button>
-    <div class="bartitle">Card maker<small>v7</small></div>
+    <div class="bartitle">Card maker<small>v8</small></div>
     <span class="topspace"></span>
   </div>
   <div id="menu" class="menupanel" hidden>
@@ -256,7 +256,7 @@ function emailText() {
     'Hi ' + ($('client').value.trim() || 'there') + ',',
     card.opening(petNames()) + (dates ? '\nOur stay: ' + dates : ''),
     rhyme(),
-    'With love,\n' + (isThanks() ? $('sitter').value + '\nTails From Home' : 'The Tails From Home Family')
+    'With love,\n' + (isThanks() ? $('sitter').value + ', Tails From Home' : 'The Tails From Home Family')
   ].filter(Boolean).join('\n\n');
 }
 
@@ -361,8 +361,9 @@ function showStays() {
     s.client + ' · ' + s.pets + ' · ' + s.end.slice(5).replace('-', '/') +
     (s.sitter ? '' : ' (no sitter yet)') + (s.sent ? ' ✓ thanked' : ''), i)));
   if (stays.length) list.add(new Option('Not on the list (type it in)', ''));
-  list.value = '';
-  if (stays.length === 1 && !picked) { list.value = '0'; pickStay(); }   // only one finished stay to thank: pick it for them
+  const keep = picked ? stays.findIndex(s => s.id === picked.id) : -1;   // rebuilding the list must not forget the stay already picked
+  list.value = keep >= 0 ? String(keep) : '';
+  if (keep < 0 && stays.length === 1 && !picked) { list.value = '0'; pickStay(); }   // only one finished stay to thank: pick it for them
 }
 
 // Fill in (or empty) the boxes that come from a booking
