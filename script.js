@@ -431,8 +431,13 @@ document.querySelectorAll('select.time10').forEach(sel => {
     if (!hits.length) return hide();
     box.replaceChildren(...hits.map(v => { const b = document.createElement('button'); b.type = 'button'; b.textContent = v; return b; }));
     const r = input.getBoundingClientRect();
-    box.style.left = (r.left + window.scrollX) + 'px'; box.style.top = (r.bottom + window.scrollY + 2) + 'px'; box.style.width = r.width + 'px';
+    box.style.left = (r.left + window.scrollX) + 'px'; box.style.width = r.width + 'px';
     box.hidden = false; current = input;
+    // Phone keyboards cover the space under the box, so if there is no room below, open the list ABOVE the box
+    const view = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    const need = box.offsetHeight + 8;
+    if (view - r.bottom < need && r.top > need) box.style.top = (r.top + window.scrollY - box.offsetHeight - 2) + 'px';
+    else box.style.top = (r.bottom + window.scrollY + 2) + 'px';
   }
   document.addEventListener('input', e => { if (e.target.matches && e.target.matches('input[name$="_breed"]')) show(e.target); });
   document.addEventListener('focusin', e => { if (!(e.target.matches && e.target.matches('input[name$="_breed"]'))) hide(); });
