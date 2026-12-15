@@ -89,12 +89,17 @@ function syncCalendar_() {
   Object.keys(joined).forEach(k => want[k] = joined[k]);
 
   // days nobody has said yes to yet: a gray all-day 'NEEDS SOMEONE' event (no invite), gone as soon as someone is on it
+  // (2026-12-15) one all-day bar per RUN of open days, not one per day, so long stays don't fill up the month
   const needs = {};
   try {
-    listJobs_().filter(j => !j.cancelled).forEach(j => j.days.forEach(dy => {
-      if (dy.date < today || dy.blocks.some(b => b.status === 'approved')) return;
-      needs['NEED|' + j.key + '|' + dy.date] = { job: j, date: dy.date };
-    }));
+    const dn = ds => { const q = ds.split('-').map(Number); return Date.UTC(q[0], q[1] - 1, q[2]) / 86400000; };
+    listJobs_().filter(j => !j.cancelled).forEach(j => {
+      const open = j.days.filter(dy => dy.date >= today && !dy.blocks.some(b => b.status === 'approved')).map(dy => dy.date).sort();
+      let run = null;
+      const flush = () => { if (run) needs['NEED|' + j.key + '|' + run.start + '|' + run.end] = { job: j, start: run.start, end: run.end }; run = null; };
+      open.forEach(dt => { if (run && dn(dt) - dn(run.end) === 1) run.end = dt; else { flush(); run = { start: dt, end: dt }; } });
+      flush();
+    });
   } catch (err) { console.error('needs: ' + err); }
 
   // what exists: events we made earlier (they carry a "TFH:" line in the description)
@@ -118,15 +123,15 @@ function syncCalendar_() {
   // same colors as the schedule page: Mimi is always blue
   const EC = CalendarApp.EventColor, colorOf = n => ({ Mimi: EC.BLUE, Hisa: EC.MAUVE, Grace: EC.PALE_RED, Griffin: EC.ORANGE, Parker: EC.GREEN })[n];
   Object.keys(needs).forEach(tag => {
-    const n = needs[tag], p = n.date.split('-').map(Number), title = '🆕 NEW JOB: ' + n.job.pets + ' (' + n.job.client + ')';
+    const n = needs[tag], p = n.start.split('-').map(Number), q = n.end.split('-').map(Number), title = '🟡 NEW ' + n.job.pets;
     if (have[tag]) { try { if (have[tag].getTitle() !== title) have[tag].setTitle(title); } catch (err) {} return; }
-    const ev = ncal.createAllDayEvent(title, new Date(p[0], p[1] - 1, p[2]), {
-      description: ['New job: nobody has said yes to this day yet.', 'Open the family schedule and tap the stay: ' + SCHEDULE_URL, '', 'TFH:' + tag].join('\n') });
-    ev.setColor(EC.GRAY);
+    const ev = ncal.createAllDayEvent(title, new Date(p[0], p[1] - 1, p[2]), new Date(q[0], q[1] - 1, q[2] + 1), {
+      description: ['New job (' + n.job.client + '): nobody has said yes to these days yet.', 'Open the family schedule and tap the stay: ' + SCHEDULE_URL, '', 'TFH:' + tag].join('\n') });
+    ev.setColor(EC.YELLOW);
   });
   // viewers of a shared calendar only see the calendar's own color, so the sitter's color goes in the title as a dot (same colors as the schedule page)
   const DOT = { Mimi: '🔵', Parker: '🟢', Grace: '🩷', Hisa: '🟣', Griffin: '🟠' };
-  const titleOf = w => (DOT[w.sitter] || '🐾') + ' ' + (stayByKey[w.key] ? stayByKey[w.key].pets : '') + ' – ' + (w.joined ? 'whole stay' : blockText_(w.part)) + ' (' + w.sitter + ')';
+  const titleOf = w => (DOT[w.sitter] || '🐾') + ' ' + w.sitter + ' · ' + (stayByKey[w.key] ? stayByKey[w.key].pets : '') + (w.joined ? '' : ' ' + blockText_(w.part));   // person first, so it survives being cut off on a phone
   Object.keys(want).forEach(tag => {
     if (have[tag]) {
       try { const t = titleOf(want[tag]); if (have[tag].getTitle() !== t) have[tag].setTitle(t); } catch (err) { console.error('title: ' + err); }
