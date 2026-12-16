@@ -76,7 +76,7 @@ input[type=checkbox] { width: 26px; height: 26px; margin: 0; flex: none; accent-
 .topbar .bartitle { flex: 1; min-width: 0; white-space: nowrap; font-size: 1.35rem; padding-left: 4px; }
 .topbar .bartitle[data-v]::after { content: attr(data-v); display: block; font-size: .65rem; font-weight: 400; opacity: .5; }
 .topbar .navbtn { padding: 0 16px; font-size: 1.3rem; background: transparent; }
-.topbar .hamb { position: relative; font-size: 1.3rem; padding: 0 12px; }
+.topbar .hamb { position: relative; font-size: 1.1rem; padding: 0 14px; white-space: nowrap; }
 .badge { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #ff3b30; color: #fff; font-size: .75rem; line-height: 20px; text-align: center; }
 .menupanel { display: grid; gap: 6px; margin-top: 6px; padding: 8px; border-radius: 14px; background: var(--card); box-shadow: 0 6px 24px #0004; }
 .menupanel button { position: relative; text-align: left; }
@@ -270,7 +270,7 @@ main:has(.daybox.sheet) { padding-bottom: 68vh; }
 <script>
 // Same web address as in script.js
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
-const VER = 'v3.3';
+const VER = 'v3.4';
 const ABBR = { Mimi: 'M', Parker: 'P', Grace: 'Gr', Hisa: 'Hi', Griffin: 'Gf' };
 const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
 const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
@@ -666,7 +666,7 @@ function legendEl() {
 function menuBar(extras, withX) {
   const wrap = make('div', '', 'topwrap');
   const bar = make('div', '', 'topbar');
-  const hb = make('button', '☰', 'hamb plain'); hb.setAttribute('aria-label', 'Menu');
+  const hb = make('button', menuOpen ? '✕ Close' : '☰ Menu', 'hamb'); hb.setAttribute('aria-expanded', String(menuOpen));
   if (menuBadge) hb.append(make('b', menuBadge > 9 ? '9+' : String(menuBadge), 'badge'));
   hb.addEventListener('click', () => { menuOpen = !menuOpen; draw(); });
   bar.append(hb, ...extras); wrap.append(bar);

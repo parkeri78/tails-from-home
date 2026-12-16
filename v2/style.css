@@ -546,8 +546,9 @@ button, input, select, textarea, optgroup { font-family: var(--serif); }
 
 /* v2.9: plain menu (no pill, icon or arrows) */
 @media (max-width: 640px) {
-  .menu-btn { background: none; border-radius: 0; padding: 12px 0; font: 700 1.2rem/1 var(--serif); min-height: 44px; }
-  .menu-btn .menu-icon { display: none; }
+  .menu-btn { background: var(--navy); color: #fff; border-radius: 10px; padding: 12px 18px; font: 700 1.15rem/1 var(--serif); min-height: 46px; box-shadow: 0 3px 10px #1b335740; }
+  .menu-btn .menu-icon, .menu-btn .menu-icon::before, .menu-btn .menu-icon::after { background: #fff; }
+  .menu-btn[aria-expanded="true"] .menu-icon { background: transparent; }
   .site-header nav { background: #fcfaf6; border-top: 1px solid #e8e1d3; box-shadow: 0 16px 24px rgba(0,0,0,.12); padding: 4px 24px 14px; }
   .site-header nav.open { animation: none; }
   .site-header nav a:not(.nav-btn), .site-header nav a:not(.nav-btn).active { padding: 16px 0; font-size: 1.5rem; background: none; box-shadow: none; border-bottom: 1px solid #e8e1d3; justify-content: flex-start; }
