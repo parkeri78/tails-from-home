@@ -1,7 +1,7 @@
 /* =========================================================
    Tails From Home: colors + fonts match the thank-you card
    ========================================================= */
-:root { --navy: #1b3357; --navy-dark: #132744; --cream: #f7f0e3; --cream-dark: #efe4d0; --accent: #9a5f2b; --accent-light: #f3e6d6; --paw: #9c6334; --text: #2a2a2a; --muted: #5d5a54; --serif: 'Times New Roman', Tinos, Times, serif; --sans: var(--serif); }
+:root { --navy: #1b3357; --navy-dark: #132744; --cream: #f7f0e3; --cream-dark: #efe4d0; --accent: #85501f; --accent-light: #f3e6d6; --paw: #9c6334; --text: #2a2a2a; --muted: #5d5a54; --serif: 'Times New Roman', Tinos, Times, serif; --sans: var(--serif); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
@@ -571,3 +571,6 @@ button, input, select, textarea, optgroup { font-family: var(--serif); }
 .step-nav[hidden], .step-nav [hidden], .booking-form .btn-full[hidden] { display: none; }
 .step-nav .btn { flex: 1; }
 .booking-form .btn-full { margin-top: 12px; }
+
+/* v3.1: darker small text so it is easy to read (Lighthouse contrast check) */
+.site-header .site-ver { color: var(--accent); opacity: 1; }
