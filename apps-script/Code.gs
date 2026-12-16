@@ -62,6 +62,7 @@ function doPost(e) {
     if (!(d.action === 'card' && d.task === 'schedule-list')) { try { CacheService.getScriptCache().remove('schedule-list'); } catch (err) {} }   // anything that may change data clears the 8-second list cache
     if (d.action === 'card') return sendCard_(d);   // thank-you cards (see Card.gs)
     if (d.action === 'manage') return manage_(d);   // clients cancel / change dates (see Manage.gs)
+    if (!humanOk_(d.turnstile)) return json_({ ok: false, error: 'robot check' });
     const phone = cleanPhone_(d.phone);
     if (!validPhone_(phone)) return json_({ ok: false, error: 'bad phone' });
 

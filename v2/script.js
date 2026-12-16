@@ -229,7 +229,8 @@ form.addEventListener('submit', async e => {
     arrive:   toMinutes(form.elements.arrive_time.value),
     leave:    toMinutes(form.elements.leave_time.value),
     meet:     meetText(),
-    notes:    form.elements.notes.value.trim()
+    notes:    form.elements.notes.value.trim(),
+    turnstile: (form.elements['cf-turnstile-response'] || {}).value || ''   // spam-check ticket
   };
 
   const btn = document.getElementById('submit-btn');
@@ -251,7 +252,10 @@ form.addEventListener('submit', async e => {
     document.getElementById('thank-you').hidden = false;
     document.getElementById('thank-you').scrollIntoView({ behavior: 'smooth', block: 'center' });
   } catch (err) {
-    errorBox.textContent = 'Something went wrong sending your request. Please try again in a minute.';
+    errorBox.textContent = err.message === 'robot check'
+      ? 'The "are you human" check did not pass. Wait for its check mark, then send again.'
+      : 'Something went wrong sending your request. Please try again in a minute.';
+    if (window.turnstile) window.turnstile.reset();   // each ticket works only once
     errorBox.hidden = false;
     btn.disabled = false; btn.textContent = 'Submit Request';
   }
@@ -625,6 +629,7 @@ function meetText() { return form.elements.meet_and_greet.value; }
     next.hidden = now === last;
     document.getElementById('submit-btn').hidden = now !== last;
     errorBox.hidden = true;
+    form.querySelector('.human-check').classList.toggle('off', now !== last);
     if (scroll) form.scrollIntoView({ block: 'start' });
   }
 

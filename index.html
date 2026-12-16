@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="stylesheet" href="style.css?v=116">
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
 
@@ -452,6 +453,7 @@
         Remember my phone number on this device
       </label>
 
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAGyLortXqLrIb-fT" data-size="flexible" data-theme="light"></div>
       <p class="error" id="form-error" hidden></p>
       <p class="spam-note">📬 <strong>Don't miss our emails.</strong> After you send this, we'll email you. If you don't see it, check your <strong>Spam / Junk</strong> folder and tap <strong>"Not spam"</strong>.</p>
       <button type="submit" class="btn btn-full" id="submit-btn">Submit Request</button>
@@ -493,6 +495,6 @@
 </footer>
 
 <a href="#book" class="sticky-book" id="sticky-book">Request a Booking</a>
-<script src="script.js?v=3.0"></script>
+<script src="script.js?v=3.2"></script>
 </body>
 </html>

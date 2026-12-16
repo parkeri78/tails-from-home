@@ -574,3 +574,7 @@ button, input, select, textarea, optgroup { font-family: var(--serif); }
 
 /* v3.1: darker small text so it is easy to read (Lighthouse contrast check) */
 .site-header .site-ver { color: var(--accent); opacity: 1; }
+
+/* v3.2: spam check shows on the last booking step */
+.human-check { margin: 12px 0; }
+.human-check.off { display: none; }
