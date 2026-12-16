@@ -11,8 +11,8 @@
   --paw: #9c6334;       /* paw-print brown */
   --text: #2a2a2a;
   --muted: #5d5a54;
-  --serif: 'Cormorant Garamond', Georgia, serif;
-  --sans: 'Lato', 'Segoe UI', sans-serif;
+  --serif: 'Times New Roman', Tinos, Times, serif;
+  --sans: var(--serif);   /* one font for the whole site */
 }
 
 * { box-sizing: border-box; }
@@ -445,7 +445,7 @@ legend small, label small { font: 400 .8rem var(--sans); color: var(--muted); }
 .dp-cell.rs { background: linear-gradient(to right, transparent 50%, var(--cream-dark) 50%); }
 .dp-cell.re { background: linear-gradient(to left, transparent 50%, var(--cream-dark) 50%); }
 .dp-cell.rm { background: var(--cream-dark); }
-.dp-cell button { width: 100%; height: 42px; border: 0; background: transparent; border-radius: 50%; font: 700 1rem Lato, sans-serif; color: var(--navy); cursor: pointer; }
+.dp-cell button { width: 100%; height: 42px; border: 0; background: transparent; border-radius: 50%; font: 700 1rem var(--serif); color: var(--navy); cursor: pointer; }
 .dp-cell.rm button { border-radius: 0; }
 .dp-cell button:disabled { color: #bbb; cursor: default; }
 .dp-cell button.end { background: var(--navy); color: #fff; }
@@ -458,7 +458,7 @@ select.time10 { font: inherit; }
 /* Dates: one calendar + slider, always showing (the two text boxes are hidden helpers) */
 .sr-only { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .datewrap { position: relative; }
-.datehead { font: 700 1.1rem Lato, sans-serif; color: var(--navy); margin: 14px 0 6px; }
+.datehead { font: 700 1.1rem var(--serif); color: var(--navy); margin: 14px 0 6px; }
 .datewrap:has(input.missing) .datepick { border-color: #b3261e; border-width: 3px; }
 .datepick { max-width: none; }
 
@@ -788,3 +788,23 @@ h2, .section h2 { font-size: clamp(2.2rem, 4vw, 3.3rem); text-align: left; line-
 .slot { display: flex; align-items: center; justify-content: center; background: #e9e0cd; border-radius: 4px; text-align: center; padding: 24px; }
 .slot span { font: 600 1.25rem var(--serif); color: var(--navy); }
 .slot small { display: block; font: 400 .9rem var(--sans); color: var(--muted); }
+
+/* v2.9: one font (Times New Roman) on every piece of text. Times runs small, so sizes go up a notch. */
+html { font-size: 17.5px; }
+button, input, select, textarea, optgroup { font-family: var(--serif); }
+
+/* v2.9: plain menu (no pill, icon or arrows) */
+@media (max-width: 640px) {
+  .menu-btn { background: none; border-radius: 0; padding: 12px 0; font: 700 1.2rem/1 var(--serif); min-height: 44px; }
+  .menu-btn .menu-icon { display: none; }
+  .site-header nav { background: #fcfaf6; border-top: 1px solid #e8e1d3; box-shadow: 0 16px 24px rgba(0,0,0,.12); padding: 4px 24px 14px; }
+  .site-header nav.open { animation: none; }
+  .site-header nav a:not(.nav-btn), .site-header nav a:not(.nav-btn).active { padding: 16px 0; font-size: 1.5rem; background: none; box-shadow: none; border-bottom: 1px solid #e8e1d3; justify-content: flex-start; }
+  .site-header nav a:not(.nav-btn):last-child { border-bottom: 0; }
+  .site-header nav a:not(.nav-btn)::after { content: none; }
+}
+@media (min-width: 641px) { .site-header nav a.menu-only { display: none; } }
+@media (max-width: 640px) {
+  .site-header nav.open { align-items: stretch; }
+  .site-header nav a:not(.nav-btn), .site-header nav a:not(.nav-btn).active { color: var(--navy); font-weight: 700; text-align: left; }
+}

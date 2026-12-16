@@ -524,7 +524,7 @@ function meetText() { return form.elements.meet_and_greet.value; }
 (function () {
   const btn = document.getElementById('menu-btn'), nav = document.getElementById('main-nav');
   if (!btn || !nav) return;
-  const set = open => { nav.classList.toggle('open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+  const set = open => { nav.classList.toggle('open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); document.getElementById('menu-word').textContent = open ? 'Close' : 'Menu'; };
   btn.addEventListener('click', () => set(!nav.classList.contains('open')));
   nav.addEventListener('click', e => { if (e.target.closest('a')) set(false); });
   document.addEventListener('click', e => { if (!e.target.closest('.site-header')) set(false); });
