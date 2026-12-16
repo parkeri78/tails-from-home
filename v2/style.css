@@ -634,3 +634,63 @@ nav a { font-weight: 600; letter-spacing: .02em; }
 /* Photos + family */
 .photo { box-shadow: none; border: 1px solid var(--line); }
 .avatar { border: 0; }
+
+/* =========================================================
+   V2 "CALM" LOOK: big headline, lots of space, soft rounded
+   shapes. Mom's navy + caramel stay.
+   ========================================================= */
+body, .site-header { background: #fbf7ef; }
+
+/* Light header with navy logo and links */
+.site-header { border-bottom: 1px solid var(--line); }
+.brand-text { color: var(--navy); }
+.brand-top em { color: var(--accent); }
+.brand-icon polyline { stroke: var(--navy); }
+.brand-icon rect { fill: var(--navy); }
+@media (min-width: 641px) {
+  .site-header nav a:not(.nav-btn), .site-header nav a:not(.nav-btn).active { color: var(--navy); }
+  .site-header nav a:not(.nav-btn)::after { background: var(--accent); }
+}
+@media (hover: hover) and (min-width: 641px) { .site-header nav a:not(.nav-btn):hover, .site-header nav a:not(.nav-btn).active:hover { color: var(--accent); } }
+@media (max-width: 640px) {
+  .menu-btn { background: var(--navy); color: var(--cream); }
+  .menu-icon, .menu-icon::before, .menu-icon::after { background: var(--cream); }
+  .menu-btn[aria-expanded="true"] .menu-icon { background: transparent; }
+}
+
+/* Hero: one huge headline, one button */
+.hero { background: #fbf7ef; padding: 96px 0 120px; }
+@media (min-width: 901px) { .hero-inner { grid-template-columns: 1.3fr 1fr; gap: 72px; } }
+.hero h1 { font-size: clamp(2.8rem, 6.4vw, 5.2rem); line-height: 1; margin-bottom: 28px; }
+.hero-buttons .btn { padding: 19px 44px; font-size: 1.1rem; }
+.hero-card { background: var(--cream-dark); border: 0; box-shadow: none; border-radius: 220px 220px 28px 28px; padding: 72px 32px 40px; }
+.btn { background: var(--navy); border-color: var(--navy); }
+.btn:hover { background: var(--accent); border-color: var(--accent); }
+
+/* Trust strip: quiet, no boxes */
+.trust { background: #fff; border: 0; padding: 40px 0; }
+.trust-icon { border: 0; background: var(--accent-light); }
+
+/* About: big title on the left, words on the right */
+@media (min-width: 761px) {
+  #about .wrap { max-width: 1080px; display: grid; grid-template-columns: 1fr 1.4fr; gap: 64px; align-items: start; text-align: left; }
+  #about h2 { text-align: left; font-size: 3.6rem; margin: 0; }
+  #about h2::after { margin-left: 0; }
+}
+
+/* Sections and cards: big soft rounded blocks, no lines */
+.section { background: #fbf7ef; }
+.section.alt { background: #fff; }
+.section h2 { font-size: clamp(2.3rem, 4.5vw, 3.4rem); }
+.card { border: 0; border-radius: 28px; background: #fff; padding: 40px 26px; }
+.section.alt .card { background: #fbf7ef; }
+.card:hover { box-shadow: var(--soft-shadow); }
+.booking-form { border-radius: 28px; }
+
+@media (max-width: 640px) {
+  .hero { padding: 40px 0 48px; }
+  .hero-inner { gap: 36px; grid-template-columns: 1fr; }
+  .hero h1 { font-size: 2.9rem; }
+  .hero-card { max-width: 290px; border-radius: 160px 160px 22px 22px; padding: 56px 20px 26px; }
+  .section { padding: 60px 0; }
+}
