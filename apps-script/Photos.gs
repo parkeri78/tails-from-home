@@ -29,7 +29,7 @@ function photoList_() {
   const id = PropertiesService.getScriptProperties().getProperty('PHOTO_FOLDER_ID');
   if (!id) return [];
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('photos-all');
+  const hit = cache.get('photos-v3');
   if (hit) return pickRandom_(JSON.parse(hit));   // the Drive scan is saved for 5 minutes, but the pick is always the same set
   // Look in the main folder AND every folder inside it (one folder per client or pet is fine).
   const all = [];
@@ -45,10 +45,10 @@ function photoList_() {
       if (String(f.getMimeType()).indexOf('image/') !== 0) continue;
       const base = f.getName().replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
       const camera = /^(img|dsc|pxl|image|photo|screenshot|\d)/i.test(base);
-      all.push({ id: f.getId(), name: f.getName(), caption: camera ? '' : base.slice(0, 40) });
+      all.push({ id: f.getId(), name: f.getName(), caption: camera ? '' : base.slice(0, 40), review: String(f.getDescription() || '').slice(0, 300) });   // Drive "Description" = the owner's review
     }
   }
-  cache.put('photos-all', JSON.stringify(all), 300);   // 5 minutes, so the site stays fast
+  cache.put('photos-v3', JSON.stringify(all), 300);   // 5 minutes, so the site stays fast
   return pickRandom_(all);
 }
 

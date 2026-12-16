@@ -767,3 +767,18 @@ h2, .section h2 { font-size: clamp(2.2rem, 4vw, 3.3rem); text-align: left; line-
 .names img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: center 35%; }
 /* no photo yet: a circle with their first letter */
 .names span:not(:has(img))::before { content: attr(data-i); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #e6dcc6; font-size: 1.3rem; }
+
+/* ---------- v2.6: the form speaks in the same voice as the headings ---------- */
+.booking-form .dp-tip { font: italic 600 1.3rem var(--serif); color: var(--navy); margin: 6px 0 12px; }
+.booking-form .dp-rowlab small { font: 700 .72rem var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
+.booking-form .dp-rowlab b { font: 600 1.45rem var(--serif); }
+.booking-form .choice-grid.two .choice span strong { font: 600 1.3rem var(--serif); }
+.booking-form .choice-grid.two .choice span br { display: none; }
+.booking-form .choice-grid.two .choice span small { display: block; font: 400 .85rem var(--sans); }
+.booking-form #meet-when .hint { font: italic 600 1.2rem var(--serif); color: var(--navy); margin: 0; }
+.btn-full, .booking-form .btn-full, .hero .btn, .sticky-book { font: 600 1.4rem var(--serif); letter-spacing: .01em; }
+/* reviews under pet photos */
+.photo figcaption { text-align: left; margin-top: 14px; }
+.photo blockquote { margin: 0 0 8px; font: italic 600 1.25rem/1.4 var(--serif); color: var(--navy); }
+.photo figcaption span { display: block; font: 700 .72rem var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
+.gallery-grid.carousel { align-items: flex-start; }

@@ -287,7 +287,12 @@ try {
       img.loading = 'lazy';
       img.addEventListener('error', () => { fig.remove(); if (!grid.querySelector('figure')) gallery.hidden = true; });   // a photo that can't load just disappears (no broken-picture icon)
       fig.append(img);
-      if (p.caption) { const cap = document.createElement('figcaption'); cap.textContent = p.caption; fig.append(cap); }
+      if (p.caption || p.review) {   // pet name, then the owner's review under the photo
+        const cap = document.createElement('figcaption');
+        if (p.review) { const q = document.createElement('blockquote'); q.textContent = '\u201C' + p.review + '\u201D'; cap.append(q); }
+        if (p.caption) { const pet = document.createElement('span'); pet.textContent = p.caption; cap.append(pet); }
+        fig.append(cap);
+      }
       grid.append(fig);
     }
     if (grid.children.length) { gallery.hidden = false; makeCarousel(grid); }
