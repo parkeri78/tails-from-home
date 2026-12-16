@@ -570,7 +570,13 @@ function meetText() { return form.elements.meet_and_greet.value; }
   box.append(img, name, about, dots);
   box.nextElementSibling.hidden = true;
   box.hidden = false;
-  const names = document.querySelector('#family .names');
-  if (names && people.length === 5) names.hidden = true;   // the slideshow already names everyone
+  document.querySelectorAll('#family .names span').forEach(tag => {   // little face next to each name; tap to jump to them
+    const k = people.findIndex(p => p.name === tag.textContent);
+    if (k < 0) return;
+    const face = document.createElement('img'); face.src = 'https://drive.google.com/thumbnail?id=' + people[k].id + '&sz=w200'; face.alt = '';
+    const go = document.createElement('button'); go.type = 'button'; go.textContent = tag.textContent;
+    go.prepend(face); go.onclick = () => { show(k); start(); };
+    tag.replaceChildren(go);
+  });
   show(0); start();
 })();

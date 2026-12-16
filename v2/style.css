@@ -759,3 +759,11 @@ h2, .section h2 { font-size: clamp(2.2rem, 4vw, 3.3rem); text-align: left; line-
 .our-dogs span { color: var(--muted); font-size: .95rem; }
 .booking-form label.remember { margin-top: 16px; }
 @media (max-width: 640px) { .sticky-book { background: var(--navy); border-radius: 4px; } }
+
+/* ---------- Faces next to names ---------- */
+.names { gap: 14px 28px; align-items: center; }
+.names span, .names button { display: inline-flex; align-items: center; gap: 10px; }
+.names button { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; min-height: 44px; }
+.names img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: center 35%; }
+/* no photo yet: a circle with their first letter */
+.names span:not(:has(img))::before { content: attr(data-i); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #e6dcc6; font-size: 1.3rem; }
