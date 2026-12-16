@@ -6,8 +6,9 @@
  * - Bookings tab:  one row per booking request
  * It also emails the family every time a booking comes in.
  *
- * Privacy: the phone look-up only sends back the FIRST NAME and PETS.
- * Address, email and full name never leave the Sheet.
+ * Privacy: the look-up needs the phone number AND the last name, and only sends back
+ * the FIRST NAME and PETS. Address, email and full name never leave the Sheet.
+ * After 8 wrong tries for one number, that number is locked for an hour.
  */
 
 // Who gets the "new booking" email. Blank = the Google account that owns this Sheet.
@@ -30,13 +31,26 @@ function doGet(e) {
   if (e.parameter.sections) return json_({ slots: sectionList_() });   // v2 drag-and-drop photos
   if (e.parameter.family) return json_({ people: familyList_() });   // v2 family slideshow
   const phone = cleanPhone_(e.parameter.phone);
-  const found = validPhone_(phone) ? findCustomer_(phone) : null;
+  const found = validPhone_(phone) ? lookUp_(phone, e.parameter.last) : null;
   if (!found) return json_({ found: false });
   return json_({
     found: true,
     firstName: String(found.values[1]).trim().split(' ')[0],
     pets: parsePets_(found.values[4])
   });
+}
+
+/** The customer, only if the last name matches too. Wrong tries are counted so names can't be guessed. */
+function lookUp_(phone, last) {
+  const plain = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const typed = plain(last);
+  if (!typed) return null;
+  const cache = CacheService.getScriptCache(), key = 'wrong-' + phone, wrong = Number(cache.get(key) || 0);
+  if (wrong >= 8) return null;
+  const found = findCustomer_(phone);
+  if (found && plain(String(found.values[1]).trim().split(/\s+/).pop()) === typed) return found;
+  cache.put(key, String(wrong + 1), 3600);
+  return null;
 }
 
 /** Booking: website sends a filled-in form. */
@@ -118,7 +132,7 @@ function doPost(e) {
     }
 
     syncSoon_();   // the new stay shows on the calendar as 'NEEDS SOMEONE'
-    return json_({ ok: true, firstName: String(name).split(' ')[0] });
+    return json_({ ok: true, firstName: clean_(d.name).split(' ')[0] });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   } finally {

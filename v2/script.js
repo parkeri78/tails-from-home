@@ -13,6 +13,8 @@ const form       = document.getElementById('booking-form');
 const petsBox    = document.getElementById('pets');
 const phoneInput = document.getElementById('phone');
 const lookupMsg  = document.getElementById('lookup-msg');
+const lastInput  = document.getElementById('lookup-last');
+const LAST_KEY   = 'tfh-last';
 const SAVE_KEY   = 'tfh-phone';   // only the phone number is saved on the device
 let returning    = false;         // true once we find them in the Sheet
 
@@ -118,12 +120,14 @@ document.getElementById('edit-contact').addEventListener('click', () => {
 async function lookUp() {
   const phone = getPhone();
   if (!phone) { showMsg(countryBox.value === '1' ? 'Please type your full 10-digit phone number.' : 'Please type your full phone number.', 'bad'); return; }
+  const last = lastInput.value.trim();
+  if (!last) { showMsg('Please type your last name too.', 'bad'); return; }
   if (!isConnected()) { showMsg('Look-up isn\'t turned on yet. Please fill in the form below.', 'bad'); return; }
 
   showMsg('Looking you up...');
   try {
     // fetch = ask our Google Sheet (through Apps Script) if this phone is a customer
-    const res = await fetch(SCRIPT_URL + '?phone=' + encodeURIComponent(phone));
+    const res = await fetch(SCRIPT_URL + '?phone=' + encodeURIComponent(phone) + '&last=' + encodeURIComponent(last));
     const data = await res.json();
     if (data.found) {
       setReturning(true);
@@ -134,7 +138,7 @@ async function lookUp() {
       showMsg(['Welcome back, ', name, '! 🐾 We filled in your pets. Just pick your dates and services. ', notMe], 'good');
     } else {
       setReturning(false);
-      showMsg('We didn\'t find that number. No problem, just fill in the form below!');
+      showMsg('We didn\'t find a match. No problem, just fill in the form below!');
     }
   } catch (err) {
     setReturning(false);
@@ -143,12 +147,13 @@ async function lookUp() {
 }
 
 document.getElementById('lookup-btn').addEventListener('click', lookUp);
+lastInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lookUp(); } });
 phoneInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lookUp(); } });
 
 lookupMsg.addEventListener('click', e => {
   if (e.target.id !== 'not-me') return;
-  try { localStorage.removeItem(SAVE_KEY); } catch (err) {}
-  phoneInput.value = '';
+  try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(LAST_KEY); } catch (err) {}
+  phoneInput.value = ''; lastInput.value = '';
   setReturning(false);
   fillPets([{}]);
   lookupMsg.hidden = true;
@@ -238,7 +243,8 @@ form.addEventListener('submit', async e => {
     if (!data.ok) throw new Error(data.error);
 
     if (document.getElementById('remember-me').checked) {
-      try { localStorage.setItem(SAVE_KEY, booking.phone); } catch (err) {}
+      try { localStorage.setItem(SAVE_KEY, booking.phone);
+        localStorage.setItem(LAST_KEY, lastInput.value.trim() || booking.name.split(/\s+/).pop()); } catch (err) {}
     }
     document.getElementById('thank-name').textContent = data.firstName ? ', ' + data.firstName : '';
     form.hidden = true;
@@ -254,7 +260,8 @@ form.addEventListener('submit', async e => {
 // ---------- On page load: returning visitor on the same device ----------
 try {
   const saved = localStorage.getItem(SAVE_KEY);
-  if (saved) { setPhone(saved); if (isConnected()) lookUp(); }
+  lastInput.value = localStorage.getItem(LAST_KEY) || '';
+  if (saved) { setPhone(saved); if (isConnected() && lastInput.value) lookUp(); }
 } catch (err) {}
 
 // ---------- Gallery: photos the family drops in the Google Drive folder ----------
@@ -598,4 +605,60 @@ function meetText() { return form.elements.meet_and_greet.value; }
     img.onload = () => { box.replaceChildren(img); box.classList.remove('slot'); };
     img.src = 'https://drive.google.com/thumbnail?id=' + id + '&sz=w1200';
   });
+})();
+
+// ---------- v3: booking form in 4 short steps (without JavaScript it all shows on one page) ----------
+(function () {
+  const steps = [...form.querySelectorAll('[data-step]')];
+  const nav = document.getElementById('step-nav'), count = document.getElementById('step-count');
+  if (!steps.length || !nav) return;
+  const back = document.getElementById('step-back'), next = document.getElementById('step-next');
+  const errorBox = document.getElementById('form-error');
+  const last = steps.length - 1;
+  let now = 0;
+
+  function show(n, scroll) {
+    now = Math.max(0, Math.min(last, n));
+    steps.forEach((s, i) => s.classList.toggle('off', i !== now));
+    count.textContent = 'Step ' + (now + 1) + ' of ' + steps.length;
+    back.hidden = now === 0;
+    next.hidden = now === last;
+    document.getElementById('submit-btn').hidden = now !== last;
+    errorBox.hidden = true;
+    if (scroll) form.scrollIntoView({ block: 'start' });
+  }
+
+  // Check only the boxes on this step before moving on
+  function stepOk() {
+    const step = steps[now];
+    step.querySelectorAll('.missing').forEach(f => f.classList.remove('missing'));
+    const bad = [...step.querySelectorAll('input:invalid, select:invalid')];
+    if (step.contains(phoneInput) && phoneInput.value && !getPhone()) bad.unshift(phoneInput);
+    bad.forEach(f => f.classList.add('missing'));
+    const list = bad.map(fieldName);
+    const serviceError = document.getElementById('service-error');
+    const noService = step.contains(serviceError) && !form.querySelector('input[name="services"]:checked');
+    if (step.contains(serviceError)) serviceError.hidden = !noService;
+    if (noService) list.push('At least one service');
+    if (!list.length) return true;
+    errorBox.textContent = 'Please fill in or fix: ' + list.join(', ') + '.';
+    errorBox.hidden = false;
+    const first = bad.find(f => !f.classList.contains('sr-only'));
+    if (first) first.focus(); else errorBox.scrollIntoView({ block: 'center' });
+    return false;
+  }
+
+  next.addEventListener('click', () => { if (stepOk()) show(now + 1, true); });
+  back.addEventListener('click', () => show(now - 1, true));
+
+  // The keyboard "Enter / Go" key moves to the next step instead of sending a half-empty form
+  form.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.defaultPrevented || e.target.tagName !== 'INPUT' || now === last) return;
+    e.preventDefault();
+    if (stepOk()) show(now + 1, true);
+  });
+
+  form.addEventListener('reset', () => show(0));
+  nav.hidden = false; count.hidden = false;
+  show(0);
 })();

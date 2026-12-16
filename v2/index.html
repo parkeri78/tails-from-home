@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
-<link rel="stylesheet" href="style.css?v=2.9">
+<link rel="stylesheet" href="style.css?v=3.0">
 </head>
 <body>
 
@@ -33,7 +33,7 @@
         <span class="brand-bottom">HOME</span>
       </span>
     </a>
-    <span class="site-ver">v2.9</span>
+    <span class="site-ver">v3.0</span>
     <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="main-nav"><span class="menu-icon" aria-hidden="true"></span><span id="menu-word">Menu</span></button>
     <nav id="main-nav">
       <a href="#services">Services &amp; Prices</a>
@@ -192,9 +192,11 @@
 
     <!-- Sends to our Google Sheet through Google Apps Script. Setup steps: apps-script/SETUP.md -->
     <form class="booking-form" id="booking-form" novalidate>
+      <p class="step-count" id="step-count" hidden aria-live="polite"></p>
+      <div class="step-page" data-step>
       <fieldset>
         <legend>About you</legend>
-        <p class="hint">Booked before? Enter your number and we'll fill in the rest.</p>
+        <p class="hint">Booked before? Enter your number and last name and we'll fill in the rest.</p>
         <div class="lookup-row">
           <select id="country" aria-label="Country code">
             <option value="1">🇺🇸 +1</option><option value="44">🇬🇧 +44</option><option value="81">🇯🇵 +81</option>
@@ -202,6 +204,7 @@
             <option value="other">Other country</option>
           </select>
           <input type="tel" name="phone" id="phone" autocomplete="tel" inputmode="tel" placeholder="(555) 555-5555" required aria-label="Phone number">
+          <input type="text" id="lookup-last" autocomplete="family-name" autocapitalize="words" placeholder="Last name" aria-label="Last name">
           <button type="button" class="btn btn-small" id="lookup-btn">Look me up</button>
         </div>
         <p class="lookup-msg" id="lookup-msg" hidden></p>
@@ -227,7 +230,9 @@
           </div>
         </div>
       </fieldset>
+      </div>
 
+      <div class="step-page" data-step>
       <fieldset>
         <legend>Your pets</legend>
         <div id="pets">
@@ -270,7 +275,9 @@
         <datalist id="breed-Medium"><option value="Mixed breed dog"><option value="Cat"><option value="Beagle"><option value="Bulldog"><option value="Border Collie"><option value="Australian Shepherd"><option value="Cocker Spaniel"><option value="English Springer Spaniel"><option value="Boxer"><option value="Pembroke Welsh Corgi"><option value="Standard Poodle"><option value="Siberian Husky"><option value="Pit Bull"><option value="Basset Hound"><option value="Whippet"><option value="Brittany"><option value="Shiba Inu"><option value="Collie"><option value="Staffordshire Terrier"><option value="Soft Coated Wheaten Terrier"><option value="Australian Cattle Dog"><option value="Labrador Retriever"></datalist>
         <datalist id="breed-Large"><option value="Mixed breed dog"><option value="Labrador Retriever"><option value="Golden Retriever"><option value="German Shepherd"><option value="Rottweiler"><option value="Great Dane"><option value="Bernese Mountain Dog"><option value="Goldendoodle"><option value="Labradoodle"><option value="Siberian Husky"><option value="Boxer"><option value="Doberman"><option value="Newfoundland"><option value="Saint Bernard"><option value="Mastiff"><option value="Great Pyrenees"><option value="Weimaraner"><option value="Vizsla"><option value="Bloodhound"><option value="Rhodesian Ridgeback"><option value="Standard Poodle"><option value="Pit Bull"><option value="Australian Shepherd"><option value="Cane Corso"><option value="Irish Wolfhound"><option value="Akita"><option value="Alaskan Malamute"><option value="Greyhound"><option value="German Shorthaired Pointer"></datalist>
       </fieldset>
+      </div>
 
+      <div class="step-page" data-step>
       <fieldset>
         <legend>What do you need?</legend>
         <p class="hint">Pick all that apply. Overnight stays include plants, mail and trash.</p>
@@ -306,7 +313,9 @@
           </label>
         </div>
       </fieldset>
+      </div>
 
+      <div class="step-page" data-step>
       <fieldset>
         <legend>Meet &amp; greet</legend>
         <div class="choice-grid two">
@@ -326,8 +335,13 @@
         <input type="checkbox" id="remember-me" checked>
         Remember my number on this device
       </label>
+      </div>
 
       <p class="error" id="form-error" hidden></p>
+      <div class="step-nav" id="step-nav" hidden>
+        <button type="button" class="btn btn-outline" id="step-back">Back</button>
+        <button type="button" class="btn" id="step-next">Next</button>
+      </div>
       <button type="submit" class="btn btn-full" id="submit-btn">Send Request</button>
       <p class="after-note">We'll email you to confirm. Not there? Check <strong>Spam / Junk</strong> and tap <strong>Not spam</strong>.</p>
     </form>
@@ -367,6 +381,6 @@
 </footer>
 
 <a href="#book" class="sticky-book" id="sticky-book">Request a Booking</a>
-<script src="script.js?v=2.9"></script>
+<script src="script.js?v=3.0"></script>
 </body>
 </html>

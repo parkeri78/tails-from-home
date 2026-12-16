@@ -13,6 +13,8 @@ const form       = document.getElementById('booking-form');
 const petsBox    = document.getElementById('pets');
 const phoneInput = document.getElementById('phone');
 const lookupMsg  = document.getElementById('lookup-msg');
+const lastInput  = document.getElementById('lookup-last');
+const LAST_KEY   = 'tfh-last';
 const SAVE_KEY   = 'tfh-phone';   // only the phone number is saved on the device
 let returning    = false;         // true once we find them in the Sheet
 
@@ -118,12 +120,14 @@ document.getElementById('edit-contact').addEventListener('click', () => {
 async function lookUp() {
   const phone = getPhone();
   if (!phone) { showMsg(countryBox.value === '1' ? 'Please type your full 10-digit phone number.' : 'Please type your full phone number.', 'bad'); return; }
+  const last = lastInput.value.trim();
+  if (!last) { showMsg('Please type your last name too.', 'bad'); return; }
   if (!isConnected()) { showMsg('Look-up isn\'t turned on yet. Please fill in the form below.', 'bad'); return; }
 
   showMsg('Looking you up...');
   try {
     // fetch = ask our Google Sheet (through Apps Script) if this phone is a customer
-    const res = await fetch(SCRIPT_URL + '?phone=' + encodeURIComponent(phone));
+    const res = await fetch(SCRIPT_URL + '?phone=' + encodeURIComponent(phone) + '&last=' + encodeURIComponent(last));
     const data = await res.json();
     if (data.found) {
       setReturning(true);
@@ -134,7 +138,7 @@ async function lookUp() {
       showMsg(['Welcome back, ', name, '! 🐾 We filled in your pets. Just pick your dates and services. ', notMe], 'good');
     } else {
       setReturning(false);
-      showMsg('We didn\'t find that number. No problem, just fill in the form below!');
+      showMsg('We didn\'t find a match. No problem, just fill in the form below!');
     }
   } catch (err) {
     setReturning(false);
@@ -143,12 +147,13 @@ async function lookUp() {
 }
 
 document.getElementById('lookup-btn').addEventListener('click', lookUp);
+lastInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lookUp(); } });
 phoneInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lookUp(); } });
 
 lookupMsg.addEventListener('click', e => {
   if (e.target.id !== 'not-me') return;
-  try { localStorage.removeItem(SAVE_KEY); } catch (err) {}
-  phoneInput.value = '';
+  try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(LAST_KEY); } catch (err) {}
+  phoneInput.value = ''; lastInput.value = '';
   setReturning(false);
   fillPets([{}]);
   lookupMsg.hidden = true;
@@ -238,7 +243,8 @@ form.addEventListener('submit', async e => {
     if (!data.ok) throw new Error(data.error);
 
     if (document.getElementById('remember-me').checked) {
-      try { localStorage.setItem(SAVE_KEY, booking.phone); } catch (err) {}
+      try { localStorage.setItem(SAVE_KEY, booking.phone);
+        localStorage.setItem(LAST_KEY, lastInput.value.trim() || booking.name.split(/\s+/).pop()); } catch (err) {}
     }
     document.getElementById('thank-name').textContent = data.firstName ? ', ' + data.firstName : '';
     form.hidden = true;
@@ -254,7 +260,8 @@ form.addEventListener('submit', async e => {
 // ---------- On page load: returning visitor on the same device ----------
 try {
   const saved = localStorage.getItem(SAVE_KEY);
-  if (saved) { setPhone(saved); if (isConnected()) lookUp(); }
+  lastInput.value = localStorage.getItem(LAST_KEY) || '';
+  if (saved) { setPhone(saved); if (isConnected() && lastInput.value) lookUp(); }
 } catch (err) {}
 
 // ---------- Gallery: photos the family drops in the Google Drive folder ----------
