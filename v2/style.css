@@ -689,3 +689,11 @@ h2, .section h2 { font-size: clamp(2.2rem, 4vw, 3.3rem); text-align: left; line-
 .booking-form .choice input:checked + span small { color: #fff; opacity: .8; }
 .booking-form .datepick, .booking-form .datepick > * { box-shadow: none; }
 .booking-form .datepick > * { border-color: #cfc6b4; border-width: 1px; border-radius: 4px; }
+
+/* ---------- Family slideshow ---------- */
+.people img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px; }
+.people h3 { font-size: 2rem; margin: 18px 0 4px; }
+.people p { margin: 0; color: var(--muted); min-height: 3.4em; }
+.dots { display: flex; gap: 4px; margin-top: 8px; }
+.dots button { width: 44px; height: 32px; border: 0; background: linear-gradient(#cfc6b4, #cfc6b4) center / 32px 3px no-repeat; cursor: pointer; padding: 0; }
+.dots button[aria-current="true"] { background-image: linear-gradient(var(--navy), var(--navy)); }

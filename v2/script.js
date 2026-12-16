@@ -538,3 +538,28 @@ function meetText() { return form.elements.meet_and_greet.value; }
   });
   box.form.addEventListener('reset', () => { note.hidden = true; });
 })();
+
+// v2: family slideshow (photos + "about" come from the Drive folder "Tails From Home - Family")
+(async () => {
+  const box = document.getElementById('people');
+  if (!box || !isConnected()) return;
+  let people = [];
+  try { people = (await (await fetch(SCRIPT_URL + '?family=1')).json()).people || []; } catch (err) { return; }
+  people = people.filter(p => /^[\w-]+$/.test(p.id));
+  if (!people.length) return;   // no photos yet: keep the dog photo
+  const img = document.createElement('img'), name = document.createElement('h3'), about = document.createElement('p'), dots = document.createElement('div');
+  dots.className = 'dots';
+  let i = 0, timer;
+  const show = n => {
+    i = n; const p = people[i];
+    img.src = 'https://drive.google.com/thumbnail?id=' + p.id + '&sz=w1200';
+    img.alt = p.name; name.textContent = p.name; about.textContent = p.about;
+    [...dots.children].forEach((d, k) => d.setAttribute('aria-current', k === i));
+  };
+  const start = () => { clearInterval(timer); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => show((i + 1) % people.length), 4500); };
+  people.forEach((p, k) => { const d = document.createElement('button'); d.type = 'button'; d.setAttribute('aria-label', p.name); d.onclick = () => { show(k); start(); }; dots.append(d); });
+  box.append(img, name, about, dots);
+  box.nextElementSibling.hidden = true;
+  box.hidden = false;
+  show(0); start();
+})();

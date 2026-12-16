@@ -56,3 +56,32 @@ function photoList_() {
 function pickRandom_(all) {   // (old name kept so nothing else breaks)
   return all.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))).slice(0, MAX_PHOTOS);
 }
+
+/** Family profiles (v2 site): one photo per person in the Drive folder "Tails From Home - Family".
+ *  File name = the person's name (Mimi.jpg). The file's Description in Drive = the "about" text. */
+const FAMILY_ORDER = ['mimi', 'hisa', 'grace', 'griffin', 'parker'];
+function familyList_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('family');
+  if (hit) return JSON.parse(hit);
+  const props = PropertiesService.getScriptProperties();
+  let folder = null;
+  const id = props.getProperty('FAMILY_FOLDER_ID');
+  if (id) { try { folder = DriveApp.getFolderById(id); } catch (e) {} }
+  if (!folder) {   // made the first time the site asks
+    folder = DriveApp.createFolder('Tails From Home - Family');
+    folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    props.setProperty('FAMILY_FOLDER_ID', folder.getId());
+  }
+  const people = [], files = folder.getFiles();
+  while (files.hasNext()) {
+    const f = files.next();
+    if (String(f.getMimeType()).indexOf('image/') !== 0) continue;
+    const name = f.getName().replace(/\.[^.]+$/, '').trim().slice(0, 30);
+    if (FAMILY_ORDER.indexOf(name.toLowerCase()) < 0) continue;   // only the five of us
+    people.push({ id: f.getId(), name: name.charAt(0).toUpperCase() + name.slice(1).toLowerCase(), about: String(f.getDescription() || '').slice(0, 300) });
+  }
+  people.sort((a, b) => FAMILY_ORDER.indexOf(a.name.toLowerCase()) - FAMILY_ORDER.indexOf(b.name.toLowerCase()));
+  cache.put('family', JSON.stringify(people), 300);
+  return people;
+}
