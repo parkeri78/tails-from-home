@@ -669,3 +669,23 @@ h2, .section h2 { font-size: clamp(2.2rem, 4vw, 3.3rem); text-align: left; line-
 }
 .hero h1 em { display: block; }
 .booking-form button[type="button"] { white-space: nowrap; }
+
+/* ---------- Booking form: quiet and clean ---------- */
+.booking-form { padding: 48px; }
+.booking-form fieldset { margin: 0 0 40px; padding: 0 0 40px; border: 0; border-bottom: 1px solid #e8e1d3; }
+.booking-form legend { border: 0; font-size: 1.6rem; margin-bottom: 14px; padding: 0; }
+.booking-form input[type="text"], .booking-form input[type="email"], .booking-form input[type="tel"], .booking-form select, .booking-form textarea { border: 1px solid #cfc6b4; background: #fff; }
+.booking-form label { font-weight: 400; }
+.booking-form .pet { background: none; border: 0; padding: 0; border-radius: 0; }
+.booking-form .pet + .pet { border-top: 1px dashed #d9cfbb; padding-top: 20px; }
+.booking-form .pet-head:has(.remove-pet[hidden]) { display: none; }
+.booking-form .choice span { border: 1px solid #cfc6b4; border-radius: 4px; }
+.booking-form .choice input:checked + span { border-color: var(--navy); background: var(--navy); color: #fff; }
+.booking-form .btn-small { border-width: 1px; }
+.our-home { background: #f4eee2; border-left: 3px solid var(--accent); padding: 14px 16px; margin: 14px 0; font-size: .95rem; }
+@media (max-width: 640px) { .booking-form { padding: 24px 18px; } }
+.booking-form fieldset:first-of-type { border: 0; margin-bottom: 14px; padding-bottom: 0; }
+.booking-form .choice input:checked + span { background: var(--navy) !important; border-color: var(--navy) !important; color: #fff !important; box-shadow: none !important; }
+.booking-form .choice input:checked + span small { color: #fff; opacity: .8; }
+.booking-form .datepick, .booking-form .datepick > * { box-shadow: none; }
+.booking-form .datepick > * { border-color: #cfc6b4; border-width: 1px; border-radius: 4px; }

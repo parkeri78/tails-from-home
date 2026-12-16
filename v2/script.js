@@ -525,3 +525,16 @@ function meetText() { return form.elements.meet_and_greet.value; }
   document.addEventListener('click', e => { if (!e.target.closest('.site-header')) set(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
 })();
+
+// v2: "Stay at Our Home" shows our two-dogs note and picks "meet first"
+(() => {
+  const box = document.querySelector('input[name="services"][value="Stay at Our Home"]');
+  const note = document.getElementById('our-home');
+  if (!box || !note) return;
+  box.addEventListener('change', () => {
+    note.hidden = !box.checked;
+    const yes = document.querySelector('input[name="meet_and_greet"]');
+    if (box.checked && yes) { yes.checked = true; yes.dispatchEvent(new Event('change', { bubbles: true })); }
+  });
+  box.form.addEventListener('reset', () => { note.hidden = true; });
+})();
