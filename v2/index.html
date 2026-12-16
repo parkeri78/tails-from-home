@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Lato:wght@400;700&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
-<link rel="stylesheet" href="style.css?v=2.1">
+<link rel="stylesheet" href="style.css?v=2.2">
 </head>
 <body>
 
@@ -33,11 +33,10 @@
         <span class="brand-bottom">HOME</span>
       </span>
     </a>
-    <span class="site-ver">v2.1</span>
+    <span class="site-ver">v2.2</span>
     <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="main-nav"><span class="menu-icon" aria-hidden="true"></span><span>Menu</span></button>
     <nav id="main-nav">
-      <a href="#services">Services</a>
-      <a href="#prices">Prices</a>
+      <a href="#services">Services &amp; Prices</a>
       <a href="#how">How It Works</a>
       <a href="#family">Our Family</a>
     </nav>
@@ -51,7 +50,6 @@
     <h1>Every tail deserves to feel <em>at home.</em></h1>
     <p class="hero-sub">Walks, drop-in visits, overnight sitting and home care, from our family to yours. Your pet gets our full attention, and you get updates the whole time.</p>
     <a href="#book" class="btn">Request a Booking</a>
-    <p class="hero-fine">Free meet &amp; greet before your first stay.</p>
   </div>
   <div class="hero-photo"><img class="" src="https://drive.google.com/thumbnail?id=1lMzlZEsnKpjeSZkJdnA--HUc8lnflZ64&sz=w1600" alt="Two happy dogs cuddled on a lap on a garden bench"></div>
 </section>
@@ -81,6 +79,7 @@
         <li><div><h3>Dog Walking</h3><p>Daily walks to keep your dog happy, active and tired out in the best way.</p></div><span class="price">$15 / walk</span></li>
         <li><div><h3>Drop-In Visits</h3><p>Quick check-ins for feeding, litter or potty breaks, meds and playtime.</p></div><span class="price">$15 / visit</span></li>
         <li><div><h3>Stays at Our Home</h3><p>Limited, for dogs who get along with our two. We meet first.</p></div><span class="price">Ask us</span></li>
+      <li class="fine">$25 holiday fee, once per stay. Anything else, we'll quote you.</li>
     </ul>
   </div>
   <div class="wrap home-care">
@@ -93,16 +92,6 @@
       <li><strong>Trash Day</strong>Cans out to the curb and back in on the right day.</li>
       <li><strong>Light Errands</strong>Small tasks while you're away, like a grocery top-up before you get home.</li>
     </ul>
-  </div>
-</section>
-
-<!-- ============ PRICES ============ -->
-<section id="prices" class="price-band">
-  <div class="wrap">
-    <div><strong>$65</strong><span>per night, overnight pet + house sitting</span></div>
-    <div><strong>$15</strong><span>per visit, dog walks and drop-ins</span></div>
-    <div><strong>$25</strong><span>holiday fee, once per stay</span></div>
-    <p>Anything else: send a request and we'll quote you.</p>
   </div>
 </section>
 
@@ -176,7 +165,6 @@
     <div>
       <p class="eyebrow">Our family</p>
       <h2>Five people your pet will know.</h2>
-      <p class="lead">The five of us share every stay, so your pet always has someone they know.</p>
       <p class="names"><span>Mimi</span><span>Hisa</span><span>Grace</span><span>Griffin</span><span>Parker</span></p>
     </div>
     <div class="people" id="people" hidden aria-live="polite"></div>
@@ -187,8 +175,11 @@
 <!-- ============ BOOKING FORM ============ -->
 <section id="book" class="section">
   <div class="wrap">
-    <h2>Request a Booking</h2>
-    <p class="section-note">It takes about two minutes. We'll reply to confirm.</p>
+    <div class="book-head">
+      <p class="eyebrow">Booking</p>
+      <h2>Request a stay.</h2>
+      <p class="lead">Takes about two minutes. We'll reply to confirm.</p>
+    </div>
 
     <!-- Sends to our Google Sheet through Google Apps Script. Setup steps: apps-script/SETUP.md -->
     <form class="booking-form" id="booking-form" novalidate>
@@ -367,6 +358,6 @@
 </footer>
 
 <a href="#book" class="sticky-book" id="sticky-book">Request a Booking</a>
-<script src="script.js?v=2.1"></script>
+<script src="script.js?v=2.2"></script>
 </body>
 </html>
