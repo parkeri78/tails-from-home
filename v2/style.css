@@ -586,12 +586,13 @@ h1, h2, h3 { font-weight: 700; }
 .split:has(> .slot) { grid-template-columns: 1fr; }
 .split:has(> .slot) > div { max-width: 640px; }
 /* v4: with no top photo yet, the top of the page is one solid navy block */
-.hero:has(> .hero-photo.slot) { grid-template-columns: 1fr; min-height: 0; background: var(--navy); }
+.hero { background: var(--navy); }
+.hero:has(> .hero-photo.slot) { grid-template-columns: 1fr; min-height: 0; }
 .hero:has(> .hero-photo.slot) .hero-text { max-width: 760px; margin: 0 auto; padding: 72px 24px 80px; text-align: center; }
-.hero:has(> .hero-photo.slot) h1 { color: var(--cream); }
-.hero:has(> .hero-photo.slot) :is(h1 em, .eyebrow) { color: #e0b88a; }
-.hero:has(> .hero-photo.slot) .hero-sub { color: var(--cream); margin-left: auto; margin-right: auto; }
-.hero:has(> .hero-photo.slot) .btn { background: var(--cream); border-color: var(--cream); color: var(--navy); border-radius: 999px; }
+.hero h1 { color: var(--cream); }
+.hero :is(h1 em, .eyebrow) { color: #e0b88a; }
+.hero .hero-sub { color: var(--cream); margin-left: auto; margin-right: auto; }
+.hero .btn { background: var(--cream); border-color: var(--cream); color: var(--navy); border-radius: 999px; }
 /* v4: no pale strip under the footer on phones */
 @media (max-width: 640px) {
   body { padding-bottom: 0; }
@@ -606,3 +607,4 @@ h1, h2, h3 { font-weight: 700; }
   .lookup-row input { flex: 1 1 140px; min-width: 0; width: 0; }
   .lookup-row .btn { flex: 1 1 100%; }
 }
+.book-head .split-photo { margin-top: 24px; }

@@ -600,12 +600,15 @@ function meetText() { return form.elements.meet_and_greet.value; }
 (async () => {
   if (!isConnected()) return;
   let slots = {};
-  try { slots = (await (await fetch(SCRIPT_URL + '?sections=1')).json()).slots || {}; } catch (err) { return; }
+  try { slots = (await (await fetch(SCRIPT_URL + '?sections=1')).json()).slots || {}; } catch (err) {}
+  let pets = [];   // a spot with no photo of its own borrows one of the pet photos
+  try { pets = (await (await fetch(SCRIPT_URL + '?photos=1')).json()).photos || []; } catch (err) {}
   document.querySelectorAll('[data-slot]').forEach(box => {
-    const id = slots[box.dataset.slot];
+    const own = slots[box.dataset.slot], pet = pets[box.dataset.slot - 1];
+    const id = own || (pet && pet.id);
     if (!id || !/^[\w-]+$/.test(id)) return;
     const img = new Image();
-    img.alt = box.textContent.replace(/coming soon$/, '').trim();
+    img.alt = own ? box.textContent.replace(/coming soon$/, '').trim() : 'A pet we cared for';
     img.onload = () => { box.replaceChildren(img); box.classList.remove('slot'); };
     img.src = 'https://drive.google.com/thumbnail?id=' + id + '&sz=w1200';
   });
