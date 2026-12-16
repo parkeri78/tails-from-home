@@ -732,3 +732,30 @@ h2, .section h2 { font-size: clamp(2.2rem, 4vw, 3.3rem); text-align: left; line-
 .booking-form #datepick, .booking-form .dp { border: 1px solid #cfc6b4; border-radius: 4px; box-shadow: none; }
 .booking-form label.remember { margin-top: 18px; }
 .booking-form .datewrap:has(input.missing) #datepick { border: 3px solid #b3261e; }
+
+/* ---------- v2.3: one voice everywhere, phone first ---------- */
+#how h2, #gallery h2 { text-align: left; }
+.gallery-grid + .carousel-btns, .carousel-btns { justify-content: flex-start; }
+.carousel-btns button { border-radius: 4px; border-color: #cfc6b4; }
+#gallery h2 { margin-bottom: 40px; }
+.people p { min-height: 6.8em; margin-top: 4px; }
+.booking-form label.remember { display: flex; flex-direction: row; align-items: center; gap: 10px; margin: 0 0 20px; font: 400 .9rem var(--sans); color: var(--muted); }
+.booking-form .remember input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--navy); flex: none; }
+.booking-form .btn-full { width: 100%; margin: 0; letter-spacing: .02em; }
+.after-note { margin: 14px 0 0; font-size: .85rem; line-height: 1.6; color: var(--muted); text-align: center; }
+.after-note strong { color: var(--navy); }
+.thank-you { background: #fcfaf6; border-radius: 4px; box-shadow: none; }
+.thank-you .spam-note { background: none; border: 0; color: var(--muted); font-size: .9rem; text-align: center; padding: 0; }
+@media (max-width: 640px) { .after-note { padding: 0 6px; } }
+
+/* ---------- v2.4 ---------- */
+.people p { min-height: 4.8em; }
+.our-dogs { margin-top: 56px; }
+.our-dogs h3 { font-size: 2rem; margin-bottom: 20px; }
+.our-dogs ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 280px)); gap: 20px; }
+.our-dogs li { border-top: 1px solid #d9cfbb; padding-top: 16px; }
+.our-dogs img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; margin-bottom: 12px; }
+.our-dogs strong { display: block; font: 600 1.5rem var(--serif); color: var(--navy); }
+.our-dogs span { color: var(--muted); font-size: .95rem; }
+.booking-form label.remember { margin-top: 16px; }
+@media (max-width: 640px) { .sticky-book { background: var(--navy); border-radius: 4px; } }

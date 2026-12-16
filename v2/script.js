@@ -544,8 +544,17 @@ function meetText() { return form.elements.meet_and_greet.value; }
   const box = document.getElementById('people');
   if (!box || !isConnected()) return;
   let people = [];
+  // used until the photo's Description is filled in on Google Drive
+  const ABOUT = { Parker: 'Management Information Systems (MIS) senior at Georgia College, graduating May 2027 and about to start a career in tech. Lead developer of this website and our scheduling app.' };
   try { people = (await (await fetch(SCRIPT_URL + '?family=1')).json()).people || []; } catch (err) { return; }
   people = people.filter(p => /^[\w-]+$/.test(p.id));
+  for (const d of people.filter(p => p.dog)) {   // Ollie + Benji get their own cards under the family
+    const li = document.querySelector('[data-dog="' + d.name + '"]');
+    if (!li) continue;
+    const pic = document.createElement('img'); pic.src = 'https://drive.google.com/thumbnail?id=' + d.id + '&sz=w600'; pic.alt = d.name; pic.loading = 'lazy';
+    li.prepend(pic);
+  }
+  people = people.filter(p => !p.dog);
   if (!people.length) return;   // no photos yet: keep the dog photo
   const img = document.createElement('img'), name = document.createElement('h3'), about = document.createElement('p'), dots = document.createElement('div');
   dots.className = 'dots';
@@ -553,7 +562,7 @@ function meetText() { return form.elements.meet_and_greet.value; }
   const show = n => {
     i = n; const p = people[i];
     img.src = 'https://drive.google.com/thumbnail?id=' + p.id + '&sz=w1200';
-    img.alt = p.name; name.textContent = p.name; about.textContent = p.about;
+    img.alt = p.name; name.textContent = p.name; about.textContent = p.about || ABOUT[p.name] || '';
     [...dots.children].forEach((d, k) => d.setAttribute('aria-current', k === i));
   };
   const start = () => { clearInterval(timer); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => show((i + 1) % people.length), 4500); };
@@ -561,5 +570,7 @@ function meetText() { return form.elements.meet_and_greet.value; }
   box.append(img, name, about, dots);
   box.nextElementSibling.hidden = true;
   box.hidden = false;
+  const names = document.querySelector('#family .names');
+  if (names && people.length === 5) names.hidden = true;   // the slideshow already names everyone
   show(0); start();
 })();

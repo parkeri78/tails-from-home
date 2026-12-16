@@ -62,7 +62,7 @@ function pickRandom_(all) {   // (old name kept so nothing else breaks)
 const FAMILY_ORDER = ['mimi', 'hisa', 'grace', 'griffin', 'parker'];
 function familyList_() {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('family');
+  const hit = cache.get('family2');
   if (hit) return JSON.parse(hit);
   const props = PropertiesService.getScriptProperties();
   let folder = null;
@@ -78,10 +78,11 @@ function familyList_() {
     const f = files.next();
     if (String(f.getMimeType()).indexOf('image/') !== 0) continue;
     const name = f.getName().replace(/\.[^.]+$/, '').trim().slice(0, 30);
-    if (FAMILY_ORDER.indexOf(name.toLowerCase()) < 0) continue;   // only the five of us
-    people.push({ id: f.getId(), name: name.charAt(0).toUpperCase() + name.slice(1).toLowerCase(), about: String(f.getDescription() || '').slice(0, 300) });
+    const dog = ['ollie', 'benji'].indexOf(name.toLowerCase()) >= 0;
+    if (!dog && FAMILY_ORDER.indexOf(name.toLowerCase()) < 0) continue;   // only the five of us + our two dogs
+    people.push({ dog: dog, id: f.getId(), name: name.charAt(0).toUpperCase() + name.slice(1).toLowerCase(), about: String(f.getDescription() || '').slice(0, 300) });
   }
   people.sort((a, b) => FAMILY_ORDER.indexOf(a.name.toLowerCase()) - FAMILY_ORDER.indexOf(b.name.toLowerCase()));
-  cache.put('family', JSON.stringify(people), 300);
+  cache.put('family2', JSON.stringify(people), 300);
   return people;
 }

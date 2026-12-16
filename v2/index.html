@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Lato:wght@400;700&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
-<link rel="stylesheet" href="style.css?v=2.2">
+<link rel="stylesheet" href="style.css?v=2.4">
 </head>
 <body>
 
@@ -33,7 +33,7 @@
         <span class="brand-bottom">HOME</span>
       </span>
     </a>
-    <span class="site-ver">v2.2</span>
+    <span class="site-ver">v2.4</span>
     <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="main-nav"><span class="menu-icon" aria-hidden="true"></span><span>Menu</span></button>
     <nav id="main-nav">
       <a href="#services">Services &amp; Prices</a>
@@ -61,7 +61,7 @@
     <div>
       <p class="eyebrow">About us</p>
       <h2>Cared for like one of our own.</h2>
-      <p class="lead">We're the Tails From Home family: Mimi, Hisa, Grace, Griffin, and Parker. We started by helping friends and neighbors, and we treat every pet we care for like our own. Whether it's a quick walk or a week-long stay, your pet gets our full attention and love, and you'll always get an update to know they're happy, settled, and in good hands.</p>
+      <p class="lead">We're the Tails From Home family. We started by helping friends and neighbors, and we treat every pet we care for like our own. Whether it's a quick walk or a week-long stay, your pet gets our full attention and love, and you'll always get an update to know they're happy, settled, and in good hands.</p>
     </div>
   </div>
 </section>
@@ -78,7 +78,7 @@
         <li><div><h3>Overnight Sitting</h3><p>We stay at your home so your pet keeps their routine and stays calm.</p></div><span class="price">$65 / night</span></li>
         <li><div><h3>Dog Walking</h3><p>Daily walks to keep your dog happy, active and tired out in the best way.</p></div><span class="price">$15 / walk</span></li>
         <li><div><h3>Drop-In Visits</h3><p>Quick check-ins for feeding, litter or potty breaks, meds and playtime.</p></div><span class="price">$15 / visit</span></li>
-        <li><div><h3>Stays at Our Home</h3><p>Limited, for dogs who get along with our two. We meet first.</p></div><span class="price">Ask us</span></li>
+        <li><div><h3>Stays at Our Home</h3><p>Limited, for dogs who get along with Ollie and Benji. We meet first.</p></div><span class="price">Ask us</span></li>
       <li class="fine">$25 holiday fee, once per stay. Anything else, we'll quote you.</li>
     </ul>
   </div>
@@ -98,7 +98,8 @@
 <!-- ============ HOW IT WORKS ============ -->
 <section id="how" class="section">
   <div class="wrap">
-    <h2>How It Works</h2>
+    <p class="eyebrow">How it works</p>
+    <h2>Three simple steps.</h2>
     <div class="steps">
       <div class="step">
         <span class="step-num">1</span>
@@ -148,8 +149,8 @@
 -->
 <section id="gallery" class="section" hidden>
   <div class="wrap">
-    <h2>Happy Guests</h2>
-    <p class="section-note">A few of the pets we've cared for.</p>
+    <p class="eyebrow">Happy guests</p>
+    <h2>Pets we've cared for.</h2>
     <div class="gallery-grid">
       <figure class="photo">
         <img src="../photos/pet-1.jpg" alt="DESCRIBE THE PHOTO, e.g. Luna the cat napping" loading="lazy">
@@ -169,6 +170,13 @@
     </div>
     <div class="people" id="people" hidden aria-live="polite"></div>
     <div class="split-photo"><img class="" src="https://drive.google.com/thumbnail?id=1bx9PUjOx-lmDDiAonekmKf8bSpPkl1ey&sz=w1200" alt="Two small dogs curled up on an armchair"></div>
+  </div>
+  <div class="wrap our-dogs">
+    <h3>And our two dogs</h3>
+    <ul>
+      <li data-dog="Ollie"><strong>Ollie</strong><span>Poodle, medium</span></li>
+      <li data-dog="Benji"><strong>Benji</strong><span>Poodle mix</span></li>
+    </ul>
   </div>
 </section>
 
@@ -277,7 +285,7 @@
         <label id="other-box" hidden>What else can we help with?
           <input type="text" name="other_service" id="other-text" maxlength="100" placeholder="e.g. feed the fish, turn on lights">
         </label>
-        <p class="our-home" id="our-home" hidden><strong>Stays at our home are limited.</strong> We have two dogs of our own, so your dog meets them first. We'll set that up before we say yes.</p>
+        <p class="our-home" id="our-home" hidden><strong>Stays at our home are limited.</strong> Your dog meets our two, Ollie and Benji, first. We'll set that up before we say yes.</p>
         <p class="error" id="service-error" hidden>Please pick at least one service.</p>
         </fieldset>
 
@@ -315,12 +323,12 @@
 
       <label class="remember">
         <input type="checkbox" id="remember-me" checked>
-        Remember my phone number on this device
+        Remember my number on this device
       </label>
 
       <p class="error" id="form-error" hidden></p>
-      <p class="spam-note"><strong>Don't miss our emails.</strong> After you send this, we'll email you. If you don't see it, check your <strong>Spam / Junk</strong> folder and tap <strong>"Not spam"</strong>.</p>
-      <button type="submit" class="btn btn-full" id="submit-btn">Submit Request</button>
+      <button type="submit" class="btn btn-full" id="submit-btn">Send Request</button>
+      <p class="after-note">We'll email you to confirm. Not there? Check <strong>Spam / Junk</strong> and tap <strong>Not spam</strong>.</p>
     </form>
 
     <!-- Shows after a booking is sent -->
@@ -358,6 +366,6 @@
 </footer>
 
 <a href="#book" class="sticky-book" id="sticky-book">Request a Booking</a>
-<script src="script.js?v=2.2"></script>
+<script src="script.js?v=2.4"></script>
 </body>
 </html>
