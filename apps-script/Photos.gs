@@ -86,3 +86,34 @@ function familyList_() {
   cache.put('family2', JSON.stringify(people), 300);
   return people;
 }
+
+
+/** Drag-and-drop section photos (v2 site): Drive folder "Tails From Home - Section Photos" with folders
+ *  "1 Top...", "2 About Us", "3 Services", "4 Booking". The newest photo in each folder shows in that spot. */
+function sectionList_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('sections1');
+  if (hit) return JSON.parse(hit);
+  const out = {};
+  const roots = DriveApp.getFoldersByName('Tails From Home - Section Photos');
+  while (roots.hasNext()) {
+    const root = roots.next();
+    if (root.isTrashed()) continue;
+    // "Anyone with the link can VIEW" is needed so the website can show the pictures.
+    if (root.getSharingAccess() !== DriveApp.Access.ANYONE_WITH_LINK) root.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    const subs = root.getFolders();
+    while (subs.hasNext()) {
+      const sub = subs.next(), slot = sub.getName().charAt(0), files = sub.getFiles();
+      let best = null;
+      while (files.hasNext()) {
+        const f = files.next();
+        if (String(f.getMimeType()).indexOf('image/') !== 0) continue;
+        if (!best || f.getLastUpdated() > best.getLastUpdated()) best = f;
+      }
+      if (best && '1234'.indexOf(slot) >= 0) out[slot] = best.getId();
+    }
+    break;
+  }
+  cache.put('sections1', JSON.stringify(out), 300);
+  return out;
+}

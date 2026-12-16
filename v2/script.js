@@ -560,7 +560,7 @@ function meetText() { return form.elements.meet_and_greet.value; }
     li.prepend(pic);
   }
   people = people.filter(p => !p.dog);
-  if (!people.length) return;   // no photos yet: keep the dog photo
+  if (!people.length) return;   // no photos yet
   const img = document.createElement('img'), name = document.createElement('h3'), about = document.createElement('p'), dots = document.createElement('div');
   dots.className = 'dots';
   let i = 0, timer;
@@ -573,7 +573,6 @@ function meetText() { return form.elements.meet_and_greet.value; }
   const start = () => { clearInterval(timer); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => show((i + 1) % people.length), 4500); };
   people.forEach((p, k) => { const d = document.createElement('button'); d.type = 'button'; d.setAttribute('aria-label', p.name); d.onclick = () => { show(k); start(); }; dots.append(d); });
   box.append(img, name, about, dots);
-  box.nextElementSibling.hidden = true;
   box.hidden = false;
   document.querySelectorAll('#family .names span').forEach(tag => {   // little face next to each name; tap to jump to them
     const k = people.findIndex(p => p.name === tag.textContent);
@@ -584,4 +583,19 @@ function meetText() { return form.elements.meet_and_greet.value; }
     tag.replaceChildren(go);
   });
   show(0); start();
+})();
+
+// v2.8: drag-and-drop section photos (Drive folder "Tails From Home - Section Photos"). Empty folder = the box stays.
+(async () => {
+  if (!isConnected()) return;
+  let slots = {};
+  try { slots = (await (await fetch(SCRIPT_URL + '?sections=1')).json()).slots || {}; } catch (err) { return; }
+  document.querySelectorAll('[data-slot]').forEach(box => {
+    const id = slots[box.dataset.slot];
+    if (!id || !/^[\w-]+$/.test(id)) return;
+    const img = new Image();
+    img.alt = box.textContent.replace(/coming soon$/, '').trim();
+    img.onload = () => { box.replaceChildren(img); box.classList.remove('slot'); };
+    img.src = 'https://drive.google.com/thumbnail?id=' + id + '&sz=w1200';
+  });
 })();

@@ -782,3 +782,9 @@ h2, .section h2 { font-size: clamp(2.2rem, 4vw, 3.3rem); text-align: left; line-
 .photo blockquote { margin: 0 0 8px; font: italic 600 1.25rem/1.4 var(--serif); color: var(--navy); }
 .photo figcaption span { display: block; font: 700 .72rem var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
 .gallery-grid.carousel { align-items: flex-start; }
+
+/* v2.8: empty photo boxes, filled from Google Drive */
+.split-photo.slot { aspect-ratio: 4 / 5; }
+.slot { display: flex; align-items: center; justify-content: center; background: #e9e0cd; border-radius: 4px; text-align: center; padding: 24px; }
+.slot span { font: 600 1.25rem var(--serif); color: var(--navy); }
+.slot small { display: block; font: 400 .9rem var(--sans); color: var(--muted); }

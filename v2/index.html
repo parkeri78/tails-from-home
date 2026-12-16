@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Lato:wght@400;700&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
-<link rel="stylesheet" href="style.css?v=2.7">
+<link rel="stylesheet" href="style.css?v=2.8">
 </head>
 <body>
 
@@ -33,7 +33,7 @@
         <span class="brand-bottom">HOME</span>
       </span>
     </a>
-    <span class="site-ver">v2.7</span>
+    <span class="site-ver">v2.8</span>
     <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="main-nav"><span class="menu-icon" aria-hidden="true"></span><span>Menu</span></button>
     <nav id="main-nav">
       <a href="#services">Services &amp; Prices</a>
@@ -51,13 +51,13 @@
     <p class="hero-sub">Walks, drop-in visits, overnight sitting and home care, from our family to yours. Your pet gets our full attention, and you get updates the whole time.</p>
     <a href="#book" class="btn">Request a Booking</a>
   </div>
-  <div class="hero-photo"><img class="" src="photos/top.jpg?v=2.7" alt="Two happy dogs cuddled on a lap on a garden bench"></div>
+  <div class="hero-photo slot" data-slot="1"><span>Top photo: our dogs, our house<small>coming soon</small></span></div>
 </section>
 
 <!-- ============ ABOUT ============ -->
 <section id="about" class="section">
   <div class="wrap split">
-    <div class="split-photo"><img class="" src="photos/about.jpg?v=2.7" alt="Dogs and a cat resting together on a couch"></div>
+    <div class="split-photo slot" data-slot="2"><span>About Us photo<small>coming soon</small></span></div>
     <div>
       <p class="eyebrow">About us</p>
       <h2>Cared for like one of our own.</h2>
@@ -72,7 +72,7 @@
     <div class="split-head">
       <p class="eyebrow">Services</p>
       <h2>Pet care, in your home or ours.</h2>
-      <div class="split-photo"><img class="" src="photos/services.jpg?v=2.7" alt="A fluffy dog relaxing on a white sofa"></div>
+      <div class="split-photo slot" data-slot="3"><span>Services photo<small>coming soon</small></span></div>
     </div>
     <ul class="rows">
         <li><div><h3>Overnight Sitting</h3><p>We stay at your home so your pet keeps their routine and stays calm.</p></div><span class="price">$65 / night</span></li>
@@ -169,7 +169,6 @@
       <p class="names"><span data-i="M">Mimi</span><span data-i="H">Hisa</span><span data-i="G">Grace</span><span data-i="G">Griffin</span><span data-i="P">Parker</span></p>
     </div>
     <div class="people" id="people" hidden aria-live="polite"></div>
-    <div class="split-photo"><img class="" src="photos/booking.jpg?v=2.7" alt="Two small dogs curled up on an armchair"></div>
   </div>
   <div class="wrap our-dogs">
     <h3>And our two dogs</h3>
@@ -187,6 +186,7 @@
       <p class="eyebrow">Booking</p>
       <h2>Request a stay.</h2>
       <p class="lead">Takes about two minutes. We'll reply to confirm.</p>
+      <div class="split-photo slot" data-slot="4"><span>Booking photo<small>coming soon</small></span></div>
     </div>
 
     <!-- Sends to our Google Sheet through Google Apps Script. Setup steps: apps-script/SETUP.md -->
@@ -366,6 +366,6 @@
 </footer>
 
 <a href="#book" class="sticky-book" id="sticky-book">Request a Booking</a>
-<script src="script.js?v=2.7"></script>
+<script src="script.js?v=2.8"></script>
 </body>
 </html>
