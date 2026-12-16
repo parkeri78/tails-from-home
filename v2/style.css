@@ -608,3 +608,19 @@ h1, h2, h3 { font-weight: 700; }
   .lookup-row .btn { flex: 1 1 100%; }
 }
 .book-head .split-photo { margin-top: 24px; }
+
+/* v4.3: first phone screen shows photo, headline and button together */
+.head-book { display: none; }
+.hero .hero-sub { margin-left: 0; }
+.hero-trust { margin: 18px 0 0; font-size: .95rem; opacity: .85; color: var(--cream); }
+.site-footer .site-ver { position: static; transform: none; margin: 0 0 0 6px; padding: 0; font-size: inherit; }
+@media (max-width: 640px) {
+  .head-book { display: inline-flex; align-items: center; min-height: 44px; margin-left: auto; padding: 0 18px; border-radius: 999px; background: var(--navy); color: #fff; font-weight: 700; text-decoration: none; }
+  .hero .hero-photo { height: 36vh; min-height: 230px; aspect-ratio: auto; }
+  .hero .hero-text { display: flex; flex-direction: column; padding-top: 24px; }
+  .hero .hero-text h1 { margin-bottom: 20px; }
+  .hero .hero-text .btn { order: 1; align-self: stretch; text-align: center; margin: 0 0 14px; }
+  .hero .hero-trust { order: 2; margin: 0 0 16px; text-align: center; }
+  .hero .hero-text .hero-sub { order: 3; margin: 0; }
+  .split-photo.slot { height: 260px; min-height: 0; aspect-ratio: auto; }
+}
