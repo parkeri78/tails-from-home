@@ -846,7 +846,7 @@ async function send(task, details = {}) {
   const mySeq = quiet ? seq : ++seq;   // a tap by the person wins over an older background refresh   // quiet = automatic refresh: no messages, no redraw unless something changed
   let same = false;
   const code = $('code').value.trim();
-  if (!code) { $('code-box').hidden = false; $('status').textContent = 'Type the family passcode ( ).'; return; }
+  if (!code) { $('code-box').hidden = false; $('status').textContent = 'Type the family passcode.'; return; }
   if (!quiet) { busy = true; $('status').textContent = 'One moment...'; draw(); }   // background refreshes never lock the buttons
   try {
     const ask = () => fetch(SCRIPT_URL, { method: 'POST', signal: AbortSignal.timeout(25000), headers: { 'Content-Type': 'text/plain' },

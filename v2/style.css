@@ -1,7 +1,7 @@
 /* =========================================================
    Tails From Home: colors + fonts match the thank-you card
    ========================================================= */
-:root { --navy: #1b3357; --navy-dark: #132744; --cream: #f7f0e3; --cream-dark: #efe4d0; --accent: #85501f; --accent-light: #f3e6d6; --paw: #9c6334; --text: #2a2a2a; --muted: #5d5a54; --serif: 'Times New Roman', Tinos, Times, serif; --sans: var(--serif); }
+:root { --navy: #1b3357; --navy-dark: #132744; --cream: #f7f0e3; --cream-dark: #efe4d0; --accent: #85501f; --accent-light: #f3e6d6; --paw: #9c6334; --text: #2a2a2a; --muted: #5d5a54; --serif: 'Cormorant Garamond', Georgia, serif; --sans: 'Lato', -apple-system, sans-serif; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
@@ -526,7 +526,7 @@ h2, .section h2 { font-size: clamp(2.2rem, 4vw, 3.3rem); text-align: left; line-
 .booking-form .choice-grid.two .choice span br { display: none; }
 .booking-form .choice-grid.two .choice span small { display: block; font: 400 .85rem var(--sans); }
 .booking-form #meet-when .hint { font: italic 600 1.2rem var(--serif); color: var(--navy); margin: 0; }
-.btn-full, .booking-form .btn-full, .hero .btn, .sticky-book { font: 600 1.4rem var(--serif); letter-spacing: .01em; }
+.btn-full, .booking-form .btn-full, .hero .btn, .sticky-book { font: 700 1.05rem var(--sans); letter-spacing: .01em; }
 
 /* reviews under pet photos */
 .photo figcaption { text-align: left; margin-top: 14px; }
@@ -540,14 +540,15 @@ h2, .section h2 { font-size: clamp(2.2rem, 4vw, 3.3rem); text-align: left; line-
 .slot span { font: 600 1.25rem var(--serif); color: var(--navy); }
 .slot small { display: block; font: 400 .9rem var(--sans); color: var(--muted); }
 
-/* v2.9: one font (Times New Roman) on every piece of text. Times runs small, so sizes go up a notch. */
-html { font-size: 17.5px; }
-button, input, select, textarea, optgroup { font-family: var(--serif); }
+/* v4: brand fonts (same as the card maker): Cormorant headings, Lato for everything else */
+html { font-size: 17px; }
+button, input, select, textarea, optgroup { font-family: var(--sans); }
+h1, h2, h3 { font-weight: 700; }
 
 /* v2.9: plain menu (no pill, icon or arrows) */
 @media (max-width: 640px) {
-  .menu-btn { background: var(--navy); color: #fff; border-radius: 10px; padding: 12px 18px; font: 700 1.15rem/1 var(--serif); min-height: 46px; box-shadow: 0 3px 10px #1b335740; }
-  .menu-btn .menu-icon, .menu-btn .menu-icon::before, .menu-btn .menu-icon::after { background: #fff; }
+  .menu-btn { background: transparent; color: var(--navy); border: 1.5px solid var(--navy); border-radius: 999px; padding: 10px 18px; font: 700 .95rem/1 var(--sans); min-height: 44px; }
+  .menu-btn .menu-icon, .menu-btn .menu-icon::before, .menu-btn .menu-icon::after { background: var(--navy); height: 2px; }
   .menu-btn[aria-expanded="true"] .menu-icon { background: transparent; }
   .site-header nav { background: #fcfaf6; border-top: 1px solid #e8e1d3; box-shadow: 0 16px 24px rgba(0,0,0,.12); padding: 4px 24px 14px; }
   .site-header nav.open { animation: none; }
@@ -579,3 +580,29 @@ button, input, select, textarea, optgroup { font-family: var(--serif); }
 /* v3.2: spam check shows on the last booking step */
 .human-check { margin: 12px 0; }
 .human-check.off { display: none; }
+
+/* v4: a photo box stays hidden until its photo arrives (no empty "coming soon" boxes) */
+.slot { display: none; }
+.split:has(> .slot) { grid-template-columns: 1fr; }
+.split:has(> .slot) > div { max-width: 640px; }
+/* v4: with no top photo yet, the top of the page is one solid navy block */
+.hero:has(> .hero-photo.slot) { grid-template-columns: 1fr; min-height: 0; background: var(--navy); }
+.hero:has(> .hero-photo.slot) .hero-text { max-width: 760px; margin: 0 auto; padding: 72px 24px 80px; text-align: center; }
+.hero:has(> .hero-photo.slot) h1 { color: var(--cream); }
+.hero:has(> .hero-photo.slot) :is(h1 em, .eyebrow) { color: #e0b88a; }
+.hero:has(> .hero-photo.slot) .hero-sub { color: var(--cream); margin-left: auto; margin-right: auto; }
+.hero:has(> .hero-photo.slot) .btn { background: var(--cream); border-color: var(--cream); color: var(--navy); border-radius: 999px; }
+/* v4: no pale strip under the footer on phones */
+@media (max-width: 640px) {
+  body { padding-bottom: 0; }
+  .site-footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+/* v4: a dog with no photo yet gets a soft square with its name's spot, so the pair stays even */
+.our-dogs li:not(:has(img))::before { content: '\1F43E'; display: grid; place-items: center; aspect-ratio: 1; margin-bottom: 12px; background: #e9e0cd; border-radius: 4px; font-size: 3rem; }
+/* v4: laptop: the look-up boxes wrap neatly and the button gets its own line */
+@media (min-width: 641px) {
+  .lookup-row { flex-wrap: wrap; }
+  .lookup-row #country { flex: 0 0 110px; width: 110px; }
+  .lookup-row input { flex: 1 1 140px; min-width: 0; width: 0; }
+  .lookup-row .btn { flex: 1 1 100%; }
+}

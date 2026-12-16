@@ -6,26 +6,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <link rel="manifest" href="family.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#0d2845">
+<meta name="theme-color" content="#111c2e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tails Family">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="robots" content="noindex">  <!-- asks Google not to list this family tool -->
 <title>Family Schedule | Tails From Home</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 /* v2 schedule: iOS shapes, Tails From Home colors, same font as the v2 booking site.
    Colors live here once; dark mode only swaps these. */
 :root {
   color-scheme: light dark;
-  --bg: #f2f2f7; --card: #fff; --fill: #e9e9ee; --line: #dcdce1; --text: #1c1c1e; --muted: #6d6d72;
+  --bg: #f7f0e3; --card: #fff; --fill: #f1eadc; --line: #e6dcc8; --text: #1b2333; --muted: #6b665c;
   --navy: #1b3357; --on-navy: #fff; --caramel: #85501f;
   --green: #47663a; --green-soft: #e5efdf; --red: #b3261e; --red-soft: #fde8e7; --navy-soft: #e6edf7;
-  --font: 'Times New Roman', Tinos, Times, serif;
+  --font: 'Lato', -apple-system, BlinkMacSystemFont, sans-serif;
+  --head: 'Cormorant Garamond', Georgia, serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #000; --card: #1c1c1e; --fill: #2c2c2e; --line: #38383a; --text: #f4efe6; --muted: #a5a29a;
+    --bg: #111c2e; --card: #1a2840; --fill: #24344f; --line: #31415d; --text: #f7f0e3; --muted: #b4bccb;
     --navy: #a9c6ee; --on-navy: #0d1a2e; --caramel: #d9a06a;
     --green: #9cc088; --green-soft: #223019; --red: #ff8a80; --red-soft: #3a1c1a; --navy-soft: #1f2c42;
   }
@@ -36,9 +38,10 @@
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 html, body { overscroll-behavior: none; touch-action: pan-x pan-y; }   /* two fingers = month / week, not page zoom */
-body { margin: 0; background: var(--bg); color: var(--text); font: 18px/1.35 var(--font); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.4 var(--font); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
 main { max-width: 640px; margin: 0 auto; padding: 4px 10px 24px; }
-h1, h2, h3 { font-family: var(--font); line-height: 1.15; color: var(--text); }
+h1, h2, h3, .topbar .bartitle { font-family: var(--head); font-weight: 700; line-height: 1.15; color: var(--text); }
+h2, .topbar .bartitle { color: var(--navy); }
 h2 { font-size: 1.45rem; margin: 18px 4px 8px; }
 h3 { font-size: 1.15rem; margin: 10px 0 6px; }
 .small { font-size: .95rem; color: var(--muted); margin: 4px 4px 8px; }
@@ -73,10 +76,10 @@ input[type=checkbox] { width: 26px; height: 26px; margin: 0; flex: none; accent-
 /* ---------- Top bar + menu ---------- */
 .topwrap { position: sticky; top: 0; z-index: 25; background: var(--bg); padding: 4px 0; }
 .topbar { display: flex; align-items: center; gap: 6px; }
-.topbar .bartitle { flex: 1; min-width: 0; white-space: nowrap; font-size: 1.35rem; padding-left: 4px; }
-.topbar .bartitle[data-v]::after { content: attr(data-v); display: block; font-size: .65rem; font-weight: 400; opacity: .5; }
+.topbar .bartitle { flex: 1; min-width: 0; white-space: nowrap; font-size: 1.6rem; padding-left: 4px; }
+.topbar .bartitle[data-v]::after { content: attr(data-v); display: block; font: 400 .65rem var(--font); font-weight: 400; opacity: .5; }
 .topbar .navbtn { padding: 0 16px; font-size: 1.3rem; background: transparent; }
-.topbar .hamb { position: relative; font-size: 1.1rem; padding: 0 14px; white-space: nowrap; }
+.topbar .hamb { position: relative; font-size: .95rem; padding: 0 16px; white-space: nowrap; background: transparent; color: var(--navy); border: 1.5px solid var(--navy); border-radius: 999px; }
 .badge { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #ff3b30; color: #fff; font-size: .75rem; line-height: 20px; text-align: center; }
 .menupanel { display: grid; gap: 6px; margin-top: 6px; padding: 8px; border-radius: 14px; background: var(--card); box-shadow: 0 6px 24px #0004; }
 .menupanel button { position: relative; text-align: left; }
@@ -270,7 +273,7 @@ main:has(.daybox.sheet) { padding-bottom: 68vh; }
 <script>
 // Same web address as in script.js
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
-const VER = 'v3.4';
+const VER = 'v4.1';
 const ABBR = { Mimi: 'M', Parker: 'P', Grace: 'Gr', Hisa: 'Hi', Griffin: 'Gf' };
 const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
 const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
@@ -391,7 +394,7 @@ async function send(task, details = {}) {
   const mySeq = quiet ? seq : ++seq;   // a tap by the person wins over an older background refresh   // quiet = automatic refresh: no messages, no redraw unless something changed
   let same = false;
   const code = $('code').value.trim();
-  if (!code) { $('code-box').hidden = false; $('status').textContent = 'Type the family passcode ( ).'; return; }
+  if (!code) { $('code-box').hidden = false; $('status').textContent = 'Type the family passcode.'; return; }
   if (!quiet) { busy = true; $('status').textContent = 'One moment...'; draw(); }   // background refreshes never lock the buttons
   try {
     const ask = () => fetch(SCRIPT_URL, { method: 'POST', signal: AbortSignal.timeout(25000), headers: { 'Content-Type': 'text/plain' },
@@ -678,7 +681,7 @@ function menuBar(extras, withX) {
   if (menuOpen) {
     const m = make('div', '', 'menupanel');
     m.append($('who-box'));
-    [['cal', '📅  Calendar', 0], ['easy', '🐾  Jobs', menuBadge], ['card', '✉️  Card maker', 0]].forEach(([id, label, n]) => {
+    [['cal', 'Calendar', 0], ['easy', 'Jobs', menuBadge], ['card', 'Card maker', 0]].forEach(([id, label, n]) => {
       const b = make('button', label, view === id ? 'on' : 'plain');
       if (n) b.append(make('b', n > 9 ? '9+' : String(n), 'badge'));
       b.addEventListener('click', () => { if (id === 'card') { location.href = 'card.html'; return; } view = id; picking = null; screen = 'stays'; menuOpen = false; draw(); window.scrollTo(0, 0); });
