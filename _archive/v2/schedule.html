@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="family.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tails Family">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="robots" content="noindex">  <!-- asks Google not to list this family tool -->
+<title>Family Schedule | Tails From Home</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<style>
+/* iPhone first. iOS shapes, Tails From Home colors. Colors live here once; dark mode only swaps them. */
+:root {
+  color-scheme: light dark;
+  --bg: #f2f2f7; --card: #fff; --fill: #ececf1; --line: #dcdce1; --text: #1c1c1e; --muted: #62626a;
+  --navy: #1b3357; --on-navy: #fff; --caramel: #8a5322; --open: #b3261e; --open-soft: #fdeceb; --ok: #2f6b3a; --ok-soft: #e6f1e7;
+  --bar: #ffffffeb; --shade: #0006;
+  --font: 'Lato', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --head: 'Cormorant Garamond', Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000; --card: #1c1c1e; --fill: #2c2c2e; --line: #38383a; --text: #f4f4f6; --muted: #a1a1a8;
+    --navy: #a9c6ee; --on-navy: #0d1a2e; --caramel: #dca571; --open: #ff8a80; --open-soft: #3a1c1a; --ok: #9cd08a; --ok-soft: #1d2d1a;
+    --bar: #161618eb; --shade: #000a;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.35 var(--font); }
+body.locked { overflow: hidden; }
+main { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 96px); }
+h1, h2 { font-family: var(--head); font-weight: 700; color: var(--navy); line-height: 1.1; margin: 0; }
+h1 { font-size: 2.25rem; }
+h2 { font-size: 1.4rem; margin: 26px 4px 8px; }
+button { font: 700 1rem var(--font); color: var(--navy); background: none; border: 0; padding: 0; margin: 0; min-height: 44px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:active { opacity: .6; }
+button:disabled { opacity: .4; cursor: default; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+.muted { color: var(--muted); }
+.empty { color: var(--muted); text-align: center; padding: 28px 12px; margin: 0; }
+
+/* Top of a screen */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; margin-bottom: 8px; }
+.me { position: relative; width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 700; color: #fff; }
+.me select { position: absolute; inset: 0; opacity: 0; width: 100%; font-size: 16px; }
+.back { display: flex; align-items: center; gap: 4px; font-size: 1.05rem; padding-right: 16px; }
+
+/* Calendar */
+.cal { background: var(--card); border-radius: 14px; padding: 4px 6px 8px; }
+.calhead { display: flex; align-items: center; }
+.calhead strong { flex: 1; padding-left: 8px; font-size: 1.05rem; }
+.calhead button { width: 48px; font-size: 1.6rem; font-weight: 400; }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.dow { text-align: center; font-size: .75rem; color: var(--muted); padding: 2px 0 4px; }
+.day { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 52px; padding: 2px 0; color: var(--text); font-weight: 400; border-radius: 10px; }
+.day .n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; }
+.day.today .n { background: #ff3b30; color: #fff; font-weight: 700; }
+.day.sel { background: var(--fill); }
+.day .bar { width: 100%; height: 6px; }
+.day .more { font-size: .7rem; line-height: 1; }
+.day .bar.L { border-radius: 3px 0 0 3px; margin-left: 4px; width: calc(100% - 4px); align-self: flex-end; }
+.day .bar.R { border-radius: 0 3px 3px 0; width: calc(100% - 4px); align-self: flex-start; }
+.day .bar.L.R { border-radius: 3px; width: calc(100% - 8px); align-self: center; margin: 0; }
+.day .bar.open { border: 1.5px dashed var(--open); height: 7px; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 6px 0; font-size: .85rem; color: var(--muted); }
+.key span { display: flex; align-items: center; gap: 5px; }
+.key i { width: 10px; height: 10px; border-radius: 50%; }
+.key i.open { border-radius: 2px; border: 1.5px dashed var(--open); }
+
+/* Lists */
+.list { background: var(--card); border-radius: 14px; overflow: hidden; }
+.row { display: block; width: 100%; text-align: left; color: var(--text); font-weight: 400; padding: 12px 34px 14px 16px; position: relative; }
+.row + .row { border-top: 1px solid var(--line); }
+.row::after { content: '›'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 1.5rem; color: var(--muted); }
+.row b { display: block; font-size: 1.1rem; }
+.sub { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: .95rem; margin: 1px 0 8px; }
+.need { color: var(--open); font-weight: 700; white-space: nowrap; }
+.good { color: var(--ok); font-weight: 700; white-space: nowrap; }
+.tag { display: inline-block; font-size: .8rem; font-weight: 700; color: var(--caramel); margin-bottom: 2px; }
+
+/* The coverage strip: one box per day, in the sitter's color. Empty = nobody yet. */
+.strip { display: flex; gap: 3px; }
+.strip i { flex: 1; min-width: 0; height: 22px; border-radius: 6px; display: grid; place-items: center; font: 700 .75rem var(--font); font-style: normal; color: #fff; overflow: hidden; }
+.strip i.open { background: var(--open-soft); border: 1.5px dashed var(--open); color: var(--open); }
+.boxes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.box { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 56px; border-radius: 12px; color: #fff; font-weight: 400; border: 2px solid transparent; line-height: 1.1; }
+.box small { font-size: .7rem; white-space: pre-line; text-align: center; }
+.box b { font-size: 1.15rem; }
+.box.open { background: var(--open-soft); border: 2px dashed var(--open); color: var(--open); }
+.box.picked { border: 3px solid; font-weight: 700; }   /* picked but not saved yet: outlined, not filled */
+.box:disabled { opacity: 1; }
+.hint, .card p.hint { font-size: .9rem; color: var(--muted); margin: 10px 4px 0; }
+
+/* One stay */
+.facts { margin: 14px 0 0; padding: 0; background: var(--card); border-radius: 14px; }
+.facts div { display: flex; gap: 12px; padding: 11px 16px; }
+.facts div + div { border-top: 1px solid var(--line); }
+.facts dt { width: 74px; flex: none; color: var(--muted); }
+.facts dd { margin: 0; flex: 1; white-space: pre-line; overflow-wrap: anywhere; }
+.actions { display: grid; gap: 8px; margin-top: 16px; }
+.btn { display: block; width: 100%; min-height: 50px; border-radius: 14px; background: var(--fill); }
+.btn.main { background: var(--navy); color: var(--on-navy); font-size: 1.1rem; }
+.btn.red { background: none; color: var(--open); }
+.card .btn { background: var(--fill); }
+.card .btn.main { background: var(--navy); }
+.drow { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 16px; color: var(--text); font-weight: 400; min-height: 60px; }
+.drow .when { width: 62px; flex: none; }
+.drow .when b { display: block; }
+.drow .when small { color: var(--muted); }
+.drow .who { flex: 1; min-width: 0; }
+.drow .who span { display: flex; align-items: center; gap: 6px; }
+.drow .who i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.chev { color: var(--muted); font-size: 1.3rem; transition: transform .2s; }
+.drow[aria-expanded=true] .chev { transform: rotate(90deg); }
+.day-item + .day-item { border-top: 1px solid var(--line); }
+.editor { padding: 0 16px 14px; }
+.blk { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.blk button { color: var(--open); }
+.hours { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.hours select { flex: 1; min-width: 0; }
+.hours button { width: 36px; color: var(--muted); }
+select, input { font: 700 16px var(--font); color: var(--text); background: var(--fill); border: 0; border-radius: 10px; padding: 11px 10px; }
+
+.card { background: var(--card); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+.card p { margin: 0 0 10px; }
+
+/* Bottom tab bar */
+nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; background: var(--bar); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid var(--line); padding: 4px 0 env(safe-area-inset-bottom); }
+nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 52px; color: var(--muted); font-size: .75rem; position: relative; }
+nav button[aria-current=page] { color: var(--navy); }
+nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+nav em { position: absolute; top: 2px; left: calc(50% + 8px); min-width: 18px; padding: 0 5px; border-radius: 9px; background: #ff3b30; color: #fff; font: 700 .7rem/18px var(--font); }
+
+/* Bottom sheet (questions) and pop-up message */
+.shade { position: fixed; inset: 0; z-index: 40; background: var(--shade); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 560px; max-height: 85vh; overflow-y: auto; background: var(--card); border-radius: 20px 20px 0 0; padding: 20px 16px calc(env(safe-area-inset-bottom) + 14px); animation: up .22s ease-out; }
+.sheet h2 { margin: 0 0 8px; }
+.sheet p { margin: 0 0 14px; white-space: pre-line; }
+.sheet .btn { margin-top: 8px; }
+.pick { display: flex; align-items: center; justify-content: space-between; width: 100%; color: var(--text); font-weight: 400; border-top: 1px solid var(--line); }
+.pick span:last-child { color: var(--navy); font-weight: 700; }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } .chev { transition: none; } }
+#status { position: fixed; left: 16px; right: 16px; max-width: 528px; margin: 0 auto; top: calc(env(safe-area-inset-top) + 8px); z-index: 50; padding: 12px 14px; border-radius: 12px; background: #2c2c2e; color: #fff; font-weight: 700; text-align: center; opacity: 0; pointer-events: none; transition: opacity .3s; }
+#status.show { opacity: 1; }
+
+/* Passcode */
+#code-box { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 24px; }
+#code-box > * { width: 100%; max-width: 340px; margin: 0 auto; }
+#code-box h1 { text-align: center; margin-bottom: 8px; }
+#code { display: block; font-size: 20px; text-align: center; padding: 14px; background: var(--card); margin-top: 6px; width: 100%; }
+</style>
+</head>
+<body>
+
+<div id="code-box" hidden>
+  <h1>Tails From Home</h1>
+  <label>Family passcode <input id="code" type="password" maxlength="60" autocomplete="current-password"></label>
+  <button id="gate-go" class="btn main">Open</button>
+</div>
+<main id="screen"></main>
+<nav id="tabs" hidden></nav>
+<p id="status" aria-live="polite"></p>
+
+<script>
+// Same web address as in script.js
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
+const SITTERS = ['Mimi', 'Parker', 'Grace', 'Hisa', 'Griffin'];
+// One color per person (same in Google Calendar)
+const COLORS = { Mimi: '#1f6feb', Parker: '#178a37', Grace: '#d63384', Hisa: '#7c3aed', Griffin: '#c96f00' };
+const CODE_KEY = 'tfh-card-code', SITTER_KEY = 'tfh-card-sitter';
+const PROBLEMS = {
+  'bad code': 'Wrong passcode. Check it and try again.',
+  'bad time': 'Those hours are not allowed. Try again.',
+  'wait': 'The family was already asked a few minutes ago. Try again later.',
+  'nothing open': 'Every day already has someone.',
+  'locked': 'Too many wrong passcodes. Try again in an hour.',
+  'not set up': "The family passcode isn't set up in Apps Script yet.",
+  'taken': 'Someone else just took that time.',
+  'busy': 'You are already on another job at that time.',
+  'pick your name': 'Pick your name first.',
+  'no booking email': "There's no good email on this booking. Fix it in the Bookings tab.",
+  'list changed': 'That job changed. The list is now up to date.'
+};
+const DONE = {
+  yes: 'Saved. You are on it.', plan: 'Saved your hours.', drop: 'Removed. If it was covered, the family was emailed.',
+  dropall: 'You are off this job. The family was emailed.', help: 'Family emailed.', offeryes: 'You are on the new days.',
+  offerno: 'OK. The family was emailed to find someone.', cantdo: 'Client emailed. The stay moved to Cancelled.'
+};
+
+const $ = id => document.getElementById(id);
+let jobs = [], busy = false, unlocked = false, me = '', code = '', failed = '';   // failed = why the first load did not work
+let tab = location.hash === '#easy' ? 'jobs' : 'schedule';
+let openKey = '', openDay = '', slots = null, skip = {};   // the open stay, its open day, the hours being edited, days un-ticked
+let month = new Date(new Date().getFullYear(), new Date().getMonth(), 1), selDay = '';
+
+// Make a piece of the page. Text goes in as plain text, so nothing from the sheet can run as code.
+function make(tag, className, ...kids) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  el.append(...kids.filter(k => k !== null && k !== undefined && k !== false && k !== ''));
+  return el;
+}
+function btn(className, text, onTap, off) {
+  const b = make('button', className, text);
+  b.type = 'button'; b.disabled = Boolean(off);
+  b.addEventListener('click', onTap);
+  return b;
+}
+
+// ---------- Dates and hours ----------
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const date = t => { const [y, m, d] = t.split('-').map(Number); return new Date(y, m - 1, d); };
+const fmt = (t, o) => date(t).toLocaleDateString('en-US', o);
+const niceDate = t => fmt(t, { weekday: 'short', month: 'short', day: 'numeric' });
+function shortRange(a, b) {   // "Dec 20-22" or "Dec 30 - Jan 2"
+  const x = fmt(a, { month: 'short', day: 'numeric' });
+  if (a === b) return x;
+  return a.slice(0, 7) === b.slice(0, 7) ? x + '-' + date(b).getDate() : x + ' - ' + fmt(b, { month: 'short', day: 'numeric' });
+}
+const clock = m => { const t = m % 1440, h = Math.floor(t / 60), min = t % 60; return (h % 12 || 12) + (min ? ':' + String(min).padStart(2, '0') : '') + ' ' + (h < 12 ? 'AM' : 'PM'); };
+const span = (f, t) => clock(f) + ' – ' + (t === 1440 ? 'midnight' : clock(t) + (t > 1440 ? ' (next day)' : ''));
+// The usual hours for "Yes" (same rule the server uses): 6 AM to midnight, or the client's arrive / leave time
+function usualHours(job, day) {
+  let f = 360, t = 1440;
+  if (day === job.start && job.arrive != null) f = job.arrive;
+  if (day === job.end && job.leave != null) t = job.leave;
+  if (t <= f) t = f + 180;
+  return [f, t];
+}
+function wish(job, day) {   // what the client asked for that day
+  const a = day === job.start && job.arrive != null, l = day === job.end && job.leave != null;
+  return a && l ? clock(job.arrive) + ' to ' + clock(job.leave) : a ? 'Arrive ' + clock(job.arrive) : l ? 'Leave ' + clock(job.leave) : 'All day';
+}
+
+// ---------- Who is on what ----------
+const live = () => jobs.filter(j => !j.cancelled).sort((a, b) => a.start.localeCompare(b.start));
+const openDays = job => job.days.filter(d => !d.blocks.length);
+const isMine = day => day.blocks.some(b => b.sitter === me);
+const myOffer = job => (job.offers || []).find(o => o.sitter === me);
+const moved = job => Boolean(job.was && job.was.on && Date.now() - Date.parse(job.was.on) < 4 * 86400000);   // client changed dates lately
+const fill = day => {   // one color, or stripes when two people share a day
+  const c = [...new Set(day.blocks.map(b => COLORS[b.sitter] || '#777'))];
+  return c.length < 2 ? c[0] : 'linear-gradient(90deg,' + c.map((x, i) => x + ' ' + (i * 100 / c.length) + '% ' + ((i + 1) * 100 / c.length) + '%').join(',') + ')';
+};
+const dayLabel = day => niceDate(day.date) + ': ' + (day.blocks.length ? [...new Set(day.blocks.map(b => b.sitter))].join(' and ') : 'needs someone');
+
+function strip(job) {
+  const s = make('div', 'strip');
+  s.setAttribute('role', 'img');
+  s.setAttribute('aria-label', job.days.map(dayLabel).join(', '));
+  job.days.forEach(day => {
+    const i = make('i', day.blocks.length ? '' : 'open', job.days.length <= 10 ? String(date(day.date).getDate()) : '');
+    if (day.blocks.length) i.style.background = fill(day);
+    s.append(i);
+  });
+  return s;
+}
+
+// ---------- Talk to our Google Sheet ----------
+let seq = 0;
+async function send(task, details = {}) {
+  if (busy) return;
+  const quiet = Boolean(details.quiet); delete details.quiet;   // quiet = automatic refresh: no messages, no redraw unless something changed
+  const mySeq = quiet ? seq : ++seq;                            // a tap by the person wins over an older background refresh
+  let same = false;
+  if (!code) { $('code-box').hidden = false; return; }
+  if (!me) { draw(); return; }
+  failed = '';
+  if (!quiet) { busy = true; say('One moment...'); draw(); }
+  try {
+    const ask = () => fetch(SCRIPT_URL, { method: 'POST', signal: AbortSignal.timeout(25000), headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'card', task: 'schedule-' + task, code, sitter: me, ...details }) }).then(r => r.json());
+    let data;
+    try { data = await ask(); } catch (e1) { if (task === 'list') data = await ask(); else throw e1; }   // the first try can be slow (waking up)
+    if (quiet && mySeq !== seq) return;
+    if (data.jobs) {
+      same = quiet && JSON.stringify(data.jobs) === JSON.stringify(jobs);
+      jobs = data.jobs; unlocked = true;
+      if (!quiet) slots = null;   // hours being edited start over from the new list
+      store(CODE_KEY, code); store('tfh-jobs', JSON.stringify(data.jobs));   // so the next visit shows the last list right away
+      $('code-box').hidden = true;
+      if (!quiet) {
+        let done = data.ok ? DONE[task] || '' : PROBLEMS[data.error] || "That didn't work.";
+        if (data.ok && data.auto) done = 'Every day has someone, so the client was emailed "Yes, we can do it!"';
+        if (data.ok && data.busyAsked && data.busyAsked.length) done = 'Saved. You are busy ' + data.busyAsked.map(niceDate).join(', ') + ', so the family was asked to cover.';
+        if (data.ok && data.driveNotes && data.driveNotes.length) done = (done + ' ' + data.driveNotes.join(' ')).trim();
+        if (data.conflict) done = data.conflict + '. ' + (data.ok ? 'Other days were saved.' : 'Nothing was saved.');
+        say(done);
+      }
+    } else {
+      if (data.error === 'bad code') { unlocked = false; jobs = []; $('code-box').hidden = false; }
+      if (['locked', 'not set up'].includes(data.error)) $('code-box').hidden = false;
+      failed = PROBLEMS[data.error] || "That didn't work. Try again.";
+      if (!quiet) say(failed);
+    }
+  } catch (err) {
+    failed = "Couldn't reach the schedule. Check your signal and try again.";
+    if (!quiet) say(failed);
+  }
+  if (!quiet) busy = false;
+  if (!same) draw();
+}
+function store(k, v) { try { localStorage.setItem(k, v); } catch (err) {} }
+
+let toastTimer = 0;
+function say(text) {
+  const el = $('status');
+  clearTimeout(toastTimer);
+  if (text) el.textContent = text;
+  el.classList.toggle('show', Boolean(text));
+  if (text && text !== 'One moment...') toastTimer = setTimeout(() => el.classList.remove('show'), text.length > 60 ? 7000 : 3500);
+}
+
+// ---------- Bottom sheet: every "are you sure?" ----------
+function sheet(title, ...kids) {
+  closeSheet();
+  const shade = make('div', 'shade'), box = make('div', 'sheet', make('h2', '', title), ...kids);
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', title);
+  shade.append(box);
+  shade.addEventListener('click', e => { if (e.target === shade) closeSheet(); });
+  document.body.append(shade); document.body.classList.add('locked');
+}
+function closeSheet() { document.querySelectorAll('.shade').forEach(x => x.remove()); document.body.classList.remove('locked'); }
+function confirmSheet(title, text, ok, onYes, danger) {
+  sheet(title, make('p', '', text), btn('btn ' + (danger ? 'red' : 'main'), ok, () => { closeSheet(); onYes(); }), btn('btn', 'Not now', closeSheet));
+}
+
+// ---------- Screens ----------
+function draw() {
+  const root = $('screen'), job = openKey && jobs.find(j => j.key === openKey && !j.cancelled);
+  if (openKey && !job) openKey = '';
+  root.replaceChildren();
+  $('tabs').hidden = !unlocked && Boolean(me);
+  if (!me) { $('tabs').hidden = true; drawWho(root); return; }
+  if (!unlocked) {
+    root.append(make('p', 'empty', failed || 'Loading...'));
+    if (failed) root.append(make('div', 'actions', btn('btn main', 'Try again', () => send('list'), busy), btn('btn', 'Change passcode', () => { $('code-box').hidden = false; })));
+    return;
+  }
+  if (job) drawStay(root, job); else if (tab === 'jobs') drawJobs(root); else drawSchedule(root);
+  drawTabs();
+}
+
+function drawWho(root) {
+  root.append(make('div', 'top', make('h1', '', 'Who are you?')));
+  const list = make('div', 'list');
+  SITTERS.forEach(n => list.append(btn('row', make('b', '', n), () => { me = n; store(SITTER_KEY, n); draw(); send('list'); })));
+  root.append(list);
+}
+
+function header(title) {
+  const who = make('div', 'me', me[0]);
+  who.style.background = COLORS[me];
+  const pick = make('select');
+  pick.setAttribute('aria-label', 'You are ' + me + '. Switch person.');
+  SITTERS.forEach(n => pick.add(new Option(n, n)));
+  pick.value = me;
+  pick.addEventListener('change', () => { me = pick.value; store(SITTER_KEY, me); skip = {}; draw(); send('list'); });
+  who.append(pick);
+  return make('div', 'top', make('h1', '', title), who);
+}
+
+function stayRow(job) {
+  const n = openDays(job).length;
+  const status = n ? make('span', 'need', n + (n === 1 ? ' day open' : ' days open')) : make('span', 'good', 'Covered');
+  const tag = myOffer(job) ? 'New dates: can you still do it?' : moved(job) ? 'Dates changed' : '';
+  return btn('row', make('div', '', tag && make('span', 'tag', tag), make('b', '', job.pets),
+    make('div', 'sub', make('span', '', shortRange(job.start, job.end) + ' · ' + job.client), status), strip(job)), () => openStay(job.key));
+}
+const listOf = arr => make('div', 'list', ...arr.map(stayRow));
+
+function drawSchedule(root) {
+  root.append(header('Schedule'));
+  const byDay = {};
+  live().forEach(job => job.days.forEach(day => (byDay[day.date] = byDay[day.date] || []).push({ job, day })));
+  const step = n => { month = new Date(month.getFullYear(), month.getMonth() + n, 1); selDay = ''; draw(); };
+  const prev = btn('', '‹', () => step(-1)), next = btn('', '›', () => step(1));
+  prev.setAttribute('aria-label', 'Previous month'); next.setAttribute('aria-label', 'Next month');
+  const grid = make('div', 'grid', ...['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => make('div', 'dow', d)));
+  for (let i = 0; i < month.getDay(); i++) grid.append(make('div'));
+  const count = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  // each stay keeps the same line across its days, so it reads as one bar
+  const lane = {}, ends = [];
+  live().forEach(j => { let i = ends.findIndex(e => e < j.start); if (i < 0) i = ends.length; ends[i] = j.end; lane[j.key] = i; });
+  for (let n = 1; n <= count; n++) {
+    const d = iso(new Date(month.getFullYear(), month.getMonth(), n)), here = byDay[d] || [];
+    const cell = btn('day' + (d === iso(new Date()) ? ' today' : '') + (d === selDay ? ' sel' : ''), make('span', 'n', String(n)), () => { selDay = selDay === d ? '' : d; draw(); });
+    cell.setAttribute('aria-label', niceDate(d) + (here.length ? ', ' + here.map(x => x.job.pets + (x.day.blocks.length ? '' : ' needs someone')).join(', ') : ''));
+    cell.setAttribute('aria-pressed', String(d === selDay));
+    const byLane = [];
+    here.forEach(x => { byLane[lane[x.job.key]] = x; });
+    for (let i = 0; i < Math.min(byLane.length, 3); i++) {
+      const x = byLane[i], bar = make('span', 'bar');
+      if (!x) bar.style.visibility = 'hidden';
+      else {
+        bar.className = 'bar' + (d === x.job.start ? ' L' : '') + (d === x.job.end ? ' R' : '') + (x.day.blocks.length ? '' : ' open');
+        if (x.day.blocks.length) bar.style.background = fill(x.day);
+      }
+      cell.append(bar);
+    }
+    const hidden = byLane.slice(3).filter(Boolean);
+    if (hidden.length) cell.append(make('span', 'more' + (hidden.some(x => !x.day.blocks.length) ? ' need' : ''), '+' + hidden.length));
+    grid.append(cell);
+  }
+  const key = make('div', 'key', ...SITTERS.map(n => { const dot = make('i'); dot.style.background = COLORS[n]; return make('span', '', dot, n); }), make('span', '', make('i', 'open'), 'Open'));
+  root.append(make('section', 'cal', make('div', 'calhead', make('strong', '', month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })), prev, next), grid, key));
+
+  if (selDay) {
+    const here = (byDay[selDay] || []).map(x => x.job);
+    root.append(make('h2', '', niceDate(selDay)), here.length ? listOf(here) : make('p', 'empty', 'No stays this day.'));
+  } else {
+    const all = live(), need = all.filter(j => openDays(j).length || myOffer(j)), rest = all.filter(j => !need.includes(j));
+    if (need.length) root.append(make('h2', '', 'Needs someone'), listOf(need));
+    if (rest.length) root.append(make('h2', '', 'Coming up'), listOf(rest));
+    if (!all.length) root.append(make('p', 'empty', 'No stays booked yet. New requests show up here by themselves.'));
+  }
+}
+
+function drawJobs(root) {
+  root.append(header('Jobs'));
+  // returning clients first, then by date
+  const all = live().sort((a, b) => (b.returning ? 1 : 0) - (a.returning ? 1 : 0));
+  const asks = all.filter(j => myOffer(j));
+  const rest = all.filter(j => !asks.includes(j));
+  const groups = [
+    ['Your answer needed', asks],
+    ['Help needed', rest.filter(j => openDays(j).length && j.days.some(d => d.blocks.length))],
+    ['Available jobs', rest.filter(j => openDays(j).length && !j.days.some(d => d.blocks.length))],
+    ['My jobs', rest.filter(j => !openDays(j).length && j.days.some(isMine))],
+    ['All covered', rest.filter(j => !openDays(j).length && !j.days.some(isMine))]
+  ];
+  groups.forEach(([title, list]) => { if (list.length) root.append(make('h2', '', title), listOf(list)); });
+  if (!all.length) root.append(make('p', 'empty', 'No stays booked yet. New requests show up here by themselves.'));
+
+  let cleared = [];
+  try { cleared = JSON.parse(localStorage.getItem('tfh-clear-' + me)) || []; } catch (err) {}
+  const gone = jobs.filter(x => x.cancelled && x.cancelledAt && Date.now() - x.cancelledAt < 86400000 && !cleared.includes(x.key));   // shown for 1 day
+  if (gone.length) {
+    root.append(make('h2', '', 'Cancelled'), make('div', 'card', ...gone.map(j => make('p', '', j.pets + ' (' + j.client + '), ' + shortRange(j.start, j.end))),
+      btn('btn', 'Clear', () => { store('tfh-clear-' + me, JSON.stringify(cleared.concat(gone.map(x => x.key)))); send('clearcal', { key: gone[0].key, quiet: true }); draw(); })));
+  }
+}
+
+// ---------- One stay ----------
+function openStay(key) {
+  openKey = key; openDay = ''; slots = null; skip = {};
+  try { history.pushState({ stay: key }, ''); } catch (err) {}   // so the iPhone swipe-back goes back to the list
+  draw(); window.scrollTo(0, 0);
+}
+function closeStay() { if (history.state && history.state.stay) history.back(); else { openKey = ''; draw(); } }
+window.addEventListener('popstate', () => { closeSheet(); openKey = (history.state && history.state.stay) || ''; openDay = ''; slots = null; draw(); });
+
+function drawStay(root, job) {
+  const back = btn('back', '‹ Back', closeStay);
+  root.append(make('div', 'top', back), make('h1', '', job.pets), make('p', 'muted', job.client + (job.returning ? ' · returning client' : '') + (job.accepted ? ' · confirmed' : '')));
+  const offer = myOffer(job), open = openDays(job), mine = job.days.filter(isMine);
+  const picked = open.filter(d => !skip[d.date]);
+
+  // the coverage strip, big: open days are ticked; tap one to leave it out
+  const boxes = make('div', 'boxes');
+  job.days.forEach(day => {
+    const isOpen = !day.blocks.length, on = isOpen && !skip[day.date];
+    const b = btn('box' + (isOpen ? ' open' : '') + (on ? ' picked' : ''), '', () => {
+      if (isOpen) { skip[day.date] = !skip[day.date]; draw(); }
+      else { openDay = day.date; slots = null; draw(); document.querySelector('[data-day="' + day.date + '"]').scrollIntoView({ block: 'center' }); }
+    });
+    b.append(make('small', '', fmt(day.date, { weekday: 'short' })), make('b', '', String(date(day.date).getDate())), make('small', '', on ? '✓' : isOpen ? 'open' : [...new Set(day.blocks.map(x => x.sitter.slice(0, 3)))].join('\n')));
+    if (day.blocks.length) b.style.background = fill(day);
+    if (on) { b.style.background = 'transparent'; b.style.borderColor = COLORS[me]; b.style.color = 'var(--text)'; }
+    b.setAttribute('aria-label', dayLabel(day) + (on ? ', selected' : ''));
+    if (isOpen) b.setAttribute('aria-pressed', String(on));
+    boxes.append(b);
+  });
+  root.append(make('div', 'card', boxes, open.length > 1 && make('p', 'hint', "Tap an open day to leave it out.")));
+
+  const actions = make('div', 'actions');
+  const lines = days => days.map(d => niceDate(d.date) + ': ' + span(...usualHours(job, d.date))).join('\n');
+  if (offer) {
+    actions.append(make('p', 'hint', 'The client changed dates. Can you do ' + offer.dates.map(niceDate).join(', ') + '?'),
+      btn('btn main', 'Yes, I can', () => send('offeryes', { key: job.key }), busy),
+      btn('btn', "No, I can't", () => send('offerno', { key: job.key }), busy));
+  } else if (open.length) {
+    const label = !picked.length ? 'Pick a day above' : picked.length === job.days.length && picked.length > 1 ? 'Yes, I can do all ' + picked.length + ' days'
+      : picked.length === 1 ? 'Yes, I can do ' + niceDate(picked[0].date) : 'Yes, I can do these ' + picked.length + ' days';
+    actions.append(btn('btn main', label, () => confirmSheet('Say yes?', job.pets + ' (' + job.client + ')\n' + lines(picked) + '\n\nThe client gets the yes email once every day has someone.', 'Yes, I can do it',
+      () => { skip = {}; send('yes', { key: job.key, dates: picked.map(d => d.date), who: '' }); }), busy || !picked.length));
+  }
+  root.append(actions);
+
+  const facts = make('dl', 'facts');
+  const fact = (k, v) => { if (v) facts.append(make('div', '', make('dt', '', k), make('dd', '', v))); };
+  fact('Dates', shortRange(job.start, job.end) + (moved(job) ? ' (was ' + shortRange(job.was.start, job.was.end) + ')' : ''));
+  fact('Service', String(job.services || '').replace(/&amp;/g, '&').replace(/;/g, ','));
+  fact('Notes', job.notes);
+  root.append(facts);
+
+  root.append(make('h2', '', 'Day by day'));
+  const list = make('div', 'list');
+  job.days.forEach(day => list.append(dayItem(job, day)));
+  root.append(list);
+
+  const more = make('div', 'actions');
+  if (job.days.some(d => !d.blocks.length || isMine(d))) more.append(btn('btn', 'Ask the family for help', () => helpSheet(job), busy));
+  if (mine.length) more.append(btn('btn red', "I can't do this job anymore", () => confirmSheet('Take yourself off?', 'All your days on ' + job.pets + ' (' + shortRange(job.start, job.end) + '). The family gets an email so someone else can pick them up.', 'Take me off',
+    () => send('dropall', { key: job.key }), true), busy));
+  if (!offer) more.append(btn('btn red', "We can't do this job", () => confirmSheet('Tell the client no?', 'This emails ' + job.client + ' that we cannot do ' + shortRange(job.start, job.end) + ', and moves the stay to Cancelled.', 'Email the client and cancel',
+    () => { send('cantdo', { key: job.key }); closeStay(); }, true), busy));
+  root.append(more);
+}
+
+function dayItem(job, day) {
+  const open = openDay === day.date, item = make('div', 'day-item');
+  const who = make('div', 'who');
+  if (!day.blocks.length) who.append(make('span', 'need', 'Needs someone'));
+  day.blocks.forEach(b => { const dot = make('i'); dot.style.background = COLORS[b.sitter] || '#777'; who.append(make('span', '', dot, b.sitter + ', ' + span(b.from, b.to) + (b.status === 'approved' ? '' : ' (not confirmed)'))); });
+  who.append(make('small', 'muted', wish(job, day.date)));
+  const head = btn('drow', '', () => { openDay = open ? '' : day.date; slots = null; draw(); });
+  head.append(make('div', 'when', make('b', '', fmt(day.date, { weekday: 'short' })), make('small', '', fmt(day.date, { month: 'short', day: 'numeric' }))), who, make('span', 'chev', '›'));
+  head.setAttribute('aria-expanded', String(open));
+  item.dataset.day = day.date;
+  item.append(head);
+  if (!open) return item;
+
+  const ed = make('div', 'editor');
+  day.blocks.forEach(b => {
+    const mine = b.sitter === me;
+    ed.append(make('div', 'blk', make('span', '', (mine ? 'You' : b.sitter) + ', ' + span(b.from, b.to)),
+      btn('', mine ? "I can't" : 'Remove', () => confirmSheet(mine ? 'Take yourself off?' : 'Remove ' + b.sitter + '?', niceDate(day.date) + ', ' + span(b.from, b.to) + '. An email goes out so someone else can pick it up.', mine ? 'Take me off' : 'Remove ' + b.sitter,
+        () => send('drop', { key: job.key, date: day.date, half: b.id }), true), busy)));
+  });
+  // my hours on this day (a second time is for morning + night visits)
+  if (!slots) {
+    const own = day.blocks.filter(b => b.sitter === me);
+    slots = own.length ? own.map(b => [b.from, b.to % 1440]) : [usualHours(job, day.date).map(x => x % 1440)];
+  }
+  const times = (value, set) => {
+    const s = make('select'), all = new Set([value]);
+    for (let m = 0; m < 1440; m += 15) all.add(m);
+    [...all].sort((a, b) => a - b).forEach(m => s.add(new Option(clock(m), String(m))));
+    s.value = String(value);
+    s.addEventListener('change', () => set(Number(s.value)));
+    return s;
+  };
+  slots.forEach((p, i) => {
+    const from = times(p[0], v => { p[0] = v; }), to = times(p[1], v => { p[1] = v; });
+    from.setAttribute('aria-label', 'From'); to.setAttribute('aria-label', 'To');
+    const row = make('div', 'hours', from, make('span', 'muted', 'to'), to);
+    if (slots.length > 1) { const x = btn('', '✕', () => { slots.splice(i, 1); draw(); }); x.setAttribute('aria-label', 'Remove this time'); row.append(x); }
+    ed.append(row);
+  });
+  if (slots.length < 4) ed.append(btn('', '+ Add a second time', () => { slots.push([1080, 1260]); draw(); }));
+  ed.append(btn('btn main', isMine(day) ? 'Save my hours' : 'Take this day', () => {
+    const items = slots.map(([f, t]) => ({ date: day.date, from: f, to: Math.min(t <= f ? t + 1440 : t, f + 1080, 2160) }));
+    openDay = ''; slots = null;
+    const once = items.filter((x, i) => items.findIndex(y => y.from === x.from && y.to === x.to) === i);   // same time twice = once
+    send('plan', { key: job.key, items: once, who: '' });
+  }, busy));
+  item.append(ed);
+  return item;
+}
+
+function helpSheet(job) {
+  const want = {};
+  job.days.forEach(d => { if (!d.blocks.length) want[d.date] = true; });
+  const paint = () => {
+    const rows = job.days.map(d => {
+      const who = d.blocks.length ? ' (' + [...new Set(d.blocks.map(b => b.sitter))].join(', ') + ')' : '';
+      const b = btn('pick', make('span', '', niceDate(d.date) + who), () => { want[d.date] = !want[d.date]; paint(); });
+      b.append(make('span', '', want[d.date] ? '✓' : ''));
+      b.setAttribute('aria-pressed', String(Boolean(want[d.date])));
+      return b;
+    });
+    const dates = Object.keys(want).filter(k => want[k]).sort();
+    sheet('Which days?', ...rows, btn('btn main', 'Email the family', () => { closeSheet(); send('help', { key: job.key, dates }); }, !dates.length), btn('btn', 'Not now', closeSheet));
+  };
+  paint();
+}
+
+// ---------- Bottom tabs ----------
+const ICONS = {
+  schedule: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  jobs: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
+  cards: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/>'
+};
+function drawTabs() {
+  const need = live().filter(j => openDays(j).length || myOffer(j)).length;
+  $('tabs').replaceChildren(...[['schedule', 'Schedule'], ['jobs', 'Jobs'], ['cards', 'Cards']].map(([id, label]) => {
+    const b = btn('', '', () => {
+      if (id === 'cards') { location.href = 'card.html'; return; }
+      try { if (history.state && history.state.stay) history.replaceState(null, ''); } catch (err) {}   // so Back does not reopen the old stay
+      tab = id; openKey = ''; openDay = ''; slots = null; selDay = ''; draw(); window.scrollTo(0, 0);
+    });
+    b.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[id] + '</svg>');   // fixed drawings only
+    b.append(label);
+    if (id === tab) b.setAttribute('aria-current', 'page');
+    if (id === 'jobs' && need) b.append(make('em', '', String(need)));
+    return b;
+  }));
+  try { if (navigator.setAppBadge) need ? navigator.setAppBadge(need) : navigator.clearAppBadge(); } catch (err) {}   // number on the home-screen icon
+}
+
+// ---------- Start ----------
+function unlock() { code = $('code').value.trim(); if (!code) return; $('code-box').hidden = true; draw(); send('list'); }
+$('gate-go').addEventListener('click', unlock);
+$('code').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
+
+// Keep the page fresh by itself. Waits while someone is picking hours or answering a question.
+const idle = () => unlocked && me && !busy && !document.hidden && !openDay && !document.querySelector('.shade') && !(document.activeElement && document.activeElement.tagName === 'SELECT');
+setInterval(() => { if (idle()) send('list', { quiet: true }); }, 25000);
+document.addEventListener('visibilitychange', () => { if (idle()) send('list', { quiet: true }); });
+
+try {
+  code = localStorage.getItem(CODE_KEY) || '';
+  me = localStorage.getItem(SITTER_KEY) || '';
+  if (!SITTERS.includes(me)) me = '';
+  const old = JSON.parse(localStorage.getItem('tfh-jobs') || 'null');   // show the last list instantly, then update it quietly
+  if (old && old.length && code && me) { jobs = old; unlocked = true; }
+} catch (err) {}
+$('code').value = code;
+$('code-box').hidden = code !== '';
+draw();
+if (code && me) send('list', { quiet: unlocked });
+</script>
+</body>
+</html>
