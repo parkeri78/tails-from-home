@@ -79,6 +79,11 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .day .bar.R { border-radius: 0 3px 3px 0; width: calc(100% - 4px); align-self: flex-start; }
 .day .bar.L.R { border-radius: 3px; width: calc(100% - 8px); align-self: center; margin: 0; }
 .day .bar.open { background: var(--open-fill); }
+.day .bar.dim { opacity: .22; }
+.day .bar.tall { height: 15px; font: 700 11px/15px var(--sans, system-ui); color: var(--on-open); text-align: center; }
+.seg { display: flex; gap: 2px; padding: 3px; margin-bottom: 10px; background: var(--fill); border-radius: 12px; }
+.seg button { flex: 1; min-width: 0; min-height: 44px; padding: 4px 8px; border-radius: 9px; color: var(--text); font-weight: 400; }
+.seg button.on { background: var(--accent); color: var(--on-accent); font-weight: 700; }
 .key { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 6px 0; font-size: .85rem; color: var(--muted); }
 .key span { display: flex; align-items: center; gap: 5px; }
 .key i { width: 10px; height: 10px; border-radius: 50%; }
@@ -216,7 +221,7 @@ const $ = id => document.getElementById(id);
 let jobs = [], busy = false, unlocked = false, me = '', code = '', failed = '';   // failed = why the first load did not work
 let tab = location.hash === '#easy' ? 'jobs' : 'schedule';
 let openKey = '', openDay = '', slots = null, skip = {};   // the open stay, its open day, the hours being edited, days un-ticked
-let month = new Date(new Date().getFullYear(), new Date().getMonth(), 1), selDay = '';
+let month = new Date(new Date().getFullYear(), new Date().getMonth(), 1), selDay = '', pickKey = '';
 let wantKey = new URLSearchParams(location.search).get('job') || '';   // a link on a Google Calendar event: open that stay once the list is here
 if (wantKey) try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (err) {}
 
@@ -415,6 +420,8 @@ function drawSchedule(root) {
   // each stay keeps the same line across its days, so it reads as one bar
   const lane = {}, ends = [];
   live().forEach(j => { let i = ends.findIndex(e => e < j.start); if (i < 0) i = ends.length; ends[i] = j.end; lane[j.key] = i; });
+  // on the picked day one stay is chosen: its line turns thick, shows its first letter, and the others fade
+  const onDay = (byDay[selDay] || []).map(x => x.job), picked = onDay.find(j => j.key === pickKey) || onDay[0];
   for (let n = 1; n <= count; n++) {
     const d = iso(new Date(month.getFullYear(), month.getMonth(), n)), here = byDay[d] || [];
     const cell = btn('day' + (d === iso(new Date()) ? ' today' : '') + (d === selDay ? ' sel' : ''), make('span', 'n', String(n)), () => { selDay = selDay === d ? '' : d; draw(); const t = document.querySelector('.takes'); if (t) t.scrollIntoView({ block: 'nearest' }); });   // keep the button above the tab bar
@@ -426,9 +433,11 @@ function drawSchedule(root) {
       const x = byLane[i], bar = make('span', 'bar');
       if (!x) bar.style.visibility = 'hidden';
       else {
-        bar.className = 'bar' + (d === x.job.start ? ' L' : '') + (d === x.job.end ? ' R' : '') + (x.day.blocks.length ? '' : ' open');
+        bar.className = 'bar' + (d === x.job.start ? ' L' : '') + (d === x.job.end ? ' R' : '') + (x.day.blocks.length ? '' : ' open') + (picked && x.job !== picked ? ' dim' : '');
+        if (x.job === picked) bar.textContent = String(x.job.pets).trim().charAt(0).toUpperCase();
         if (x.day.blocks.length) bar.style.background = fill(x.day);
       }
+      if (picked && i === lane[picked.key]) bar.classList.add('tall');   // the whole row grows, so lines stay level
       cell.append(bar);
     }
     const hidden = byLane.slice(3).filter(Boolean);
@@ -439,10 +448,12 @@ function drawSchedule(root) {
   root.append(make('section', 'cal', make('div', 'calhead', make('strong', '', month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })), prev, next), grid, key));
 
   if (selDay) {
-    const here = (byDay[selDay] || []).map(x => x.job);
-    root.append(make('h2', '', niceDate(selDay)), here.length ? listOf(here) : make('p', 'empty', 'No stays this day.'));
+    const here = picked ? [picked] : onDay;
+    root.append(make('h2', '', niceDate(selDay)));
+    if (onDay.length > 1) root.append(make('div', 'seg', ...onDay.map(j => { const b = btn(j === picked ? 'on' : '', j.pets, () => { pickKey = j.key; draw(); }); b.setAttribute('aria-pressed', String(j === picked)); return b; })));
+    root.append(here.length ? listOf(here) : make('p', 'empty', 'No stays this day.'));
     // one tap to take an open day, right from the calendar (not for past days, or while a date change waits for your answer)
-    const takes = selDay < iso(new Date()) ? [] : (byDay[selDay] || []).filter(x => !x.day.blocks.length && !myOffer(x.job));
+    const takes = selDay < iso(new Date()) ? [] : (byDay[selDay] || []).filter(x => here.includes(x.job) && !x.day.blocks.length && !myOffer(x.job));
     if (takes.length) root.append(make('div', 'actions takes', ...takes.map(x => btn('btn main', "I'll take " + x.job.pets, () => takeDays(x.job, [x.day]), busy))));
   } else {
     const all = live(), need = all.filter(j => openDays(j).length || myOffer(j)), rest = all.filter(j => !need.includes(j));
