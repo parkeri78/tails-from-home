@@ -183,7 +183,7 @@ const TEAM_TAGS_ = [   // [subject starts/contains, pill text, color, subject em
  *  "Hi Grace!" greeting | "LABEL" + lines = a card | "- item" lines = a list | "Key: value" lines = details |
  *  a block with a web link = a big button | "To do: ..." = a highlighted note. */
 function sendTeam_(o) {
-  const NAVY = '#1b3357', SAND = '#f7f0e3', CARAMEL = '#9a5f2b', SERIF = "'Cormorant Garamond',Georgia,'Times New Roman',serif";
+  const NAVY = '#1b3357', SAND = '#f4f4f5', CARAMEL = '#9a5f2b', SERIF = "'Cormorant Garamond',Georgia,'Times New Roman',serif";
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const subject = String(o.subject || '');
   const tag = TEAM_TAGS_.filter(t => t[0].test(subject))[0] || [null, 'UPDATE', NAVY, '🐾'];
@@ -219,16 +219,16 @@ function sendTeam_(o) {
     if (i === 0 && /^Hi /.test(b)) return '<p style="margin:0 0 6px;font-size:17px;font-weight:700;color:' + NAVY + '">' + esc(b).replace(/\n/g, '<br>') + '</p>';
     if (/^[A-Z][A-Z &']{2,30}$/.test(lines[0]) && lines.length > 1) return card(lines[0], lines.slice(1));
     if (lines.every(l => /^- /.test(l)) || lines.every(l => /^[A-Za-z][A-Za-z &']{0,24}: .+/.test(l))) return card('', lines);
-    if (/^(To do|Tip|Note)/i.test(b)) return '<div style="background:#fff4e0;border-radius:12px;padding:12px 16px;margin:14px 0;color:#5a3a10;font-weight:700">' + lines.map(esc).join('<br>') + '</div>';
+    if (/^(To do|Tip|Note)/i.test(b)) return '<div style="background:#f4f4f5;border-radius:12px;padding:12px 16px;margin:14px 0;color:#2a2a2a;font-weight:700">' + lines.map(esc).join('<br>') + '</div>';
     return '<p style="margin:10px 0">' + lines.map(esc).join('<br>') + '</p>';
   }).join('');
   const emoji = /^[\x20-\x7E]/.test(subject) ? tag[3] + ' ' : '';
   MailApp.sendEmail({
     to: o.to, name: 'Tails From Home', subject: emoji + subject, body: o.body, attachments: o.attachments,
     htmlBody: '<div style="background:' + SAND + ';padding:16px 12px"><div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;font:16px/1.5 Lato,Arial,sans-serif;color:#2a2a2a">' +
-      '<div style="background:' + NAVY + ';text-align:center;padding:14px 0 12px"><div style="display:inline-block;background:#fffdf9;border-radius:12px;padding:6px 12px"><img src="https://tailsfromhomecare.com/photos/card-logo.png" alt="Tails From Home" width="110" style="max-width:45%;height:auto"></div></div>' +
+      '<div style="background:' + NAVY + ';text-align:center;padding:14px 0 12px"><div style="display:inline-block;background:#fbf6f0;background-image:linear-gradient(#fbf6f0,#fbf6f0);border-radius:12px;padding:6px 12px"><img src="https://tailsfromhomecare.com/photos/card-logo.png" alt="Tails From Home" width="110" style="max-width:45%;height:auto"></div></div>' +
       '<div style="background:' + tag[2] + ';color:#ffffff;text-align:center;font:700 13px/1 Lato,Arial,sans-serif;letter-spacing:.16em;padding:10px 0">' + esc(tag[1]) + '</div>' +
       '<div style="padding:20px 22px 12px"><p style="margin:0 0 14px;font:700 27px/1.15 ' + SERIF + ';color:' + NAVY + '">' + esc(title) + '</p>' + out + '</div>' +
-      '<div style="padding:12px 22px 18px;text-align:center;border-top:1px dashed #e0d2bb;font:italic 16px ' + SERIF + ';color:' + CARAMEL + '">&#128062; Tails From Home family &#128062;</div></div></div>'
+      '<div style="padding:12px 22px 18px;text-align:center;border-top:1px dashed #dddddd;font:italic 16px ' + SERIF + ';color:' + CARAMEL + '">&#128062; Tails From Home family &#128062;</div></div></div>'
   });
 }
