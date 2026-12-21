@@ -66,6 +66,8 @@ function doPost(e) {
     const phone = cleanPhone_(d.phone);
     if (!validPhone_(phone)) return json_({ ok: false, error: 'bad phone' });
 
+    d.start = isoText_(d.start); d.end = isoText_(d.end);   // dates go into our emails, so only real dates
+
     const customers = sheet_('Customers', CUSTOMER_HEADERS);
     const found = findCustomer_(phone);
     const old = found ? found.values : [];
@@ -80,12 +82,14 @@ function doPost(e) {
       if (sent && sent.toLowerCase() !== saved.toLowerCase()) changes.push(label + ': ' + sent);
       return saved;
     };
-    const name    = keep(old[1], d.name, 'Name');
+    const name    = keep(old[1], noLinks_(d.name), 'Name');
     const email   = keep(old[2], d.email, 'Email');
     const address = keep(old[3], d.address, 'Address');
+    // never save a booking we can't answer (a new number must come with name, email and address)
+    if (!name || !email || !address) return json_({ ok: false, error: 'missing details' });
     const warning = changes.length ? '⚠️ CONFIRM WITH CLIENT before changing. Asked for new ' + changes.join(', ') : '';
     const pets    = (d.pets || []).filter(p => p && p.name).map(p => ({
-      name: clean_(p.name), breed: clean_(p.breed), size: clean_(p.size), age: clean_(p.age)
+      name: noLinks_(p.name), breed: noLinks_(p.breed), size: noLinks_(p.size), age: noLinks_(p.age)
     }));
 
     const row = [phone, name, email, address, JSON.stringify(pets), found ? old[5] : now, now];
@@ -143,6 +147,9 @@ function doPost(e) {
 
 // ---------- helpers ----------
 
+/** A date from the form (2026-12-31), or '' if blank/bad. */
+function isoText_(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : ''; }
+
 /** A time of day from the form (minutes after midnight, 5-minute steps), or '' if blank/bad. */
 function goodTod_(v) {
   if (v === '' || v === null || v === undefined) return '';
@@ -187,7 +194,7 @@ function sendClient_(o) {
   const blocks = String(o.body).split(/\n\n+/).map(b => b.trim()).filter(String);
   const out = blocks.map((b, i) => {
     const lines = b.split('\n');
-    const link = b.match(/(https?:\/\/[^\s<]+)/);
+    const link = b.match(/(https:\/\/tailsfromhomecare\.com\/[^\s<"]+)/);   // only OUR links become a button
     // a block with a link becomes a big button
     if (link) {
       const before = esc(b.replace(link[1], '').replace(/\s*Tap here[:\s]*$/i, '').replace(/[:\s]+$/, '').trim());
@@ -222,6 +229,13 @@ function cleanPhone_(p) {
   return all.slice(-10);
 }
 function validPhone_(phone) { return /^\d{10}$/.test(phone) || /^\+\d{8,15}$/.test(phone); }
+
+// Names and pet details never need a web address. Without this, someone could put their own link into our emails.
+// Also catches links typed without http, like "evil.com/pay", which mail apps still make clickable.
+function noLinks_(v) {
+  const link = /(https?:\/\/|www\.)\S*|[a-z0-9-]+(\.[a-z0-9-]+)*\.([a-z]{2,}\/\S*|(com|net|org|info|biz|io|co|me|us|ru|cn|xyz|top|link|ly|app|shop|site|online|click|de|gg|uk|tk|cc|to|ws|su)\b\S*)/gi;
+  return clean_(String(v == null ? '' : v).replace(link, '').trim());
+}
 
 // Trim text, cap length, and stop "formula injection" (text starting with = + - @)
 function clean_(v) {

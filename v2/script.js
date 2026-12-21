@@ -94,6 +94,19 @@ petsBox.addEventListener('click', e => {
 
 // ---------- Returning customer look-up ----------
 
+// A match only counts for the exact number + last name that was looked up.
+// If either one changes, ask for name / email / address again (or a booking could arrive blank).
+let matched = '';
+const whoTyped = () => getPhone() + '|' + lastInput.value.trim().toLowerCase();
+function checkStillMatched() {
+  if (!returning || whoTyped() === matched) return;
+  setReturning(false);
+  showMsg('You changed your number or name. Tap "Look me up" again, or fill in your details below.');
+}
+phoneInput.addEventListener('input', checkStillMatched);
+lastInput.addEventListener('input', checkStillMatched);
+countryBox.addEventListener('change', checkStillMatched);
+
 // "parts" are plain text or ready-made elements, so saved names can never run as code
 function showMsg(parts, kind) {
   lookupMsg.replaceChildren(...[].concat(parts));
@@ -125,17 +138,20 @@ async function lookUp() {
   if (!isConnected()) { showMsg('Look-up isn\'t turned on yet. Please fill in the form below.', 'bad'); return; }
 
   showMsg('Looking you up...');
+  const asked = whoTyped();
   try {
     // fetch = ask our Google Sheet (through Apps Script) if this phone is a customer
     const res = await fetch(SCRIPT_URL + '?phone=' + encodeURIComponent(phone) + '&last=' + encodeURIComponent(last));
     const data = await res.json();
+    if (whoTyped() !== asked) { lookupMsg.hidden = true; return; }   // they typed something else while we were looking
     if (data.found) {
+      matched = asked;
       setReturning(true);
       if (data.pets && data.pets.length) fillPets(data.pets);
       const name = document.createElement('strong'), notMe = document.createElement('button');
       name.textContent = data.firstName;
       Object.assign(notMe, { type: 'button', className: 'link-btn', id: 'not-me', textContent: 'Not you?' });
-      showMsg(['Welcome back, ', name, '! 🐾 We filled in your pets. Just pick your dates and services. ', notMe], 'good');
+      showMsg(['Welcome back, ', name, '! We filled in your pets. Just pick your dates and services. ', notMe], 'good');
     } else {
       setReturning(false);
       showMsg('We didn\'t find a match. No problem, just fill in the form below!');
@@ -185,6 +201,16 @@ function fieldName(field) {
 // Take the red outline off as soon as someone fixes a box
 form.addEventListener('input', e => e.target.classList.remove('missing'));
 
+// On a one-day visit, "Leave" has to be after "Arrive"
+function timeProblem() {
+  const a = form.elements.arrive_time.value, l = form.elements.leave_time.value;
+  const start = form.elements.start_date.dataset.iso, end = form.elements.end_date.dataset.iso;
+  return a && l && start && start === end && l <= a ? 'Leave time (it is before your arrive time)' : '';
+}
+
+// B5: take the "pick a service" note away as soon as one is ticked
+form.addEventListener('change', e => { if (e.target.name === 'services' && e.target.checked) document.getElementById('service-error').hidden = true; });
+
 // ---------- Send the booking ----------
 
 form.addEventListener('submit', async e => {
@@ -204,9 +230,13 @@ form.addEventListener('submit', async e => {
   bad.forEach(f => f.classList.add('missing'));
   const list = bad.map(fieldName);
   if (!services.length) list.push('At least one service');
+  if (timeProblem()) list.push(timeProblem());
 
   if (list.length) {
     errorBox.textContent = 'Your request was NOT sent. Please fill in or fix: ' + list.join(', ') + '.';
+    // open the step that has the first problem, so it is never stuck on a hidden page
+    const first = bad[0] || (!services.length ? document.getElementById('service-error') : form.elements.leave_time);
+    form.dispatchEvent(new CustomEvent('goto', { detail: first }));
     errorBox.hidden = false;
     form.reportValidity();   // jumps to the first problem box
     return;
@@ -252,12 +282,17 @@ form.addEventListener('submit', async e => {
     document.getElementById('thank-you').hidden = false;
     document.getElementById('thank-you').scrollIntoView({ behavior: 'smooth', block: 'center' });
   } catch (err) {
-    errorBox.textContent = err.message === 'robot check'
+    if (err.message === 'missing details') {   // we don't have them on file after all: ask again
+      setReturning(false);
+      form.dispatchEvent(new CustomEvent('goto', { detail: form.elements.customer_name }));
+    }
+    errorBox.textContent = err.message === 'missing details' ? 'Your request was NOT sent. Please fill in your name, email and address, then send again.'
+      : err.message === 'robot check'
       ? 'The "are you human" check did not pass. Wait for its check mark, then send again.'
       : 'Something went wrong sending your request. Please try again in a minute.';
     if (window.turnstile) window.turnstile.reset();   // each ticket works only once
     errorBox.hidden = false;
-    btn.disabled = false; btn.textContent = 'Submit Request';
+    btn.disabled = false; btn.textContent = 'Send Request';
   }
 });
 
@@ -550,9 +585,11 @@ function meetText() { return form.elements.meet_and_greet.value; }
   box.addEventListener('change', () => {
     note.hidden = !box.checked;
     const yes = document.querySelector('input[name="meet_and_greet"]');
+    const no = document.querySelector('input[name="meet_and_greet"][value^="No"]');
+    if (no) no.disabled = box.checked;   // we always meet first for stays at our home
     if (box.checked && yes) { yes.checked = true; yes.dispatchEvent(new Event('change', { bubbles: true })); }
   });
-  box.form.addEventListener('reset', () => { note.hidden = true; });
+  box.form.addEventListener('reset', () => { note.hidden = true; const no = document.querySelector('input[name="meet_and_greet"][value^="No"]'); if (no) no.disabled = false; });
 })();
 
 // v2: family slideshow (photos + "about" come from the Drive folder "Tails From Home - Family")
@@ -604,7 +641,7 @@ function meetText() { return form.elements.meet_and_greet.value; }
   let pets = [];   // a spot with no photo of its own borrows one of the pet photos
   try { pets = (await (await fetch(SCRIPT_URL + '?photos=1')).json()).photos || []; } catch (err) {}
   document.querySelectorAll('[data-slot]').forEach(box => {
-    const own = slots[box.dataset.slot], pet = pets[box.dataset.slot - 1];
+    const own = slots[box.dataset.slot], pet = box.dataset.slot === '1' && pets[0];   // only the top spot borrows a pet photo, so pictures don't repeat
     const id = own || (pet && pet.id);
     if (!id || !/^[\w-]+$/.test(id)) return;
     const img = new Image();
@@ -639,6 +676,7 @@ function meetText() { return form.elements.meet_and_greet.value; }
   // Check only the boxes on this step before moving on
   function stepOk() {
     const step = steps[now];
+    step.querySelectorAll('input[type="text"]').forEach(f => f.value = f.value.trim());   // only spaces = empty
     step.querySelectorAll('.missing').forEach(f => f.classList.remove('missing'));
     const bad = [...step.querySelectorAll('input:invalid, select:invalid')];
     if (step.contains(phoneInput) && phoneInput.value && !getPhone()) bad.unshift(phoneInput);
@@ -648,6 +686,7 @@ function meetText() { return form.elements.meet_and_greet.value; }
     const noService = step.contains(serviceError) && !form.querySelector('input[name="services"]:checked');
     if (step.contains(serviceError)) serviceError.hidden = !noService;
     if (noService) list.push('At least one service');
+    if (step.contains(form.elements.leave_time) && timeProblem()) list.push(timeProblem());
     if (!list.length) return true;
     errorBox.textContent = 'Please fill in or fix: ' + list.join(', ') + '.';
     errorBox.hidden = false;
@@ -656,6 +695,7 @@ function meetText() { return form.elements.meet_and_greet.value; }
     return false;
   }
 
+  form.addEventListener('goto', e => { const n = steps.findIndex(s => s.contains(e.detail)); if (n >= 0) show(n, true); });
   next.addEventListener('click', () => { if (stepOk()) show(now + 1, true); });
   back.addEventListener('click', () => show(now - 1, true));
 

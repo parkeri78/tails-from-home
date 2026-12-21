@@ -44,13 +44,9 @@ function goodDate_(text) {
 
 /** Called from Code.gs when the website sends { action: 'manage', ... } */
 function manage_(d) {
-  const cache = CacheService.getScriptCache();
-  if (Number(cache.get('manage-wrong') || 0) >= 20) return json_({ ok: false, error: 'locked' });
   const key = String(d.key || ''), token = String(d.token || '');
-  if (!key || token !== manageToken_(key)) {
-    cache.put('manage-wrong', String(Number(cache.get('manage-wrong') || 0) + 1), 3600);
-    return json_({ ok: false, error: 'bad link' });
-  }
+  // No shared wrong-try lock: 20 bad links would lock out every client, and the code is far too long to guess.
+  if (!key || token !== manageToken_(key)) return json_({ ok: false, error: 'bad link' });
   const stay = readStays_().filter(s => s.key === key)[0];
   if (!stay) return json_({ ok: false, error: 'not found' });
   const sheet = bookings_();

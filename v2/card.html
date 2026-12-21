@@ -325,7 +325,9 @@ function draw() {
   do { ctx.font = '700 ' + size + 'px ' + SERIF; lines = rhyme().split('\n').flatMap(part => wrap(part, 960)); size -= 2; }
   while (lines.length > 2 && size > 30);
   ctx.fillStyle = NAVY;
-  lines.slice(0, 3).forEach((line, i) => ctx.fillText(line, 540, 1180 + i * 72));
+  // three lines sit tighter and higher, so the last one stays above the navy band
+  const top = lines.length > 2 ? 1160 : 1180, gap = lines.length > 2 ? 58 : 72;
+  lines.slice(0, 3).forEach((line, i) => ctx.fillText(line, 540, top + i * gap));
 
   ctx.fillStyle = NAVY; ctx.fillRect(0, 1320, 1080, 300);
   ctx.fontVariantCaps = 'small-caps';
@@ -415,7 +417,7 @@ async function loadStays() {
 // ---------- When the sitter types or picks something ----------
 document.querySelector('main').addEventListener('input', e => {
   if (e.target.id === 'type') rhymeNumber = 0;
-  if (e.target.id === 'stay') pickStay();
+  if (e.target.id === 'stay') { pickStay(); $('status').textContent = ''; }   // old "Card sent!" goes away
   refresh();
 });
 
