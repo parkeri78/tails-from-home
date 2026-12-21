@@ -327,6 +327,14 @@ async function send(task, details = {}) {
         if (data.ok && data.auto) done = 'Every day has someone, so the client was emailed "Yes, we can do it!"';
         if (data.ok && data.busyAsked && data.busyAsked.length) done = 'Saved. You are busy ' + data.busyAsked.map(niceDate).join(', ') + ', so the family was asked to cover.';
         if (data.ok && data.driveNotes && data.driveNotes.length) done = (done + ' ' + data.driveNotes.join(' ')).trim();
+        if (data.ok && data.taken && data.taken.length) {   // someone else got there first: say who
+          const j = jobs.find(x => x.key === details.key);
+          const names = j ? [...new Set(j.days.filter(d => data.taken.includes(d.date)).flatMap(d => d.blocks.map(b => b.sitter)))].filter(n => n !== me) : [];
+          const note = (names.join(' and ') || 'Someone else') + ' already has ' + data.taken.map(niceDate).join(', ') + '.';
+          const mine = j && j.days.some(d => data.taken.indexOf(d.date) === -1 && d.blocks.some(b => b.sitter === me));
+          done = mine || (data.busyAsked && data.busyAsked.length) ? done + ' ' + note : note;
+        }
+        if (data.ok && data.overlap) done += ' Heads up: your time overlaps someone else.';
         if (data.conflict) done = data.conflict + '. ' + (data.ok ? 'Other days were saved.' : 'Nothing was saved.');
         say(done);
       }

@@ -53,7 +53,7 @@ function schedule_(d) {
   try { sendAssignedEmails_(); } catch (err) { console.error('assigned emails: ' + err); }
   // keep the Google Calendar copy up to date; if Calendar.gs is missing or fails, the schedule still works
   if (d.task !== 'schedule-list' && !error) { syncSoon_(); }
-  const out = json_({ ok: !error, error: error, admin: admin, jobs: listJobs_(), sentTo: SENT_TO_, auto: AUTO_SENT_, overlap: OVERLAP_, conflict: CONFLICT_, busyAsked: BUSY_ASKED_, driveNotes: DRIVE_NOTES_ });
+  const out = json_({ ok: !error, error: error, admin: admin, jobs: listJobs_(), sentTo: SENT_TO_, auto: AUTO_SENT_, overlap: OVERLAP_, conflict: CONFLICT_, busyAsked: BUSY_ASKED_, taken: TAKEN_, driveNotes: DRIVE_NOTES_ });
   try {
     if (d.task === 'schedule-list') { const t = out.getContent(); if (t.length < 90000) cache.put('schedule-list', t, 8); }
     else cache.remove('schedule-list');   // changed something: the next list must be fresh
@@ -129,6 +129,7 @@ function changeSchedule_(d, admin) {
     const busyDays = [];   // days this person is already on ANOTHER stay: skipped, and the family is asked to cover them
     days.forEach(day => {
       if (day.blocks.some(b => b.sitter === who)) return;   // already on this day
+      if (day.blocks.length) { TAKEN_.push(day.date); return; }   // someone else said Yes first (a second phone was out of date): they keep it
       const h = defaultHours_(job, day.date);
       if (!goodMinutes_(h[0], h[1])) return;
       CONFLICT_ = '';
@@ -139,7 +140,7 @@ function changeSchedule_(d, admin) {
       BUSY_ASKED_ = busyDays;
       try { changeSchedule_(Object.assign({}, d, { task: 'schedule-help', dates: busyDays, who: '' }), admin); } catch (err) { console.error('busy help: ' + err); }
     }
-    return (added || busyDays.length) ? '' : 'taken';
+    return (added || busyDays.length || TAKEN_.length) ? '' : 'taken';
   }
 
   // "Yes, but only these days / hours": a list of {date, from, to}. Each listed day replaces this person's time on that day.
@@ -276,6 +277,7 @@ function blockId_(from, to, who) { return 'T' + from + '-' + to + '-' + who; }
 
 let DRIVE_NOTES_ = [];   // "Parker has ... 20 minutes before; about a 25 minute drive" (shown to whoever is assigning)
 let BUSY_ASKED_ = [];   // days skipped because the person is busy; the family was asked to cover them
+let TAKEN_ = [];   // days a "Yes" skipped because someone else already has them
 let CONFLICT_ = '';   // set when someone would be in two places at once
 let BUSY_ = null;     // everyone's times on every stay (built once per request)
 let AUTO_SENT_ = false;   // true when the client's yes email just went out by itself
