@@ -53,6 +53,19 @@
   nav a[aria-current=page] { color: var(--on-head); }
   nav a:focus-visible { outline-color: var(--on-head); }
   nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* v5.7: same logo mark and soft cards as the website */
+main > h1 { display: flex; align-items: center; gap: 12px; }
+main > h1::before { content: ''; width: 46px; height: 40px; flex: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 56'%3E%3Cpath d='M5 26L32 5l27 21' fill='none' stroke='%23f7f0e3' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cg fill='%23d39a5c'%3E%3Cellipse cx='32' cy='41' rx='9' ry='7.5'/%3E%3Ccircle cx='21.5' cy='30.5' r='3.8'/%3E%3Ccircle cx='28' cy='25.5' r='3.8'/%3E%3Ccircle cx='36' cy='25.5' r='3.8'/%3E%3Ccircle cx='42.5' cy='30.5' r='3.8'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+main > h1 { border-bottom: 4px solid #d39a5c; }
+main > section { border-radius: 18px; box-shadow: 0 10px 24px -18px #1b335766; }
+label { font: 700 1.3rem 'Cormorant Garamond', Georgia, serif; }
+label :is(input, select) { font: 400 1.05rem 'Lato', sans-serif; border-radius: 12px; min-height: 50px; }
+label .hint { font: 400 .9rem 'Lato', sans-serif; }
+input[type=file] { background: none; border: 2px dashed #c9a57c; padding: 14px; text-align: center; }
+input[type=file]::file-selector-button { font: 700 1rem 'Lato', sans-serif; color: #fff; background: #85501f; border: 0; border-radius: 999px; padding: 10px 18px; margin-right: 10px; }
+canvas { box-shadow: 0 18px 30px -18px #1b335788; }
+label :is(input:not([type=file]), select) { background-color: var(--card); border: 1px solid var(--line); }
 </style>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>

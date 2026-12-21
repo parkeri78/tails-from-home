@@ -178,6 +178,15 @@ nav em { position: absolute; top: 2px; left: calc(50% + 8px); min-width: 18px; p
 #code-box > * { width: 100%; max-width: 340px; margin: 0 auto; }
 #code-box h1 { text-align: center; margin-bottom: 8px; font-size: 1.75rem; }
 #code { display: block; font-size: 20px; text-align: center; padding: 14px; background: var(--card); margin-top: 6px; width: 100%; }
+
+/* v5.7: same logo mark and soft cards as the website */
+.top h1 { display: flex; align-items: center; gap: 12px; }
+.top h1::before { content: ''; width: 46px; height: 40px; flex: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 56'%3E%3Cpath d='M5 26L32 5l27 21' fill='none' stroke='%23f7f0e3' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cg fill='%23d39a5c'%3E%3Cellipse cx='32' cy='41' rx='9' ry='7.5'/%3E%3Ccircle cx='21.5' cy='30.5' r='3.8'/%3E%3Ccircle cx='28' cy='25.5' r='3.8'/%3E%3Ccircle cx='36' cy='25.5' r='3.8'/%3E%3Ccircle cx='42.5' cy='30.5' r='3.8'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+.top { border-bottom: 4px solid #d39a5c; }
+.cal, .list, .facts { border-radius: 18px; box-shadow: 0 10px 24px -18px #1b335766; }
+.day .bar:not(.tall) { height: 8px; }
+.calhead strong { font-size: 1.7rem; }
+.key { border-top: 1px solid var(--line); margin-top: 8px; }
 </style>
 </head>
 <body>

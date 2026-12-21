@@ -678,3 +678,19 @@ h1, h2, h3 { font-weight: 700; }
   .menu-btn { padding: 10px 12px; }
   .menu-btn .menu-icon { display: none; }
 }
+
+/* ---------- v5.7: the house shape from the logo ---------- */
+.eyebrow { text-transform: none; letter-spacing: 0; font: italic 600 1.15rem var(--serif); }
+@media (max-width: 640px) { .hero .eyebrow { letter-spacing: 0; font-size: 1.1rem; } }
+.hero .hero-photo img, .split-photo img, .people img, .our-dogs img { clip-path: polygon(50% 0, 100% 16%, 100% 100%, 0 100%, 0 16%); border-radius: 0; }
+.our-dogs li:not(:has(img))::before { clip-path: polygon(50% 0, 100% 16%, 100% 100%, 0 100%, 0 16%); }
+.our-dogs li { border: 0; text-align: center; }
+.rows li:not(.fine) { display: block; background: #fff; border: 1px solid #e3d6bf; border-radius: 14px; padding: 18px; margin-bottom: 10px; }
+.rows .price { display: block; margin-top: 8px; font: 700 1.6rem var(--serif); color: var(--accent); }
+.section h2 { font-size: clamp(2.3rem, 8vw, 3.2rem); }
+@media (max-width: 640px) { .hero .hero-photo { margin: 18px 20px 0; width: auto; height: 36vh; } }
+.booking-form input, .booking-form select, .booking-form textarea, .booking-form #datepick, .booking-form .choice span { border-radius: 12px; }
+.booking-form .btn, .booking-form .btn-small, .sticky-book, .carousel-btns button { border-radius: 999px; }
+.booking-form, .thank-you { border-radius: 14px; }
+.sample-msg { border-radius: 0 14px 14px 0; }
+@media (min-width: 901px) { .hero .hero-photo img { top: 28px; right: 28px; bottom: 28px; left: 0; width: calc(100% - 28px); height: calc(100% - 56px); } }
