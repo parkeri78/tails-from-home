@@ -124,10 +124,11 @@ function syncCalendar_() {
   const EC = CalendarApp.EventColor, colorOf = n => ({ Mimi: EC.BLUE, Hisa: EC.MAUVE, Grace: EC.PALE_RED, Griffin: EC.ORANGE, Parker: EC.GREEN })[n];
   Object.keys(needs).forEach(tag => {
     const n = needs[tag], p = n.start.split('-').map(Number), q = n.end.split('-').map(Number), title = '🟡 NEW ' + n.job.pets;
-    if (have[tag]) { try { if (have[tag].getTitle() !== title) have[tag].setTitle(title); } catch (err) {} return; }
+    if (have[tag]) { try { if (have[tag].getTitle() !== title) have[tag].setTitle(title); } catch (err) {} addLink_(have[tag], n.job.key); return; }
     const ev = ncal.createAllDayEvent(title, new Date(p[0], p[1] - 1, p[2]), new Date(q[0], q[1] - 1, q[2] + 1), {
-      description: ['New job (' + n.job.client + '): nobody has said yes to these days yet.', 'Open the family schedule and tap the stay: ' + SCHEDULE_URL, '', 'TFH:' + tag].join('\n') });
+      description: ['New job (' + n.job.client + '): nobody has said yes to these days yet.', 'TFH:' + tag].join('\n') });
     ev.setColor(EC.YELLOW);
+    addLink_(ev, n.job.key);
   });
   // viewers of a shared calendar only see the calendar's own color, so the sitter's color goes in the title as a dot (same colors as the schedule page)
   const DOT = { Mimi: '🔵', Parker: '🟢', Grace: '🩷', Hisa: '🟣', Griffin: '🟠' };
@@ -137,6 +138,7 @@ function syncCalendar_() {
       try { const t = titleOf(want[tag]); if (have[tag].getTitle() !== t) have[tag].setTitle(t); } catch (err) { console.error('title: ' + err); }
       const col = colorOf(want[tag].sitter);
       try { if (col && String(have[tag].getColor()) !== String(col)) have[tag].setColor(col); } catch (err) { console.error('color: ' + err); }
+      addLink_(have[tag], want[tag].key);
       return;
     }
     const w = want[tag], stay = stayByKey[w.key];
@@ -154,7 +156,16 @@ function syncCalendar_() {
     const ev = cal.createEvent(titleOf(w), start, end, options);
     ev.addPopupReminder(60);
     const col = colorOf(w.sitter); if (col) ev.setColor(col);
+    addLink_(ev, w.key);
   });
+}
+
+/** Puts a tap-to-open link at the top of an event, once. The schedule page opens straight to that stay. */
+function addLink_(ev, key) {
+  try {
+    const d = ev.getDescription() || '';
+    if (d.indexOf('?job=') === -1) ev.setDescription('Open this job: ' + SCHEDULE_URL + '?job=' + encodeURIComponent(key) + '\n\n' + d);
+  } catch (err) { console.error('link: ' + err); }
 }
 
 /** Run this by hand once (Run button) to allow Calendar and build every event. */
