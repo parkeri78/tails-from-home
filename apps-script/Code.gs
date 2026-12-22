@@ -63,6 +63,7 @@ function doPost(e) {
     if (d.action === 'card') return sendCard_(d);   // thank-you cards (see Card.gs)
     if (d.action === 'manage') return manage_(d);   // clients cancel / change dates (see Manage.gs)
     if (!humanOk_(d.turnstile)) return json_({ ok: false, error: 'robot check' });
+    if (d.action === 'review') return review_(d);   // past clients' reviews, held for approval (see Reviews.gs)
     const phone = cleanPhone_(d.phone);
     if (!validPhone_(phone)) return json_({ ok: false, error: 'bad phone' });
 

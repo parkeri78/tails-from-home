@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b3357">
+<title>Leave a Review | Tails From Home</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://script.google.com">
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<style>
+  :root { --navy: #1b3357; --cream: #f7f0e3; --accent: #9a5f2b; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--cream); color: #2a2a2a; font: 18px/1.5 Lato, 'Segoe UI', sans-serif; }
+  header { background: var(--navy); color: var(--cream); padding: 12px 16px; }
+  .brand { display: flex; align-items: center; justify-content: center; gap: 12px; line-height: 1; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; }
+  .brand svg { width: 52px; height: 46px; }
+  .brand-top { display: block; font-size: 1.05rem; letter-spacing: 4px; }
+  .brand-top em { font-weight: 600; letter-spacing: 1px; color: #e0b88a; }
+  .brand-bottom { display: block; font-size: 1.75rem; letter-spacing: 5px; }
+  main { max-width: 520px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { font: 700 2.2rem/1.15 'Cormorant Garamond', Georgia, serif; color: var(--navy); margin: 0 0 6px; }
+  .sub { margin: 0 0 22px; color: #5c574e; }
+  form, .done { background: #fff; border: 1px solid #e3d6bf; border-radius: 14px; padding: 20px; }
+  label { display: block; margin-bottom: 16px; font-weight: 700; color: var(--navy); }
+  input[type="text"], textarea { display: block; width: 100%; margin-top: 6px; padding: 12px 14px; font: 400 1rem Lato, sans-serif; color: #2a2a2a; background: #fff; border: 1px solid #cfc6b4; border-radius: 10px; }
+  .hint { display: block; font-weight: 400; font-size: .9rem; color: #5c574e; }
+  .consent { display: flex; gap: 12px; align-items: flex-start; font-weight: 400; color: #2a2a2a; }
+  .consent input { flex: none; width: 24px; height: 24px; margin: 2px 0 0; accent-color: var(--navy); }
+  button { display: block; width: 100%; min-height: 56px; margin-top: 8px; font: 700 1.1rem Lato, sans-serif; color: #fff; background: var(--navy); border: 0; border-radius: 999px; cursor: pointer; touch-action: manipulation; }
+  button:disabled { opacity: .5; cursor: default; }
+  #msg { min-height: 1.5em; margin: 12px 0 0; text-align: center; font-weight: 700; color: #b00020; }
+  #msg.wait { color: var(--accent); }
+  .done h2 { font: 700 1.8rem 'Cormorant Garamond', Georgia, serif; color: var(--navy); margin: 0 0 8px; }
+  .done a { color: var(--accent); font-weight: 700; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header><div class="brand">
+  <svg viewBox="0 0 64 56" aria-hidden="true"><polyline points="5,26 32,5 59,26" fill="none" stroke="#f7f0e3" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><rect x="45" y="7" width="6" height="11" fill="#f7f0e3"/><g fill="#d39a5c"><ellipse cx="32" cy="39" rx="9" ry="7.5"/><circle cx="21.5" cy="28.5" r="3.6"/><circle cx="28" cy="23.5" r="3.6"/><circle cx="36" cy="23.5" r="3.6"/><circle cx="42.5" cy="28.5" r="3.6"/></g></svg>
+  <span><span class="brand-top">TAILS <em>from</em></span><span class="brand-bottom">HOME</span></span>
+</div></header>
+<main>
+  <h1>How did we do?</h1>
+  <p class="sub">Just a few words. We’ll add a photo of your pet from your stay.</p>
+
+  <form id="form" novalidate>
+    <label>Pet’s name or names
+      <input type="text" id="pet" name="pet" maxlength="60" autocomplete="off" required>
+    </label>
+    <label>Your name <span class="hint">First name and last initial, like “Sam T.”</span>
+      <input type="text" id="who" name="name" maxlength="30" autocomplete="name" required>
+    </label>
+    <label>Your review <span class="hint" id="count">250 letters left</span>
+      <textarea id="words" name="words" rows="4" maxlength="250" required></textarea>
+    </label>
+    <label class="consent"><input type="checkbox" id="ok" required><span>Tails From Home may show my review, the name above and a photo of my pet on its website.</span></label>
+    <div class="cf-turnstile" data-sitekey="0x4AAAAAAGyLortXqLrIb-fT" data-size="flexible" data-theme="light"></div>
+    <button type="submit" id="send">Send my review</button>
+    <p id="msg" aria-live="polite"></p>
+  </form>
+
+  <div class="done" id="done" hidden tabindex="-1">
+    <h2>Thank you!</h2>
+    <p>We got it. It will show on our website once our family has seen it.</p>
+    <p><a href="index.html">Back to Tails From Home</a></p>
+  </div>
+</main>
+<script>
+// Same web address as in script.js
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
+const PROBLEMS = {
+  'robot check': 'Please tick the "are you human" box, then send again.',
+  'full': 'We cannot take more reviews right now. Please text us instead.'
+};
+const $ = id => document.getElementById(id);
+
+function say(text, waiting) { $('msg').textContent = text; $('msg').className = waiting ? 'wait' : ''; }
+
+$('words').addEventListener('input', () => { $('count').textContent = (250 - $('words').value.length) + ' letters left'; });
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const missing = !$('pet').value.trim() ? ['pet', 'Please add your pet’s name.']
+    : !$('who').value.trim() ? ['who', 'Please add your name.']
+    : !$('words').value.trim() ? ['words', 'Please write a few words.']
+    : !$('ok').checked ? ['ok', 'Please tick the box so we can show it.'] : null;
+  if (missing) { say(missing[1]); $(missing[0]).focus(); return; }
+
+  $('send').disabled = true; say('Sending…', true);
+  try {
+    const res = await fetch(SCRIPT_URL, { method: 'POST', signal: AbortSignal.timeout(40000), headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'review', pet: $('pet').value, name: $('who').value, words: $('words').value, ok: true,
+        turnstile: (document.querySelector('[name="cf-turnstile-response"]') || {}).value || '' }) });
+    const data = await res.json();
+    if (data.ok) { $('form').hidden = true; $('done').hidden = false; $('done').focus(); return; }
+    say(PROBLEMS[data.error] || 'That did not work. Please try again.');
+  } catch (err) {
+    say('We could not reach the website. Please try again.');
+  }
+  if (window.turnstile) window.turnstile.reset();   // each ticket works only once
+  $('send').disabled = false;
+});
+</script>
+</body>
+</html>
