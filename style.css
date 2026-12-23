@@ -497,9 +497,9 @@ h2, .section h2 { font-size: clamp(2.2rem, 4vw, 3.3rem); text-align: left; line-
 
 /* ---------- v2.4 ---------- */
 .people p { min-height: 4.8em; }
-.our-dogs { margin-top: 56px; }
+.our-dogs { margin-top: 56px; text-align: center; }
 .our-dogs h3 { font-size: 2rem; margin-bottom: 20px; }
-.our-dogs ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 280px)); gap: 20px; }
+.our-dogs ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 280px)); justify-content: center; gap: 20px; }
 .our-dogs li { border-top: 1px solid #d9cfbb; padding-top: 16px; }
 .our-dogs img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; margin-bottom: 12px; }
 .our-dogs strong { display: block; font: 600 1.5rem var(--serif); color: var(--navy); }
