@@ -276,6 +276,8 @@ form.addEventListener('submit', async e => {
     if (document.getElementById('remember-me').checked) {
       try { localStorage.setItem(SAVE_KEY, booking.phone);
         localStorage.setItem(LAST_KEY, lastInput.value.trim() || booking.name.split(/\s+/).pop()); } catch (err) {}
+    } else {   // box unticked: forget anything saved earlier
+      try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(LAST_KEY); } catch (err) {}
     }
     document.getElementById('thank-name').textContent = data.firstName ? ', ' + data.firstName : '';
     form.hidden = true;
@@ -303,6 +305,41 @@ try {
   if (saved) { setPhone(saved); if (isConnected() && lastInput.value) lookUp(); }
 } catch (err) {}
 
+// ---------- Photos: show right away, fade in, then check Google for changes ----------
+// Google's photo list takes seconds to answer, so a first visit starts from this copy.
+// New photos dropped in Drive still replace these as soon as the list arrives.
+const FIRST_PHOTOS = {
+  sections: { slots: { 1: '1mXSlFg_r8gT_5B1PdJgHuhOPcJgrA9f_', 2: '1rn3EwC5VkKuu94KOEymM8nGxLccFxbDD', 3: '15ukQp6Nxb4jmuLMiWyO_OmSrWM07Jtpc', 4: '1WcMxHMo-k7JBV2nuez__H9DCI05hsoTs' } },
+  family: { people: [
+    { dog: true, id: '18kKpZxL8_RXHocx7HLFx_6kbOZk7DYyl', name: 'Benji' }, { dog: true, id: '1Eec9Ts6sgY-ZdLRQVpiEcFHC3pESIvXn', name: 'Ollie' },
+    { id: '1yW-unjpT_bMEUNCsKdXQhqDxjyY_FYgP', name: 'Mimi' }, { id: '11ZnrVDr4UxbUgYkjTSBOw7PdYjwjVcti', name: 'Grace' },
+    { id: '1X_U22tc7px3z7J3-0PIFngVCeqX7n2FJ', name: 'Griffin' }, { id: '1xXvVAuB3nEfgHsS5jPfWNTurA7qy2QU8', name: 'Parker' } ] }
+};
+
+// Calls show() with the saved (or first-visit) list, then again only if Google's list is different.
+async function photoList(kind, show) {
+  let old = FIRST_PHOTOS[kind];
+  try { old = JSON.parse(localStorage.getItem('tfh-' + kind)) || old; } catch (err) {}
+  show(old);
+  try {
+    const fresh = await (await fetch(SCRIPT_URL + '?' + kind + '=1')).json();
+    if (!fresh[kind === 'family' ? 'people' : 'slots']) return;
+    try { localStorage.setItem('tfh-' + kind, JSON.stringify(fresh)); } catch (err) {}
+    const same = d => JSON.stringify(d.slots || d.people.map(p => [p.id, p.name, p.about || '']));
+    if (same(fresh) !== same(old)) show(fresh);
+  } catch (err) { /* Google is down: keep what is showing */ }
+}
+
+// Set a Drive photo on an <img>: invisible until it has arrived, one retry, then gone() if it still fails.
+function loadPhoto(img, id, width, gone) {
+  const url = 'https://drive.google.com/thumbnail?id=' + id + '&sz=w' + width;
+  let tries = 0;
+  img.classList.add('fade'); img.classList.remove('in');
+  img.onload = () => img.classList.add('in');
+  img.onerror = () => { if (tries++) { if (gone) gone(); } else setTimeout(() => { img.src = url + '&retry=1'; }, 1500); };
+  img.src = url;
+}
+
 // ---------- Gallery: photos the family drops in the Google Drive folder ----------
 (async () => {
   const gallery = document.getElementById('gallery');
@@ -328,10 +365,9 @@ try {
       if (!/^[\w-]+$/.test(p.id)) continue;   // only plain Drive IDs
       const fig = document.createElement('figure'); fig.className = 'photo';
       const img = document.createElement('img');
-      img.src = 'https://drive.google.com/thumbnail?id=' + p.id + '&sz=w400';
       img.alt = p.caption ? p.caption + ' at Tails From Home' : 'A pet we cared for';
       img.loading = 'lazy';
-      img.addEventListener('error', () => { fig.remove(); if (!grid.querySelector('figure')) gallery.hidden = true; });   // a photo that can't load just disappears (no broken-picture icon)
+      loadPhoto(img, p.id, 400, () => { fig.remove(); if (!grid.querySelector('figure')) gallery.hidden = true; });   // a photo that can't load just disappears
       fig.append(img);
       if (p.caption || p.review) {   // pet name, then the owner's review under the photo
         const cap = document.createElement('figcaption');
@@ -593,61 +629,78 @@ function meetText() { return form.elements.meet_and_greet.value; }
 })();
 
 // v2: family slideshow (photos + "about" come from the Drive folder "Tails From Home - Family")
-(async () => {
+(() => {
   const box = document.getElementById('people');
   if (!box || !isConnected()) return;
-  let people = [];
   // used until the photo's Description is filled in on Google Drive
   const ABOUT = { Parker: 'Management Information Systems (MIS) senior at Georgia College, graduating May 2027 and about to start a career in tech. Lead developer of this website and our scheduling app.' };
-  try { people = (await (await fetch(SCRIPT_URL + '?family=1')).json()).people || []; } catch (err) { return; }
-  people = people.filter(p => /^[\w-]+$/.test(p.id));
-  for (const d of people.filter(p => p.dog)) {   // Ollie + Benji get their own cards under the family
-    const li = document.querySelector('[data-dog="' + d.name + '"]');
-    if (!li) continue;
-    const pic = document.createElement('img'); pic.src = 'https://drive.google.com/thumbnail?id=' + d.id + '&sz=w600'; pic.alt = d.name; pic.loading = 'lazy';
-    li.prepend(pic);
-  }
-  people = people.filter(p => !p.dog);
-  if (!people.length) return;   // no photos yet
-  const img = document.createElement('img'), name = document.createElement('h3'), about = document.createElement('p'), dots = document.createElement('div');
-  dots.className = 'dots';
-  let i = 0, timer;
-  const show = n => {
-    i = n; const p = people[i];
-    img.src = 'https://drive.google.com/thumbnail?id=' + p.id + '&sz=w1200';
-    img.alt = p.name; name.textContent = p.name; about.textContent = p.about || ABOUT[p.name] || '';
-    [...dots.children].forEach((d, k) => d.setAttribute('aria-current', k === i));
-  };
-  const start = () => { clearInterval(timer); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => show((i + 1) % people.length), 4500); };
-  people.forEach((p, k) => { const d = document.createElement('button'); d.type = 'button'; d.setAttribute('aria-label', p.name); d.onclick = () => { show(k); start(); }; dots.append(d); });
-  box.append(img, name, about, dots);
-  box.hidden = false;
-  document.querySelectorAll('#family .names span').forEach(tag => {   // little face next to each name; tap to jump to them
-    const k = people.findIndex(p => p.name === tag.textContent);
-    if (k < 0) return;
-    const face = document.createElement('img'); face.src = 'https://drive.google.com/thumbnail?id=' + people[k].id + '&sz=w200'; face.alt = '';
-    const go = document.createElement('button'); go.type = 'button'; go.textContent = tag.textContent;
-    go.prepend(face); go.onclick = () => { show(k); start(); };
-    tag.replaceChildren(go);
+  let timer;
+  photoList('family', data => {
+    let people = (data.people || []).filter(p => /^[\w-]+$/.test(p.id));
+    for (const d of people.filter(p => p.dog)) {   // Ollie + Benji get their own cards under the family
+      const li = document.querySelector('[data-dog="' + d.name + '"]');
+      if (!li) continue;
+      let pic = li.querySelector('img');
+      if (!pic) { pic = document.createElement('img'); pic.alt = d.name; li.prepend(pic); }
+      loadPhoto(pic, d.id, 600, () => pic.remove());
+    }
+    people = people.filter(p => !p.dog);
+    clearInterval(timer);
+    box.replaceChildren();
+    box.hidden = !people.length;
+    if (!people.length) return;   // no photos yet
+    const img = document.createElement('img'), name = document.createElement('h3'), about = document.createElement('p'), dots = document.createElement('div');
+    dots.className = 'dots';
+    let i = 0;
+    const show = n => {
+      i = n; const p = people[i];
+      loadPhoto(img, p.id, 1200);
+      img.alt = p.name; name.textContent = p.name; about.textContent = p.about || ABOUT[p.name] || '';
+      [...dots.children].forEach((d, k) => d.setAttribute('aria-current', k === i));
+    };
+    const start = () => { clearInterval(timer); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => show((i + 1) % people.length), 4500); };
+    people.forEach((p, k) => { const d = document.createElement('button'); d.type = 'button'; d.setAttribute('aria-label', p.name); d.onclick = () => { show(k); start(); }; dots.append(d); });
+    box.append(img, name, about, dots);
+    document.querySelectorAll('#family .names span').forEach(tag => {   // little face next to each name; tap to jump to them
+      const k = people.findIndex(p => p.name === tag.textContent);
+      if (k < 0) return;
+      const face = document.createElement('img'); face.alt = '';
+      loadPhoto(face, people[k].id, 200);
+      const go = document.createElement('button'); go.type = 'button'; go.textContent = tag.textContent;
+      go.prepend(face); go.onclick = () => { show(k); start(); };
+      tag.replaceChildren(go);
+    });
+    show(0); start();
   });
-  show(0); start();
 })();
 
-// v2.8: drag-and-drop section photos (Drive folder "Tails From Home - Section Photos"). Empty folder = the box stays.
-(async () => {
+// v2.8: drag-and-drop section photos (Drive folder "Tails From Home - Section Photos"). Empty folder = the box stays hidden.
+(() => {
   if (!isConnected()) return;
-  let slots = {};
-  try { slots = (await (await fetch(SCRIPT_URL + '?sections=1')).json()).slots || {}; } catch (err) {}
-  let pets = [];   // a spot with no photo of its own borrows one of the pet photos
-  try { pets = (await (await fetch(SCRIPT_URL + '?photos=1')).json()).photos || []; } catch (err) {}
-  document.querySelectorAll('[data-slot]').forEach(box => {
-    const own = slots[box.dataset.slot], pet = box.dataset.slot === '1' && pets[0];   // only the top spot borrows a pet photo, so pictures don't repeat
-    const id = own || (pet && pet.id);
-    if (!id || !/^[\w-]+$/.test(id)) return;
+  const boxes = [...document.querySelectorAll('[data-slot]')];
+  const labels = new Map(boxes.map(box => [box, box.textContent.trim().replace(/coming soon$/, '').trim()]));
+  const spots = new Map(boxes.map(box => [box, [...box.childNodes]]));   // the empty box, to put back
+  const empty = box => { box.replaceChildren(...spots.get(box)); box.classList.add('slot'); delete box.dataset.id; };
+  const put = (box, id, alt) => {
+    if (box.dataset.id === id) return;
     const img = new Image();
-    img.alt = own ? box.textContent.replace(/coming soon$/, '').trim() : 'A pet we cared for';
-    img.onload = () => { box.replaceChildren(img); box.classList.remove('slot'); };
-    img.src = 'https://drive.google.com/thumbnail?id=' + id + '&sz=w1200';
+    img.alt = alt;
+    box.dataset.id = id;
+    box.replaceChildren(img); box.classList.remove('slot');   // the space is held while the photo loads
+    loadPhoto(img, id, 1200, () => empty(box));
+  };
+  photoList('sections', async data => {
+    const slots = data.slots || {};
+    for (const box of boxes) {
+      const id = slots[box.dataset.slot];
+      if (id && /^[\w-]+$/.test(id)) put(box, id, labels.get(box));
+      else if (box.dataset.slot === '1') {   // only the top spot borrows a pet photo, so pictures don't repeat
+        try {
+          const pet = ((await (await fetch(SCRIPT_URL + '?photos=1')).json()).photos || [])[0];
+          if (pet && /^[\w-]+$/.test(pet.id)) put(box, pet.id, 'A pet we cared for'); else empty(box);
+        } catch (err) { empty(box); }
+      } else empty(box);
+    }
   });
 })();
 

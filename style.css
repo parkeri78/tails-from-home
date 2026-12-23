@@ -694,3 +694,9 @@ h1, h2, h3 { font-weight: 700; }
 .booking-form, .thank-you { border-radius: 14px; }
 .sample-msg { border-radius: 0 14px 14px 0; }
 @media (min-width: 901px) { .hero .hero-photo img { top: 28px; right: 28px; bottom: 28px; left: 0; width: calc(100% - 28px); height: calc(100% - 56px); } }
+
+/* v5.13: photos fade in when they arrive instead of popping */
+img.fade { opacity: 0; transition: opacity .7s ease; }
+img.fade.in { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { img.fade { transition: none; } }
+.save-note { margin: -10px 0 20px; font-size: .85rem; line-height: 1.5; color: var(--muted); }
