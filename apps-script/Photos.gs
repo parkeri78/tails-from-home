@@ -38,11 +38,11 @@ function photoList_() {
   while (todo.length && folders < 60 && all.length < 600) {
     const folder = todo.shift(); folders++;
     const subs = folder.getFolders();
-    while (subs.hasNext()) todo.push(subs.next());
+    while (subs.hasNext()) { const s = subs.next(); if (!s.isTrashed()) todo.push(s); }
     const files = folder.getFiles();
     while (files.hasNext() && all.length < 600) {
       const f = files.next();
-      if (String(f.getMimeType()).indexOf('image/') !== 0) continue;
+      if (f.isTrashed() || String(f.getMimeType()).indexOf('image/') !== 0) continue;
       const base = f.getName().replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
       const camera = /^(img|dsc|pxl|image|photo|screenshot|\d)/i.test(base);
       all.push({ id: f.getId(), name: f.getName(), caption: camera ? '' : base.slice(0, 40), review: String(f.getDescription() || '').slice(0, 300) });   // Drive "Description" = the owner's review
@@ -76,7 +76,7 @@ function familyList_() {
   const people = [], files = folder.getFiles();
   while (files.hasNext()) {
     const f = files.next();
-    if (String(f.getMimeType()).indexOf('image/') !== 0) continue;
+    if (f.isTrashed() || String(f.getMimeType()).indexOf('image/') !== 0) continue;
     let name = f.getName().replace(/\.[^.]+$/, '').trim().slice(0, 30);
     const pet = name.toLowerCase().match(/ollie|benji/);   // "Ollie 2" or "Copy of Ollie" still counts
     if (pet) name = pet[0];
@@ -109,7 +109,7 @@ function sectionList_() {
       let best = null;
       while (files.hasNext()) {
         const f = files.next();
-        if (String(f.getMimeType()).indexOf('image/') !== 0) continue;
+        if (f.isTrashed() || String(f.getMimeType()).indexOf('image/') !== 0) continue;
         if (!best || f.getLastUpdated() > best.getLastUpdated()) best = f;
       }
       if (best && '1234'.indexOf(slot) >= 0) out[slot] = best.getId();
