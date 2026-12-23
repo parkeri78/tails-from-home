@@ -54,7 +54,7 @@ function photoList_() {
 
 /** The same set every visit: the first MAX_PHOTOS photos in file-name order. To change the set, rename or add files. */
 function pickRandom_(all) {   // (old name kept so nothing else breaks)
-  return all.slice().sort((a, b) => (a.review ? 0 : 1) - (b.review ? 0 : 1) || String(a.name).localeCompare(String(b.name))).slice(0, MAX_PHOTOS);   // photos with a review come first
+  return all.filter(p => p.review).sort((a, b) => String(a.name).localeCompare(String(b.name))).slice(0, MAX_PHOTOS);   // only photos that have a review are shown
 }
 
 /** Family profiles (v2 site): one photo per person in the Drive folder "Tails From Home - Family".
