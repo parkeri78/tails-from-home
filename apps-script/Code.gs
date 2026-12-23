@@ -62,6 +62,7 @@ function doPost(e) {
     if (!(d.action === 'card' && d.task === 'schedule-list')) { try { CacheService.getScriptCache().remove('schedule-list'); } catch (err) {} }   // anything that may change data clears the 8-second list cache
     if (d.action === 'card') return sendCard_(d);   // thank-you cards (see Card.gs)
     if (d.action === 'manage') return manage_(d);   // clients cancel / change dates (see Manage.gs)
+    if (d.action === 'review-admin') return reviewAdmin_(d);   // posting a review from the email link (see Reviews.gs)
     if (!humanOk_(d.turnstile)) return json_({ ok: false, error: 'robot check' });
     if (d.action === 'review') return review_(d);   // past clients' reviews, held for approval (see Reviews.gs)
     const phone = cleanPhone_(d.phone);

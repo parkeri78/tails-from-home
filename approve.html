@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b3357">
+<title>Post a Review | Tails From Home</title>
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://script.google.com">
+<style>
+  :root { --navy: #1b3357; --cream: #f7f0e3; --accent: #9a5f2b; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--cream); color: #2a2a2a; font: 18px/1.5 Lato, 'Segoe UI', sans-serif; }
+  header { background: var(--navy); color: var(--cream); padding: 12px 16px; }
+  .brand { display: flex; align-items: center; justify-content: center; gap: 12px; line-height: 1; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; }
+  .brand svg { width: 52px; height: 46px; }
+  .brand-top { display: block; font-size: 1.05rem; letter-spacing: 4px; }
+  .brand-top em { font-weight: 600; letter-spacing: 1px; color: #e0b88a; }
+  .brand-bottom { display: block; font-size: 1.75rem; letter-spacing: 5px; }
+  main { max-width: 520px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { font: 700 2.2rem/1.15 'Cormorant Garamond', Georgia, serif; color: var(--navy); margin: 0 0 6px; }
+  .sub { margin: 0 0 22px; color: #5c574e; }
+  form, .done { background: #fff; border: 1px solid #e3d6bf; border-radius: 14px; padding: 20px; }
+  label { display: block; margin-bottom: 16px; font-weight: 700; color: var(--navy); }
+  input[type="text"], textarea { display: block; width: 100%; margin-top: 6px; padding: 12px 14px; font: 400 1rem Lato, sans-serif; color: #2a2a2a; background: #fff; border: 1px solid #cfc6b4; border-radius: 10px; }
+  input[type="file"] { display: block; width: 100%; margin-top: 8px; font: 400 1rem Lato, sans-serif; }
+  #preview { display: block; max-width: 100%; max-height: 320px; margin: 0 auto 16px; border-radius: 12px; }
+  blockquote { margin: 0 0 20px; font-size: 1.1rem; overflow-wrap: anywhere; }
+  .hint { display: block; font-weight: 400; font-size: .9rem; color: #5c574e; }
+  .consent { display: flex; gap: 12px; align-items: flex-start; font-weight: 400; color: #2a2a2a; }
+  .consent input { flex: none; width: 24px; height: 24px; margin: 2px 0 0; accent-color: var(--navy); }
+  button { display: block; width: 100%; min-height: 56px; margin-top: 8px; font: 700 1.1rem Lato, sans-serif; color: #fff; background: var(--navy); border: 0; border-radius: 999px; cursor: pointer; touch-action: manipulation; }
+  button:disabled { opacity: .5; cursor: default; }
+  #msg { min-height: 1.5em; margin: 12px 0 0; text-align: center; font-weight: 700; color: #b00020; }
+  #msg.wait { color: var(--accent); }
+  .done h2 { font: 700 1.8rem 'Cormorant Garamond', Georgia, serif; color: var(--navy); margin: 0 0 8px; }
+  .done a { color: var(--accent); font-weight: 700; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header><div class="brand">
+  <svg viewBox="0 0 64 56" aria-hidden="true"><polyline points="5,26 32,5 59,26" fill="none" stroke="#f7f0e3" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><rect x="45" y="7" width="6" height="11" fill="#f7f0e3"/><g fill="#d39a5c"><ellipse cx="32" cy="39" rx="9" ry="7.5"/><circle cx="21.5" cy="28.5" r="3.6"/><circle cx="28" cy="23.5" r="3.6"/><circle cx="36" cy="23.5" r="3.6"/><circle cx="42.5" cy="28.5" r="3.6"/></g></svg>
+  <span><span class="brand-top">TAILS <em>from</em></span><span class="brand-bottom">HOME</span></span>
+</div></header>
+<main>
+  <h1>Post this review</h1>
+  <p id="msg" aria-live="polite" class="wait">Loading…</p>
+  <form id="form" novalidate hidden>
+    <blockquote id="review"></blockquote>
+    <label>Photo of <span id="pet"></span>
+      <input type="file" id="file" accept="image/*" required>
+    </label>
+    <img id="preview" alt="Your chosen photo" hidden>
+    <button type="submit" id="send">Post it</button>
+  </form>
+  <div class="done" id="done" hidden tabindex="-1">
+    <h2>It’s posted</h2>
+    <p>It will show on the website within a few minutes.</p>
+    <p><a href="index.html">See the website</a></p>
+  </div>
+</main>
+<script>
+// Same web address as in script.js
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJBUJ-8a0ofYSo9jhqiLMnj_oE1RIK9wWEuoke_GNIo5TAZwLXFtSX9T273qJxyWrD/exec';
+const PROBLEMS = {
+  'gone': 'This link was already used, or it is not valid.',
+  'bad photo': 'That photo did not work. Please try a different one.'
+};
+const $ = id => document.getElementById(id);
+const link = new URLSearchParams(location.hash.slice(1));
+let photo = '';   // the shrunken photo, as text
+
+function say(text, waiting) { $('msg').textContent = text; $('msg').className = waiting ? 'wait' : ''; }
+
+async function ask(extra) {
+  const res = await fetch(SCRIPT_URL, { method: 'POST', signal: AbortSignal.timeout(40000), headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify({ action: 'review-admin', id: link.get('id'), key: link.get('k'), ...extra }) });
+  return res.json();
+}
+
+// Opening the link only shows the review. Nothing is posted until the button is tapped.
+ask({}).then(data => {
+  if (!data.ok) return say(PROBLEMS[data.error] || 'That did not work. Please try again.');
+  $('review').textContent = data.review; $('pet').textContent = data.pet; $('form').hidden = false; say('');
+}).catch(() => say('We could not reach the website. Please reload the page.'));
+
+// Shrink the photo on the phone before sending. This also drops the hidden location data.
+$('file').addEventListener('change', () => {
+  const file = $('file').files[0];
+  photo = ''; $('preview').hidden = true; say('');
+  if (!file) return;
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    const scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const data = c.toDataURL('image/jpeg', 0.82);
+    photo = data.slice(data.indexOf(',') + 1);
+    $('preview').src = data; $('preview').hidden = false;
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = () => { say(PROBLEMS['bad photo']); URL.revokeObjectURL(url); };
+  img.src = url;
+});
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!photo) { say('Please add a photo first.'); $('file').focus(); return; }
+  $('send').disabled = true; say('Posting…', true);
+  try {
+    const data = await ask({ task: 'post', photo });
+    if (data.ok) { $('form').hidden = true; say(''); $('done').hidden = false; $('done').focus(); return; }
+    say(PROBLEMS[data.error] || 'That did not work. Please try again.');
+  } catch (err) { say('We could not reach the website. Please try again.'); }
+  $('send').disabled = false;
+});
+</script>
+</body>
+</html>

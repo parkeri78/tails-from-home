@@ -212,7 +212,7 @@ function sendTeam_(o) {
     if (link) {   // a block with a link becomes one big button
       const url = link[1];
       let before = b.replace(url, '').replace(/[:\s]+$/, '').replace(/^(Schedule|See the schedule[^:]*|Open the Sheet)$/i, '').trim();
-      const text = /spreadsheets/.test(url) ? 'Open the Sheet' : 'Open the schedule';
+      const text = /approve\.html/.test(url) ? 'Post this review' : /spreadsheets/.test(url) ? 'Open the Sheet' : 'Open the schedule';
       return (before ? '<p style="margin:14px 0 8px;color:#555">' + esc(before).replace(/\n/g, '<br>') + '</p>' : '') +
         '<p style="margin:14px 0 6px;text-align:center"><a href="' + url + '" style="display:inline-block;background:' + CARAMEL + ';color:#ffffff;text-decoration:none;font-weight:700;padding:14px 28px;border-radius:999px;box-shadow:0 2px 0 #7a4a20">' + text + '</a></p>';
     }
