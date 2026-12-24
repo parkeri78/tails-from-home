@@ -700,3 +700,6 @@ img.fade { opacity: 0; transition: opacity .7s ease; }
 img.fade.in { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { img.fade { transition: none; } }
 .save-note { margin: -10px 0 20px; font-size: .85rem; line-height: 1.5; color: var(--muted); }
+.save-note strong { display: block; color: var(--navy); margin-bottom: 4px; }
+.save-note ul { margin: 0; padding-left: 18px; }
+.save-note li { margin-top: 4px; }
